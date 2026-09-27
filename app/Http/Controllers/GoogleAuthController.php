@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Barangay;
 use App\Models\User;
 use App\Services\AccountStatusGuard;
+use App\Services\AuditLogger;
 use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Socialite\AbstractUser;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
 
@@ -25,10 +27,26 @@ class GoogleAuthController extends Controller
     }
 
     /**
-     * An existing account (matched by google_id, or by email - Google has
-     * already verified that email, so linking on it here is safe) logs straight
-     * in. A brand new resident is sent to one extra step, since Google can't
-     * supply the barangay_id registration otherwise requires.
+     * A signed-in account that still needs verifying proves its email by signing in
+     * to the Google account of the same address. It comes back through callback(),
+     * the one redirect URI registered with Google.
+     */
+    public function verify(Request $request): SymfonyRedirectResponse|RedirectResponse
+    {
+        if ($request->user()->hasVerifiedEmail()) {
+            return redirect()->route('dashboard');
+        }
+
+        return Socialite::driver('google')->redirect();
+    }
+
+    /**
+     * Signed in: this is the verify step (see verifyCurrentAccount). Signed out: an
+     * existing account (matched by google_id, or by email, ignoring case) logs straight
+     * in, which is also how a resident who forgot their password gets back in; when the
+     * Google address is the account's own, that also verifies it. A brand new resident
+     * is sent to one extra step, since Google can't supply the barangay_id registration
+     * otherwise requires.
      *
      * Deliberately not ->stateless(): this route runs in the normal 'web'
      * session middleware, so Socialite's default state-parameter CSRF check
@@ -37,9 +55,17 @@ class GoogleAuthController extends Controller
     public function callback(Request $request): RedirectResponse
     {
         $googleUser = Socialite::driver('google')->user();
+        $email = $googleUser->getEmail();
+        // Google reports whether it has confirmed the address; only an explicit "no" counts against it.
+        $raw = $googleUser instanceof AbstractUser ? $googleUser->getRaw() : [];
+        $confirmed = ($raw['email_verified'] ?? true) !== false;
+
+        if ($request->user() instanceof User) {
+            return $this->verifyCurrentAccount($request->user(), (string) $googleUser->getId(), $email, $confirmed);
+        }
 
         $user = User::where('google_id', $googleUser->getId())->first()
-            ?? User::where('email', $googleUser->getEmail())->first();
+            ?? ($email ? User::whereRaw('lower(email) = ?', [Str::lower(trim($email))])->first() : null);
 
         if ($user) {
             if ($user->google_id === null) {
@@ -50,6 +76,10 @@ class GoogleAuthController extends Controller
 
             Auth::login($user);
             $request->session()->regenerate();
+
+            if (! $user->hasVerifiedEmail() && $confirmed && $user->ownsEmail($email)) {
+                $this->markVerified($user);
+            }
 
             return redirect()->intended(route('dashboard', absolute: false));
         }
@@ -121,5 +151,41 @@ class GoogleAuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->route('dashboard');
+    }
+
+    /**
+     * The address must be the account's own: signing in to someone else's Google
+     * account proves nothing about this one, so it verifies nothing.
+     */
+    private function verifyCurrentAccount(User $user, string $googleId, ?string $email, bool $confirmed): RedirectResponse
+    {
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->route('dashboard');
+        }
+
+        if (! $user->ownsEmail($email)) {
+            return redirect()->route('verification.notice')->with('error', "You signed in to Google as {$email}, but this account is {$user->email}. Sign in to Google with {$user->email}, or ask your Barangay Hall to verify your account.");
+        }
+
+        if (! $confirmed) {
+            return redirect()->route('verification.notice')->with('error', 'Google has not confirmed that address yet. Confirm it with Google first, or ask your Barangay Hall to verify your account.');
+        }
+
+        // Link the Google account too, unless it already belongs to another account.
+        if ($user->google_id === null && ! User::where('google_id', $googleId)->exists()) {
+            $user->update(['google_id' => $googleId]);
+        }
+
+        $this->markVerified($user);
+
+        return redirect()->intended(route('dashboard', absolute: false))->with('success', 'Your account is verified.');
+    }
+
+    private function markVerified(User $user): void
+    {
+        // email_verified_at is deliberately not mass-fillable, so it is set directly.
+        $user->forceFill(['email_verified_at' => now()])->save();
+
+        AuditLogger::record('verify_email', 'users', $user->id, null, ['name' => $user->name, 'via' => 'google'], $user->id);
     }
 }

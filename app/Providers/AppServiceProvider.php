@@ -5,8 +5,6 @@ namespace App\Providers;
 use App\Services\AuditLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
-use Illuminate\Auth\Notifications\VerifyEmail;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -29,7 +27,6 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
-        $this->configureVerificationEmail();
         $this->recordSignIns();
     }
 
@@ -67,20 +64,5 @@ class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
-    }
-
-    /**
-     * Brand the verification email instead of using Fortify's generic default copy.
-     */
-    protected function configureVerificationEmail(): void
-    {
-        VerifyEmail::toMailUsing(function ($notifiable, string $url) {
-            return (new MailMessage)
-                ->subject('Verify your resiTrack account')
-                ->greeting("Hi {$notifiable->name},")
-                ->line('Thanks for signing up for resiTrack. Please verify your email address to continue.')
-                ->action('Verify Email Address', $url)
-                ->line('If you did not create this account, no further action is required.');
-        });
     }
 }

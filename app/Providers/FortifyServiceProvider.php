@@ -92,8 +92,10 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
+        // No email is sent: the page offers Google (same address) and the Barangay Hall.
         Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/verify-email', [
-            'status' => $request->session()->get('status'),
+            'email' => $request->user()?->email,
+            'error' => $request->session()->get('error'),
         ]));
 
         Fortify::registerView(fn () => Inertia::render('auth/register', [

@@ -7,6 +7,7 @@ import { SectorBadges } from '@/components/sector-badges';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { VerifyAccountButton } from '@/components/verify-account-button';
 import { formatDay, humanize } from '@/lib/humanize';
 import { formatResidentId } from '@/lib/resident-id';
 import { dashboard } from '@/routes';
@@ -42,7 +43,14 @@ type Props = {
         concerns: { id: number; label: string; status: string; on: string | null }[];
     } | null;
     history: { id: number; summary: string; by: string | null; at: string | null }[] | null;
-    portal: { has_account: boolean; is_active: boolean | null; last_login: string | null } | null;
+    portal: {
+        has_account: boolean;
+        is_active: boolean | null;
+        last_login: string | null;
+        account_id: number | null;
+        needs_verification: boolean;
+        can_verify: boolean;
+    } | null;
 };
 
 function DetailRow({ label, value }: { label: string; value?: string | number | null }) {
@@ -392,6 +400,15 @@ export default function ResidentShow({ resident, alerts, profiler, sector_reason
                                     />
                                 )}
                             </dl>
+                            {portal?.needs_verification && portal.account_id !== null && (
+                                <div className="mt-3 space-y-2 rounded-md border border-warning/40 bg-warning/5 p-3 text-sm">
+                                    <p>
+                                        <span className="font-medium">Their login is not verified,</span> so they cannot use resiTrack yet.
+                                        They can verify it by signing in to Google with the same email.
+                                    </p>
+                                    {portal.can_verify && <VerifyAccountButton accountId={portal.account_id} name={resident.full_name} size="sm" />}
+                                </div>
+                            )}
                         </Section>
 
                         {history && (

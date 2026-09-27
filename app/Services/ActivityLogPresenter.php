@@ -128,6 +128,12 @@ class ActivityLogPresenter
             'account_deactivated|users' => ['Deactivated a resident\'s login account', null, null, null],
             'account_reactivated|users' => ['Reactivated a resident\'s login account', null, null, null],
             'password_reset|users' => ['Set a new password for', $value('name'), null, null],
+            'verify_email|users' => [
+                'Verified the account of',
+                $value('name'),
+                $value('via') === 'google' ? 'Confirmed by signing in with Google' : 'Confirmed by barangay staff',
+                null,
+            ],
             'approve|password_recovery_requests' => ['Approved a password recovery request from', $value('name'), null, null],
             'reject|password_recovery_requests' => ['Rejected a password recovery request from', $value('name'), null, null],
             'deletion_requested|account_deletion_requests' => ['Asked for their account to be deleted', null, $value('reason'), null],

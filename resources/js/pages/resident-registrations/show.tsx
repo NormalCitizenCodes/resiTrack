@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { VerifyAccountButton } from '@/components/verify-account-button';
 import { dashboard } from '@/routes';
 
 type Registration = {
@@ -12,7 +13,15 @@ type Registration = {
     barangay?: { id: number; name: string } | null;
 };
 
-export default function ResidentRegistrationShow({ registration }: { registration: Registration }) {
+export default function ResidentRegistrationShow({
+    registration,
+    emailVerified,
+    canVerify,
+}: {
+    registration: Registration;
+    emailVerified: boolean;
+    canVerify: boolean;
+}) {
     return (
         <>
             <Head title={registration.name} />
@@ -22,8 +31,24 @@ export default function ResidentRegistrationShow({ registration }: { registratio
                         <h1 className="text-xl font-semibold tracking-tight">{registration.name}</h1>
                         <p className="text-sm text-muted-foreground">Online resident account awaiting in-person verification.</p>
                     </div>
-                    <Badge variant="outline">Pending Profiling</Badge>
+                    <div className="flex flex-wrap gap-1.5">
+                        <Badge variant="outline">Pending Profiling</Badge>
+                        {!emailVerified && <Badge variant="secondary">Not verified</Badge>}
+                    </div>
                 </div>
+
+                {!emailVerified && (
+                    <Card className="border-warning/40 bg-warning/5">
+                        <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
+                            <p className="max-w-lg">
+                                <span className="font-medium">This account is not verified yet,</span> so the resident cannot use resiTrack.
+                                They can verify it themselves by signing in to Google with the same email.
+                                {canVerify && ' If they cannot, verify it here once you have checked who they are.'}
+                            </p>
+                            {canVerify && <VerifyAccountButton accountId={registration.id} name={registration.name} />}
+                        </CardContent>
+                    </Card>
+                )}
 
                 <Card>
                     <CardHeader>

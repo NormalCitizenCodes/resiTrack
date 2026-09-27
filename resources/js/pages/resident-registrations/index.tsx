@@ -12,6 +12,7 @@ type Registration = {
     id: number;
     name: string;
     email: string | null;
+    email_verified_at: string | null;
     created_at: string;
     barangay?: { id: number; name: string } | null;
 };
@@ -85,7 +86,12 @@ export default function ResidentRegistrations({
                                     <TableRow key={registration.id}>
                                         <TableCell className="font-medium">{registration.name}</TableCell>
                                         <TableCell className="text-muted-foreground">{registration.email ?? '-'}</TableCell>
-                                        <TableCell><Badge variant="outline">Pending Profiling</Badge></TableCell>
+                                        <TableCell>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                <Badge variant="outline">Pending Profiling</Badge>
+                                                {registration.email_verified_at === null && <Badge variant="secondary">Not verified</Badge>}
+                                            </div>
+                                        </TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex justify-end gap-2">
                                                 <Button asChild size="sm" variant="outline">

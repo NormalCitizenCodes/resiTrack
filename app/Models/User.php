@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -158,9 +159,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * Only accounts from public self-registration (registration_id is set only in
-     * CreateNewUser::create()) need to click the emailed link. Staff-created accounts
-     * (BHW/admin/agency, and resident portal accounts a BHW creates in person) are
-     * already vouched for by the staff member who created them.
+     * CreateNewUser::create()) need verifying. Staff-created accounts (BHW/admin/agency,
+     * and resident portal accounts a BHW creates in person) are already vouched for by
+     * the staff member who created them.
      */
     public function hasVerifiedEmail(): bool
     {
@@ -169,5 +170,21 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         }
 
         return $this->email_verified_at !== null;
+    }
+
+    /**
+     * resiTrack sends no email at all. An account is verified by signing in with the
+     * Google account of the same address (GoogleAuthController), or by barangay staff
+     * (ResidentAccountVerificationController), or when a BHW completes profiling in
+     * person. This stays a no-op so neither Laravel's Registered listener nor Fortify's
+     * resend route can try to send a link: the free host blocks outbound SMTP, and a
+     * send that times out would bounce a finished registration back to the form.
+     */
+    public function sendEmailVerificationNotification(): void {}
+
+    /** True when this Google-confirmed address is the account's own email, ignoring case. */
+    public function ownsEmail(?string $email): bool
+    {
+        return $email !== null && Str::lower(trim($email)) === Str::lower(trim($this->email));
     }
 }

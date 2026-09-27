@@ -62,10 +62,9 @@ return Application::configure(basePath: dirname(__DIR__))
             return null;
         });
 
-        // A mail transport failure (misconfigured provider, a sandboxed sender
-        // rejecting the recipient, etc.) should never surface as a raw 500 -
-        // covers built-in flows we don't control the internals of, like
-        // Fortify's "resend verification email" button.
+        // resiTrack sends no email today (see User::sendEmailVerificationNotification),
+        // but if a mail transport ever fails (a blocked port, a misconfigured provider)
+        // it should never surface as a raw 500.
         $exceptions->render(function (TransportExceptionInterface $e, Request $request) {
             Log::error('Mail transport failed.', ['exception' => $e->getMessage()]);
 

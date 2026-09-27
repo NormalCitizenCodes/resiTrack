@@ -21,7 +21,9 @@ class ProfileController extends Controller
     public function edit(Request $request): Response
     {
         return Inertia::render('settings/profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            // True only when this account is actually held for verification (a self-registered
+            // resident whose email is not verified yet), not for every account type.
+            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail && ! $request->user()->hasVerifiedEmail(),
             'status' => $request->session()->get('status'),
         ]);
     }

@@ -51,8 +51,9 @@ export default function Register({ passwordRules, barangays }: Props) {
                         <p className="flex items-start gap-2.5 rounded-lg border border-info/40 bg-info/10 p-3 text-sm leading-5">
                             <BadgeCheck className="mt-0.5 size-4 shrink-0 text-info-text" aria-hidden="true" />
                             <span>
-                                After you sign up, check your email to verify your account. You'll finish your
-                                official profile in person at the Barangay Hall with a valid ID.
+                                After you sign up, verify your account by signing in to Google with the same
+                                email, or at the Barangay Hall. You'll finish your official profile in person at the
+                                Barangay Hall with a valid ID.
                             </span>
                         </p>
 

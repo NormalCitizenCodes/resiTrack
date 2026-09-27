@@ -27,6 +27,7 @@ use App\Http\Controllers\ProgramController;
 use App\Http\Controllers\ProgramScheduleController;
 use App\Http\Controllers\PsgcController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ResidentAccountVerificationController;
 use App\Http\Controllers\ResidentController;
 use App\Http\Controllers\ResidentIdController;
 use App\Http\Controllers\ResidentRegistrationController;
@@ -48,9 +49,13 @@ Route::post('forgot-password', [PasswordRecoveryController::class, 'store'])
 Route::get('account-reactivation/request', [AccountReactivationRequestController::class, 'create'])->name('account-reactivation.create');
 Route::post('account-reactivation/request', [AccountReactivationRequestController::class, 'store'])->name('account-reactivation.store');
 
+// The one redirect URI registered with Google, so it serves both a guest signing in
+// and a signed-in account verifying itself (GoogleAuthController::callback).
+Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+Route::get('auth/google/verify', [GoogleAuthController::class, 'verify'])->middleware('auth')->name('auth.google.verify');
+
 Route::middleware('guest')->group(function () {
     Route::get('auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
-    Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
     Route::get('register/google/complete', [GoogleAuthController::class, 'create'])->name('register.google-complete');
     Route::post('register/google/complete', [GoogleAuthController::class, 'complete'])->name('register.google-complete.store');
 });
@@ -72,6 +77,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('role:barangay_admin,bhw')->group(function () {
         Route::resource('residents', ResidentController::class)->except(['index', 'show']);
         Route::post('residents/{resident}/toggle', [ResidentController::class, 'toggleActive'])->name('residents.toggle');
+        Route::post('resident-accounts/{account}/verify-email', [ResidentAccountVerificationController::class, 'store'])->name('resident-accounts.verify-email');
         Route::post('duplicate-alerts/{alert}/resolve', [DuplicateAlertController::class, 'resolve'])->name('duplicate-alerts.resolve');
         Route::post('duplicate-alerts/{alert}/dismiss', [DuplicateAlertController::class, 'dismiss'])->name('duplicate-alerts.dismiss');
         Route::post('duplicate-alerts/{alert}/escalate', [DuplicateAlertController::class, 'escalate'])->middleware('role:bhw')->name('duplicate-alerts.escalate');

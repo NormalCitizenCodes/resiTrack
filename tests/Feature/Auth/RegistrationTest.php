@@ -105,7 +105,12 @@ class RegistrationTest extends TestCase
         $this->get(route('dashboard'))->assertRedirect(route('verification.notice'));
     }
 
-    public function test_registering_queues_a_verification_email(): void
+    /**
+     * resiTrack sends no email (the free host blocks outbound SMTP, and a send that
+     * timed out used to bounce a finished registration back to the form). The account
+     * is verified with Google or by barangay staff instead.
+     */
+    public function test_registering_sends_no_verification_email_and_lands_on_the_verify_page(): void
     {
         Notification::fake();
 
@@ -117,10 +122,14 @@ class RegistrationTest extends TestCase
             'barangay_id' => $barangay->id,
             'password' => 'password',
             'password_confirmation' => 'password',
-        ]);
+        ])->assertRedirect(route('dashboard', absolute: false));
 
         $user = User::where('email', 'test@example.com')->firstOrFail();
-        Notification::assertSentTo($user, VerifyEmail::class);
+        Notification::assertNotSentTo($user, VerifyEmail::class);
+
+        $this->get(route('verification.notice'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('auth/verify-email')->where('email', 'test@example.com'));
     }
 
     public function test_clicking_the_verification_link_unlocks_the_dashboard(): void

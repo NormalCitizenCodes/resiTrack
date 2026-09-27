@@ -31,7 +31,7 @@ class ResidentRegistrationController extends Controller
                 });
             })
             ->orderBy('created_at')
-            ->get(['id', 'name', 'email', 'registration_id', 'barangay_id', 'created_at']);
+            ->get(['id', 'name', 'email', 'registration_id', 'barangay_id', 'email_verified_at', 'created_at']);
 
         return Inertia::render('resident-registrations/index', [
             'registrations' => $registrations,
@@ -47,6 +47,9 @@ class ResidentRegistrationController extends Controller
 
         return Inertia::render('resident-registrations/show', [
             'registration' => $registration,
+            'emailVerified' => $registration->hasVerifiedEmail(),
+            // Verifying is a write; the super admin is read-only for resident accounts.
+            'canVerify' => ! $request->user()->isSuperAdmin(),
         ]);
     }
 

@@ -316,7 +316,7 @@ The super admin represents the city or municipality, so the role is deliberately
 ### Sign In and Sign Up
 - Centered card with a Log in / Sign up switch (the highlight slides between the two), field icons, and Terms and Privacy links. The two columns have fixed proportions and every page reserves the scrollbar's width, so the divider does not jump when switching to the taller sign-up form.
 - The sign-up page shows a **live password checklist** built from the server's own password rules (`Password::defaults()`), so it always matches what the server enforces: 8 characters locally, and 12 with mixed case, a number, and a symbol in production.
-- Sign-up reminds residents that verification is finished in person at the Barangay Hall.
+- Sign-up tells residents they verify their account with Google (same email) or at the Barangay Hall, and finish their profile in person there.
 
 ### Design System and Responsive Behavior
 - Brand tokens (navy, blue, cyan, green), status colors (success, warning, info), and Inter live in `resources/css/app.css`. **Light is the default theme**; dark mode is a switch in the account menu (click your name at the bottom of the sidebar), which stays open so you see the change (browsers that had the old "system" default are reset to light once). Restrained gradients are defined as utilities (`bg-sidebar-gradient`, `bg-brand-gradient`, `bg-page-gradient`, `bg-footer-gradient`).
@@ -363,8 +363,9 @@ One-time setup:
 2. In the service's Environment tab, fill in the variables marked `sync: false` in
    `render.yaml`: `APP_KEY` (`php artisan key:generate --show` run locally), `APP_URL`
    (the `https://...onrender.com` URL Render assigns), the Supabase `DB_HOST`/
-   `DB_USERNAME`/`DB_PASSWORD` (same values as `.env.supabase` locally), and the Google
-   OAuth credentials if "Sign in with Google" is enabled.
+   `DB_USERNAME`/`DB_PASSWORD` (same values as `.env.supabase` locally), the Google OAuth
+   credentials (see "Google Sign-In" below). No mail credentials are needed: resiTrack
+   sends no email (see "Accounts without email" below).
 3. Redeploy once those are saved (Render doesn't restart automatically after an env var
    change made outside the initial blueprint run).
 
@@ -381,15 +382,65 @@ defense or demo.
 
 Keep `APP_KEY` fixed once the site is live. Besides sessions, it signs the QR code on every resident's digital ID card (`Resident::idSignature`), so changing it makes every existing card fail verification until residents reopen *My ID*.
 
-`MAIL_MAILER` stays `log` (no real email sent) until a real provider is configured;
-`config/services.php` already has a `resend` block ready, set `MAIL_MAILER=resend` and
-`RESEND_API_KEY` when real email delivery is needed.
+### Accounts without email
+
+resiTrack sends no email at all, and `MAIL_MAILER` stays `log`. Render's free plan blocks
+outbound SMTP (ports 25, 465 and 587, since September 2025), the project has no domain of
+its own for a transactional email provider, and every other notice in the app is an
+in-app notification (the bell) anyway. The two things email usually does are covered
+without it:
+
+- **Verifying a new account.** Only a resident who signed up with an email and password
+  is held on the verification page (`User::hasVerifiedEmail`). They verify by signing in
+  to the Google account of the *same* address ("Verify with Google"); a Google account
+  with another address verifies nothing. A resident with no such Google account is
+  verified by barangay staff ("Verify account" on the pending account page or on the
+  resident's profile), after checking who they are. Completing profiling in person
+  verifies the account too. Accounts created with "Continue with Google" are verified
+  from the start.
+- **A forgotten password.** "Forgot password" offers "Continue with Google", which signs
+  the resident straight in when the Google address matches their account (and verifies
+  it). Without one, they request help: a BHW is notified, approves the request at the
+  Barangay Hall, and the resident sets a new password there (Account Recovery).
+
+`User::sendEmailVerificationNotification()` is deliberately a no-op, so neither Laravel's
+`Registered` listener nor Fortify's resend route can try to send a link. Before that, the
+send timed out on Render and bounced a finished registration back to the sign-up form.
+
+### Google Sign-In
+
+The OAuth client itself has to be created in the Google Cloud Console, no domain needed
+(Render's `.onrender.com` URL is a valid redirect URI):
+
+1. In the [Google Cloud Console](https://console.cloud.google.com), create a project
+   (any name, e.g. "resiTrack"), then **Google Auth Platform > Branding/Audience**: user
+   type External, fill in the app name and a support email. The default scopes
+   (`email`, `profile`, `openid`) are enough; nothing else needs adding.
+2. It starts in **Testing** status, where only the emails added under "Test users" on
+   the Audience page can sign in, fine for development but not for a defense or public
+   demo. **Publish App** (Audience page) lifts that limit for anyone with a Google
+   account. Since resiTrack only ever requests those three non-sensitive scopes, Google
+   does not require a manual verification review to publish, and visitors do not see
+   an "unverified app" warning; that only applies to apps requesting sensitive/restricted
+   scopes (Gmail, Drive, etc.), which this app never does.
+3. **APIs & Services > Credentials > Create Credentials > OAuth client ID**,
+   application type **Web application**. Add both
+   `http://localhost:8000/auth/google/callback` (local) and
+   `https://<your-render-url>/auth/google/callback` (production) under Authorized
+   redirect URIs, on the same client.
+4. Copy the Client ID and Client Secret. Locally, put them in `.env` as
+   `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (the `.env.example` `GOOGLE_REDIRECT_URI`
+   already points at localhost). In Render, set the same two plus
+   `GOOGLE_REDIRECT_URI=https://<your-render-url>/auth/google/callback`, then redeploy.
+
+The same `/auth/google/callback` also serves "Verify with Google" for a signed-in account,
+so no second redirect URI is needed.
 
 ## Roadmap
 
 - **Partner agency onboarding:** confirm with city hall or the barangay chairman who may add partner agencies, then decide on a request flow.
 - **Resident username login** for residents without an email, with staff-assisted recovery.
 - **BHW offline sync.** In progress: a PWA-based offline draft queue for the resident/household intake forms (see the implementation plan), not the full local-database mirror the capstone paper's System Architecture describes.
-- Native email delivery for account and request notifications (currently `MAIL_MAILER=log`; see Deployment below for switching to a real provider).
+- Email notices (optional): once the project has its own domain and a host that allows outbound mail, a transactional email provider could send copies of in-app notices. Nothing depends on it today.
 - Native-speaker review of Filipino and Bisaya translations, and translated sign-in and sign-up pages.
 - A logo variant for dark backgrounds, and vector (SVG) artwork.

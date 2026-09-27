@@ -294,7 +294,7 @@ class ResidentController extends Controller
         $beneficiaryStatus = Beneficiary::query()->where('resident_id', $resident->id)->pluck('status', 'program_id');
 
         $portal = $viewer->isBarangayStaff()
-            ? User::query()->where('resident_id', $resident->id)->first(['id', 'is_active', 'last_login_at'])
+            ? User::query()->where('resident_id', $resident->id)->first(['id', 'is_active', 'last_login_at', 'registration_id', 'email_verified_at'])
             : null;
 
         return Inertia::render('residents/show', [
@@ -369,6 +369,11 @@ class ResidentController extends Controller
                 'has_account' => $portal !== null,
                 'is_active' => $portal?->is_active,
                 'last_login' => $portal?->last_login_at?->format('F j, Y'),
+                // A self-registered account whose email is still unverified (for instance after
+                // the resident changed it); staff can verify it here, since no email is sent.
+                'account_id' => $portal?->id,
+                'needs_verification' => $portal !== null && ! $portal->hasVerifiedEmail(),
+                'can_verify' => ! $viewer->isSuperAdmin(),
             ] : null,
         ]);
     }
@@ -556,7 +561,6 @@ class ResidentController extends Controller
         ];
     }
 
-
     /**
      * The household already chosen on the form (a saved one, or "Add member" from its page), so the
      * picker can name it. The rest are found by typing, through `households/search`.
@@ -579,6 +583,7 @@ class ResidentController extends Controller
 
         return $household ? [$household->pickerOption()] : [];
     }
+
     /**
      * Barangay staff may only touch residents within their own barangay.
      */
