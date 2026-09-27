@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { BarChart3, Building2, LifeBuoy, ClipboardCheck, CopyCheck, FileHeart, FileText, HandHeart, History, Home, IdCard, LayoutGrid, Megaphone, MessageSquareWarning, PhoneCall, ShieldCheck, UserCircle, UserCog, UserPlus, Users } from 'lucide-react';
+import { BarChart3, Building2, LifeBuoy, ClipboardCheck, CopyCheck, FileHeart, FileText, HandHeart, History, Home, IdCard, LayoutGrid, MapPinned, Megaphone, MessageSquareWarning, PhoneCall, ShieldCheck, UserCircle, UserCog, UserPlus, Users } from 'lucide-react';
 import { useEffect } from 'react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -77,6 +77,8 @@ function navGroupsForRole(role: Role | undefined, t: (key: string) => string, co
             const admin: NavItem[] = isBhw
                 ? [{ title: t('nav.accountRecovery'), href: '/account-recovery', icon: ShieldCheck }]
                 : [
+                      // Which barangays are onboarded is a city-wide decision, so only the super admin gets it.
+                      ...(role === 'super_admin' ? [{ title: 'Barangays', href: '/barangays', icon: MapPinned }] : []),
                       { title: t('nav.staff'), href: '/staff', icon: UserCog },
                       { title: 'Activity Log', href: '/activity-log', icon: History },
                       { title: t('nav.accountDeletionRequests'), href: '/account-deletion-requests', icon: ShieldCheck },

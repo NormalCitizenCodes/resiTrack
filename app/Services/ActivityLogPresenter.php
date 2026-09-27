@@ -122,6 +122,8 @@ class ActivityLogPresenter
             'create|hotlines' => ['Added hotline', trim(($value('name') ?? '').' '.($value('number') ?? '')), null, '/hotlines'],
             'delete|hotlines' => ['Removed hotline', trim(($value('name') ?? '').' '.($value('number') ?? '')), null, '/hotlines'],
 
+            'create|barangays' => ['Added barangay', $value('name'), null, '/barangays'],
+
             'create|users' => ['Created a staff account for', trim(($value('name') ?? '').' '.($value('role') ? '('.str_replace('_', ' ', $value('role')).')' : '')), null, null],
             'deactivate|users' => ['Deactivated the staff account of', $value('name'), null, null],
             'reactivate|users' => ['Reactivated the staff account of', $value('name'), null, null],

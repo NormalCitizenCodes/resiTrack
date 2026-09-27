@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountDeletionRequestController;
 use App\Http\Controllers\AccountReactivationRequestController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AnnouncementController;
+use App\Http\Controllers\BarangayController;
 use App\Http\Controllers\BeneficiaryController;
 use App\Http\Controllers\ConcernController;
 use App\Http\Controllers\DashboardController;
@@ -106,6 +107,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('reports/print', [ReportController::class, 'print'])->name('reports.print');
         Route::get('reports/export/pdf', [ReportController::class, 'exportPdf'])->name('reports.export.pdf');
         Route::get('reports/export/csv', [ReportController::class, 'exportCsv'])->name('reports.export.csv');
+    });
+
+    // Which barangays resiTrack is deployed to - a city-wide decision, so super admin only.
+    Route::middleware('role:super_admin')->group(function () {
+        Route::get('barangays', [BarangayController::class, 'index'])->name('barangays.index');
+        Route::post('barangays', [BarangayController::class, 'store'])->name('barangays.store');
     });
 
     // Staff account management - admin-only (excludes bhw). The one route
