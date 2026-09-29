@@ -536,6 +536,13 @@ class ResidentController extends Controller
             'resident_id' => $resident->resident_id,
             'barangay_id' => $resident->barangay_id,
         ]);
+
+        // users.resident_id has no foreign key, so a linked portal account would otherwise keep
+        // pointing at a row that no longer exists: not pending (isPendingProfiling needs resident_id
+        // null), so invisible to the staff queue, yet the dashboard shows an empty "not profiled" page.
+        // Clearing it drops a self-registered account back into the real pending state.
+        $resident->portalAccount?->update(['resident_id' => null]);
+
         $resident->delete();
 
         return redirect()

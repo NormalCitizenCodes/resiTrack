@@ -348,6 +348,31 @@ it('restricts permanent resident deletion to Super Admins', function () {
     expect(Resident::find($inactiveResident->id))->toBeNull();
 });
 
+it('drops a self-registered account back into pending profiling when its resident is permanently deleted', function () {
+    $resident = Resident::factory()->create(['barangay_id' => $this->barangay->id]);
+    $account = User::factory()->create([
+        'role' => User::ROLE_RESIDENT,
+        'barangay_id' => $this->barangay->id,
+        'resident_id' => $resident->id,
+        'registration_id' => 'reg-'.$resident->id,
+        'email_verified_at' => now(),
+    ]);
+
+    $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
+    $this->actingAs($superAdmin)
+        ->delete("/residents/{$resident->id}/permanent")
+        ->assertRedirect();
+
+    $account->refresh();
+    expect($account->resident_id)->toBeNull()
+        ->and($account->isPendingProfiling())->toBeTrue();
+
+    // Visible again in the staff pending-registrations queue, not stuck as a phantom "pending" dashboard only the resident can see.
+    $this->actingAs($this->staff)
+        ->get('/resident-registrations')
+        ->assertInertia(fn ($page) => $page->where('registrations.0.id', $account->id));
+});
+
 it('filters resident records by active status', function () {
     $active = Resident::factory()->create(['barangay_id' => $this->barangay->id, 'is_active' => true]);
     $inactive = Resident::factory()->create(['barangay_id' => $this->barangay->id, 'is_active' => false]);
