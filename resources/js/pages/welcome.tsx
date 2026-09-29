@@ -5,6 +5,7 @@ import {
     Check,
     CopyCheck,
     HandHeart,
+    Info,
     LayoutDashboard,
     Layers,
     Lock,
@@ -555,6 +556,18 @@ export default function Welcome({ stats }: { stats: Stats }) {
                             ))}
                         </div>
                     </section>
+
+                    <div className="mx-auto mb-10 flex max-w-3xl items-start gap-4 rounded-xl border border-info/30 bg-info/10 p-5 shadow-lg shadow-brand-navy/10">
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-info/15 text-info-text">
+                            <Info className="size-5" aria-hidden="true" />
+                        </span>
+                        <p className="text-sm leading-6">
+                            <strong>Disclaimer:</strong> resiTrack is a resident profiling and social services system for barangays in Cagayan de
+                            Oro City, built as a capstone project. It is <em>not</em> an official platform of the Philippine government or any
+                            national agency. Each participating barangay office is responsible for verifying resident information and deciding how
+                            it is used.
+                        </p>
+                    </div>
                 </main>
 
                 <SiteFooter />
