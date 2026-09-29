@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEventHandler } from 'react';
 import InputError from '@/components/input-error';
+import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -72,8 +73,7 @@ export default function StaffCreate({
                             <Label className="mb-1.5 block">
                                 Temporary Password <span className="text-red-500">*</span>
                             </Label>
-                            <Input
-                                type="password"
+                            <PasswordInput
                                 value={data.password}
                                 onChange={(e) => setData('password', e.target.value)}
                             />

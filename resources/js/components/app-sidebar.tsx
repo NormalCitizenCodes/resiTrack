@@ -80,6 +80,9 @@ function navGroupsForRole(role: Role | undefined, t: (key: string) => string, co
                       // Which barangays are onboarded is a city-wide decision, so only the super admin gets it.
                       ...(role === 'super_admin' ? [{ title: 'Barangays', href: '/barangays', icon: MapPinned }] : []),
                       { title: t('nav.staff'), href: '/staff', icon: UserCog },
+                      // A barangay admin reviews their BHWs' recovery requests here; a super admin
+                      // reviews barangay admins' (see PasswordRecoveryController::reviewersFor).
+                      { title: t('nav.accountRecovery'), href: '/account-recovery', icon: ShieldCheck },
                       { title: 'Activity Log', href: '/activity-log', icon: History },
                       { title: t('nav.accountDeletionRequests'), href: '/account-deletion-requests', icon: ShieldCheck },
                       { title: t('nav.accountReactivationRequests'), href: '/account-reactivation-requests', icon: ShieldCheck },

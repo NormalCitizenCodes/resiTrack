@@ -13,13 +13,13 @@ import { email } from '@/routes/password';
 
 /**
  * Two ways back in, and no email either way: sign in with the Google account of the
- * same address (straight in), or ask the Barangay Hall (a BHW approves the request
- * in person and the resident sets a new password there).
+ * same address (straight in), or request review (a resident's BHW, a BHW's barangay
+ * admin, or a barangay admin's super admin approves it and a new password is set).
  */
 export default function ForgotPassword({ status }: { status?: string }) {
     return (
         <>
-            <Head title="Resident password reset" />
+            <Head title="Password reset" />
 
             {status && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600">
@@ -43,7 +43,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                     <span className="h-px flex-1 bg-border" />
-                    or ask your Barangay Hall
+                    or request review
                     <span className="h-px flex-1 bg-border" />
                 </div>
 
@@ -51,7 +51,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     {({ processing, errors }) => (
                         <>
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Registered resident email</Label>
+                                <Label htmlFor="email">Registered email</Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -62,7 +62,8 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
                                 <InputError message={errors.email} />
                                 <p className="text-xs text-muted-foreground">
-                                    A Barangay Health Worker is notified. Visit the Barangay Hall with a valid ID to set a new password.
+                                    Residents: visit the Barangay Hall with a valid ID once a BHW approves your request. Barangay staff: your account is
+                                    reviewed by whoever is above you (a BHW's by a Barangay Admin, a Barangay Admin's by the Super Admin).
                                 </p>
                             </div>
 
@@ -76,7 +77,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                                     {processing && (
                                         <LoaderCircle className="h-4 w-4 animate-spin" />
                                     )}
-                                    Request help from the Barangay Hall
+                                    Request account recovery
                                 </Button>
                             </div>
                         </>
@@ -94,5 +95,5 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
 ForgotPassword.layout = {
     title: 'Forgot password',
-    description: 'Get back into your account with Google, or with help from your Barangay Hall',
+    description: 'Get back into your account with Google, or by asking whoever reviews recovery requests for you',
 };

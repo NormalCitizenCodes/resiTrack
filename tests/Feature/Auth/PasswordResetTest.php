@@ -127,6 +127,70 @@ class PasswordResetTest extends TestCase
         expect(PasswordRecoveryRequest::count())->toBe(5);
     }
 
+    public function test_bhw_forgot_password_is_reviewed_by_their_barangay_admin(): void
+    {
+        $barangay = Barangay::factory()->create();
+        $admin = User::factory()->create(['role' => User::ROLE_BARANGAY_ADMIN, 'barangay_id' => $barangay->id]);
+        $bhw = User::factory()->create(['role' => User::ROLE_BHW, 'barangay_id' => $barangay->id]);
+
+        $this->post(route('password.email'), ['email' => $bhw->email]);
+
+        $recoveryRequest = PasswordRecoveryRequest::firstOrFail();
+        expect($recoveryRequest->reviewer_role)->toBe(User::ROLE_BARANGAY_ADMIN);
+        expect(AppNotification::where('user_id', $admin->id)->where('type', 'password_recovery')->exists())->toBeTrue();
+
+        // A fellow bhw is not the reviewer for this one.
+        $otherBhw = User::factory()->create(['role' => User::ROLE_BHW, 'barangay_id' => $barangay->id]);
+        $this->actingAs($otherBhw)->post(route('account-recovery.approve', $recoveryRequest))->assertForbidden();
+
+        $this->actingAs($admin)->post(route('account-recovery.approve', $recoveryRequest))->assertRedirect();
+        expect($recoveryRequest->refresh()->status)->toBe(PasswordRecoveryRequest::STATUS_APPROVED);
+    }
+
+    public function test_bhw_forgot_password_falls_back_to_super_admin_when_the_barangay_has_no_admin(): void
+    {
+        $barangay = Barangay::factory()->create();
+        $bhw = User::factory()->create(['role' => User::ROLE_BHW, 'barangay_id' => $barangay->id]);
+        $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
+
+        $this->post(route('password.email'), ['email' => $bhw->email]);
+
+        $recoveryRequest = PasswordRecoveryRequest::firstOrFail();
+        expect($recoveryRequest->reviewer_role)->toBe(User::ROLE_SUPER_ADMIN);
+        expect(AppNotification::where('user_id', $superAdmin->id)->where('type', 'password_recovery')->exists())->toBeTrue();
+    }
+
+    public function test_barangay_admin_forgot_password_is_reviewed_by_super_admin(): void
+    {
+        $barangay = Barangay::factory()->create();
+        $admin = User::factory()->create(['role' => User::ROLE_BARANGAY_ADMIN, 'barangay_id' => $barangay->id]);
+        $otherAdmin = User::factory()->create(['role' => User::ROLE_BARANGAY_ADMIN, 'barangay_id' => Barangay::factory()->create()->id]);
+        $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
+
+        $this->post(route('password.email'), ['email' => $admin->email]);
+
+        $recoveryRequest = PasswordRecoveryRequest::firstOrFail();
+        expect($recoveryRequest->reviewer_role)->toBe(User::ROLE_SUPER_ADMIN);
+        expect(AppNotification::where('user_id', $superAdmin->id)->where('type', 'password_recovery')->exists())->toBeTrue();
+
+        // Another barangay admin (even a peer) cannot approve it, regardless of barangay.
+        $this->actingAs($otherAdmin)->post(route('account-recovery.approve', $recoveryRequest))->assertForbidden();
+
+        $this->actingAs($superAdmin)->post(route('account-recovery.approve', $recoveryRequest))->assertRedirect();
+        expect($recoveryRequest->refresh()->status)->toBe(PasswordRecoveryRequest::STATUS_APPROVED);
+    }
+
+    public function test_super_admin_cannot_request_recovery_through_the_public_form(): void
+    {
+        $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
+
+        $this->from(route('password.request'))
+            ->post(route('password.email'), ['email' => $superAdmin->email])
+            ->assertSessionHasErrors('email', 'Super Admin accounts cannot be recovered here. Contact the system administrator directly.');
+
+        expect(PasswordRecoveryRequest::count())->toBe(0);
+    }
+
     public function test_password_cannot_be_reset_with_invalid_token(): void
     {
         $user = User::factory()->create();

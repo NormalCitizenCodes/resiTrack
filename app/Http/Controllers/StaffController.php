@@ -119,4 +119,34 @@ class StaffController extends Controller
 
         return back()->with('success', $staff->is_active ? "{$staff->name} was reactivated." : "{$staff->name} was deactivated.");
     }
+
+    /**
+     * For a staff member locked out with no way to self-recover (their account email
+     * isn't a real Google account, so "Continue with Google" can't help either): an
+     * admin sets a new temporary password directly, the same way Add Staff does.
+     */
+    public function resetPassword(Request $request, User $staff): RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user->isSuperAdmin() && $staff->barangay_id !== $user->barangay_id) {
+            abort(403, 'This staff member belongs to another barangay.');
+        }
+
+        if (! in_array($staff->role, [User::ROLE_BARANGAY_ADMIN, User::ROLE_BHW], true)) {
+            abort(403, 'This account cannot be managed here.');
+        }
+
+        if ($staff->id === $user->id) {
+            return back()->with('error', 'Use your own account settings to change your password.');
+        }
+
+        $validated = $request->validate(['password' => ['required', 'string', 'min:8']]);
+
+        $staff->update(['password' => Hash::make($validated['password'])]);
+
+        AuditLogger::record('password_reset', 'users', $staff->id, null, ['name' => $staff->name]);
+
+        return back()->with('success', "A new password was set for {$staff->name}.");
+    }
 }

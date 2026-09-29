@@ -15,6 +15,7 @@ class PasswordRecoveryRequest extends Model
         'user_id',
         'resident_id',
         'barangay_id',
+        'reviewer_role',
         'reviewed_by',
         'status',
         'recovery_token_hash',

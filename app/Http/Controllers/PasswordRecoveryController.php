@@ -7,6 +7,7 @@ use App\Models\PasswordRecoveryRequest;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\GuestFormThrottle;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -22,13 +23,15 @@ class PasswordRecoveryController extends Controller
         $user = $request->user();
 
         $recoveryRequests = PasswordRecoveryRequest::query()
-            ->with(['user:id,name,email', 'resident:id,first_name,last_name', 'barangay:id,name'])
-            ->where('barangay_id', $user->barangay_id)
+            ->with(['user:id,name,email,role', 'resident:id,first_name,last_name', 'barangay:id,name'])
+            ->where('reviewer_role', $user->role)
+            ->when(! $user->isSuperAdmin(), fn ($q) => $q->where('barangay_id', $user->barangay_id))
             ->latest()
             ->get();
 
         return Inertia::render('account-recovery/index', [
             'recoveryRequests' => $recoveryRequests,
+            'reviewerRole' => $user->role,
             'highlight' => $request->integer('highlight') ?: null,
             // Passed as a query param (not a one-time session flash) so the
             // inline password form keeps working across a refresh or a tab
@@ -44,45 +47,81 @@ class PasswordRecoveryController extends Controller
         $request->validate(['email' => ['required', 'string', 'email']]);
 
         $email = $request->string('email')->toString();
-        $resident = User::query()
-            ->where('email', $email)
-            ->where('role', User::ROLE_RESIDENT)
-            ->first();
+        $account = User::where('email', $email)->first();
 
-        if (! $resident) {
+        if (! $account) {
             throw ValidationException::withMessages([
                 'email' => 'No account is registered with this email address. Please visit the Barangay Office or ask a BHW to register for an account.',
             ]);
         }
 
-        // Repeated submissions for the same account (a resident double-clicking,
-        // or a script probing) used to create a fresh row and re-notify every
-        // BHW each time. One pending request per account is enough.
-        if (PasswordRecoveryRequest::where('user_id', $resident->id)->where('status', PasswordRecoveryRequest::STATUS_PENDING)->exists()) {
-            return back()->with('status', 'Account Found. Please visit the Barangay Office and ask a Barangay Health Worker (BHW) for account recovery assistance. The BHW will verify your identity and approve your password recovery request.');
+        if ($account->isSuperAdmin()) {
+            throw ValidationException::withMessages([
+                'email' => 'Super Admin accounts cannot be recovered here. Contact the system administrator directly.',
+            ]);
         }
 
+        // Repeated submissions for the same account (someone double-clicking, or a
+        // script probing) used to create a fresh row and re-notify every reviewer
+        // each time. One pending request per account is enough.
+        if (PasswordRecoveryRequest::where('user_id', $account->id)->where('status', PasswordRecoveryRequest::STATUS_PENDING)->exists()) {
+            return back()->with('status', $this->confirmationMessage($account));
+        }
+
+        [$reviewerRole, $reviewers] = $this->reviewersFor($account);
+
         $recoveryRequest = PasswordRecoveryRequest::create([
-            'user_id' => $resident->id,
-            'resident_id' => $resident->resident_id,
-            'barangay_id' => $resident->barangay_id,
+            'user_id' => $account->id,
+            'resident_id' => $account->resident_id,
+            'barangay_id' => $account->barangay_id,
+            'reviewer_role' => $reviewerRole,
             'status' => PasswordRecoveryRequest::STATUS_PENDING,
         ]);
 
-        User::query()
-            ->where('role', User::ROLE_BHW)
-            ->where('barangay_id', $resident->barangay_id)
-            ->each(fn (User $bhw) => AppNotification::create([
-                'user_id' => $bhw->id,
-                'resident_id' => $resident->resident_id,
-                'type' => 'password_recovery',
-                'action_url' => route('account-recovery.index', ['highlight' => $recoveryRequest->id]),
-                'title' => 'New account recovery request',
-                'message' => "{$resident->name} needs password recovery assistance.",
-                'is_read' => false,
-            ]));
+        $reviewers->each(fn (User $reviewer) => AppNotification::create([
+            'user_id' => $reviewer->id,
+            'resident_id' => $account->resident_id,
+            'related_user_id' => $account->id,
+            'type' => 'password_recovery',
+            'action_url' => route('account-recovery.index', ['highlight' => $recoveryRequest->id]),
+            'title' => 'New account recovery request',
+            'message' => "{$account->name} needs password recovery assistance.",
+            'is_read' => false,
+        ]));
 
-        return back()->with('status', 'Account Found. Please visit the Barangay Office and ask a Barangay Health Worker (BHW) for account recovery assistance. The BHW will verify your identity and approve your password recovery request.');
+        return back()->with('status', $this->confirmationMessage($account));
+    }
+
+    /**
+     * Who reviews this account's recovery request: a resident's own BHWs, a BHW's own
+     * barangay admins (or, if that barangay has none active, every super admin so the
+     * request never sits with nobody to see it), or a barangay admin's super admins.
+     *
+     * @return array{0: string, 1: Collection<int, User>}
+     */
+    private function reviewersFor(User $account): array
+    {
+        if ($account->role === User::ROLE_RESIDENT) {
+            return [User::ROLE_BHW, User::where('role', User::ROLE_BHW)->where('barangay_id', $account->barangay_id)->get()];
+        }
+
+        if ($account->role === User::ROLE_BHW) {
+            $admins = User::where('role', User::ROLE_BARANGAY_ADMIN)->where('barangay_id', $account->barangay_id)->get();
+
+            return $admins->isNotEmpty()
+                ? [User::ROLE_BARANGAY_ADMIN, $admins]
+                : [User::ROLE_SUPER_ADMIN, User::where('role', User::ROLE_SUPER_ADMIN)->get()];
+        }
+
+        return [User::ROLE_SUPER_ADMIN, User::where('role', User::ROLE_SUPER_ADMIN)->get()];
+    }
+
+    private function confirmationMessage(User $account): string
+    {
+        return match (true) {
+            $account->role === User::ROLE_RESIDENT => 'Account Found. Please visit the Barangay Office and ask a Barangay Health Worker (BHW) for account recovery assistance. The BHW will verify your identity and approve your password recovery request.',
+            default => 'Account Found. A request has been sent for review. You will need to be verified before your password can be reset.',
+        };
     }
 
     public function approve(Request $request, PasswordRecoveryRequest $recoveryRequest): RedirectResponse
@@ -170,7 +209,13 @@ class PasswordRecoveryController extends Controller
 
     private function ensureOwnBarangay(Request $request, PasswordRecoveryRequest $recoveryRequest): void
     {
-        if ($request->user()->barangay_id !== $recoveryRequest->barangay_id) {
+        $user = $request->user();
+
+        if ($user->role !== $recoveryRequest->reviewer_role) {
+            abort(403, 'This recovery request is not yours to review.');
+        }
+
+        if (! $user->isSuperAdmin() && $user->barangay_id !== $recoveryRequest->barangay_id) {
             abort(403, 'This recovery request belongs to another barangay.');
         }
     }

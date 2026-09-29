@@ -1,12 +1,16 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { Plus, Search, UserCog } from 'lucide-react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { KeyRound, Plus, Search, UserCog } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { confirmDialog } from '@/components/confirm-dialog';
 import { DataPagination } from '@/components/data-pagination';
+import InputError from '@/components/input-error';
+import PasswordInput from '@/components/password-input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { dashboard } from '@/routes';
@@ -36,8 +40,57 @@ const ROLE_LABEL: Record<string, string> = {
 
 const ALL = 'all';
 
+/** Sets a new temporary password directly, for a staff member with no working self-recovery path. */
+function ResetPasswordDialog({ member, onClose }: { member: Staff; onClose: () => void }) {
+    const { data, setData, post, processing, errors, reset } = useForm({ password: '' });
+
+    const submit = (event: React.FormEvent) => {
+        event.preventDefault();
+        post(`/staff/${member.id}/reset-password`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                reset();
+                onClose();
+            },
+        });
+    };
+
+    return (
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent className="max-w-sm" bottomSheetOnPhone>
+                <DialogHeader>
+                    <DialogTitle>Reset password for {member.name}</DialogTitle>
+                    <DialogDescription>
+                        Sets a new temporary password directly. Use this when they have no way to recover it themselves, otherwise Account Recovery is
+                        the safer path since it verifies them first.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form onSubmit={submit} className="space-y-3">
+                    <div>
+                        <Label className="mb-1.5 block">New temporary password</Label>
+                        <PasswordInput autoFocus value={data.password} onChange={(e) => setData('password', e.target.value)} />
+                        <InputError message={errors.password} className="mt-1" />
+                    </div>
+
+                    <div className="flex justify-end gap-2">
+                        <Button type="button" variant="outline" onClick={onClose} disabled={processing}>
+                            Cancel
+                        </Button>
+                        <Button type="submit" disabled={processing}>
+                            Set Password
+                        </Button>
+                    </div>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 export default function StaffIndex({ staff, isSuperAdmin, filters, barangays }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
+    const [resetTarget, setResetTarget] = useState<Staff | null>(null);
+    const viewerId = usePage().props.auth?.user?.id;
 
     const toggle = (member: Staff) => {
         const verb = member.is_active ? 'deactivate' : 'reactivate';
@@ -162,13 +215,20 @@ export default function StaffIndex({ staff, isSuperAdmin, filters, barangays }: 
                                             </Badge>
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <Button
-                                                size="sm"
-                                                variant={member.is_active ? 'outline' : 'secondary'}
-                                                onClick={() => toggle(member)}
-                                            >
-                                                {member.is_active ? 'Deactivate' : 'Reactivate'}
-                                            </Button>
+                                            <div className="flex justify-end gap-2">
+                                                {member.id !== viewerId && (
+                                                    <Button size="sm" variant="outline" onClick={() => setResetTarget(member)}>
+                                                        <KeyRound className="size-4" /> Reset Password
+                                                    </Button>
+                                                )}
+                                                <Button
+                                                    size="sm"
+                                                    variant={member.is_active ? 'outline' : 'secondary'}
+                                                    onClick={() => toggle(member)}
+                                                >
+                                                    {member.is_active ? 'Deactivate' : 'Reactivate'}
+                                                </Button>
+                                            </div>
                                         </TableCell>
                                     </TableRow>
                                 ))}
@@ -179,6 +239,8 @@ export default function StaffIndex({ staff, isSuperAdmin, filters, barangays }: 
 
                 <DataPagination meta={staff} />
             </div>
+
+            {resetTarget && <ResetPasswordDialog member={resetTarget} onClose={() => setResetTarget(null)} />}
         </>
     );
 }

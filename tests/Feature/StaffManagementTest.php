@@ -1,9 +1,11 @@
 <?php
 
+use App\Models\AuditLog;
 use App\Models\Barangay;
 use App\Models\User;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
 
@@ -145,4 +147,39 @@ it('logs out an already-authenticated user the moment their account is deactivat
 
     $this->get('/dashboard')->assertRedirect('/login');
     $this->assertGuest();
+});
+
+it('lets a barangay admin set a new temporary password for their own bhw', function () {
+    $this->actingAs($this->admin)
+        ->post("/staff/{$this->bhw->id}/reset-password", ['password' => 'a-new-password'])
+        ->assertRedirect();
+
+    expect(Hash::check('a-new-password', $this->bhw->fresh()->password))->toBeTrue();
+    expect(AuditLog::where('action', 'password_reset')->where('table_affected', 'users')->where('record_id', $this->bhw->id)->exists())->toBeTrue();
+});
+
+it('lets a super admin reset a barangay admin\'s password for any barangay', function () {
+    $this->actingAs($this->superAdmin)
+        ->post("/staff/{$this->admin->id}/reset-password", ['password' => 'a-new-password'])
+        ->assertRedirect();
+
+    expect(Hash::check('a-new-password', $this->admin->fresh()->password))->toBeTrue();
+});
+
+it('forbids resetting the password of a staff member from another barangay', function () {
+    $otherStaff = User::factory()->create(['role' => User::ROLE_BHW, 'barangay_id' => $this->otherBarangay->id]);
+
+    $this->actingAs($this->admin)
+        ->post("/staff/{$otherStaff->id}/reset-password", ['password' => 'a-new-password'])
+        ->assertForbidden();
+});
+
+it('blocks a staff member from resetting their own password through this route', function () {
+    $originalHash = $this->admin->password;
+
+    $this->actingAs($this->admin)
+        ->post("/staff/{$this->admin->id}/reset-password", ['password' => 'a-new-password'])
+        ->assertRedirect();
+
+    expect($this->admin->fresh()->password)->toBe($originalHash);
 });

@@ -122,6 +122,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('staff/create', [StaffController::class, 'create'])->name('staff.create');
         Route::post('staff', [StaffController::class, 'store'])->name('staff.store');
         Route::post('staff/{staff}/toggle', [StaffController::class, 'toggleActive'])->name('staff.toggle');
+        Route::post('staff/{staff}/reset-password', [StaffController::class, 'resetPassword'])->name('staff.reset-password');
         Route::get('partner-agencies', [PartnerAgencyController::class, 'index'])->name('partner-agencies.index');
         Route::post('partner-agencies', [PartnerAgencyController::class, 'storeAgency'])->middleware('role:super_admin')->name('partner-agencies.store');
         Route::put('partner-agencies/{agency}', [PartnerAgencyController::class, 'updateAgency'])->middleware('role:super_admin')->name('partner-agencies.update');
@@ -130,7 +131,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('partner-agency-accounts/{account}/toggle', [PartnerAgencyController::class, 'toggleAccount'])->name('partner-agency-accounts.toggle');
     });
 
-    Route::middleware('role:bhw')->group(function () {
+    Route::middleware('role:bhw,barangay_admin,super_admin')->group(function () {
         Route::get('account-recovery', [PasswordRecoveryController::class, 'index'])->name('account-recovery.index');
         Route::post('account-recovery/{recoveryRequest}/approve', [PasswordRecoveryController::class, 'approve'])->name('account-recovery.approve');
         Route::post('account-recovery/{recoveryRequest}/reject', [PasswordRecoveryController::class, 'reject'])->name('account-recovery.reject');
