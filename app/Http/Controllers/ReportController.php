@@ -24,7 +24,7 @@ class ReportController extends Controller
         'summary' => ['title' => 'Barangay Summary Report', 'table' => 'barangay_summary'],
         'residents' => ['title' => 'Resident List', 'table' => 'resident_list'],
         'programs' => ['title' => 'Program Reach Report', 'table' => 'program_reach'],
-        'leaders' => ['title' => 'Household Leaders List', 'table' => 'household_leaders'],
+        'leaders' => ['title' => 'Household Heads List', 'table' => 'household_leaders'],
     ];
 
     public function __construct(
@@ -52,10 +52,11 @@ class ReportController extends Controller
                 'residents' => Resident::query()->where('is_active', true)
                     ->when($barangayId, fn ($q) => $q->where('barangay_id', $barangayId))->count(),
             ],
-            'sectorSummary' => $this->reports->sectorSummary($barangayId),
-            'auditSummary' => $this->reports->auditSummary($barangayId),
-            'ageDistribution' => $this->dashboard->ageDistribution($barangayId),
-            'generatedReports' => $this->reports->generatedReports($barangayId),
+            // The summaries and the history arrive in one follow-up request, behind skeletons,
+            // so the report builder above them is usable straight away.
+            'sectorSummary' => Inertia::defer(fn () => $this->reports->sectorSummary($barangayId)),
+            'auditSummary' => Inertia::defer(fn () => $this->reports->auditSummary($barangayId)),
+            'generatedReports' => Inertia::defer(fn () => $this->reports->generatedReports($barangayId)),
         ]);
     }
 
@@ -77,7 +78,8 @@ class ReportController extends Controller
             'sector' => ['nullable', 'string', 'exists:vulnerability_sectors,code'],
             'sex' => ['nullable', Rule::in(['male', 'female'])],
             'age_min' => ['nullable', 'integer', 'min:0', 'max:130'],
-            'age_max' => ['nullable', 'integer', 'min:0', 'max:130', 'gte:age_min'],
+            // gte fails when the other field is missing, so an oldest-only range would never print.
+            'age_max' => ['nullable', 'integer', 'min:0', 'max:130', Rule::when($request->filled('age_min'), ['gte:age_min'])],
             'zone_id' => ['nullable', 'integer'],
             'status' => ['nullable', Rule::in(['active', 'all'])],
             'names' => ['nullable', 'boolean'],

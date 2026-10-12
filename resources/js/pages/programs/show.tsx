@@ -3,16 +3,38 @@ import { Check, Pencil, Trash2, X } from 'lucide-react';
 import { confirmDialog } from '@/components/confirm-dialog';
 import { ProgramClaims } from '@/components/program-claims';
 import type { ProgramClaim } from '@/components/program-claims';
-import { ProgramHeading, ProgramOverview, ResidentProgramPanels, StatusBadge } from '@/components/program-resident-panels';
-import { ScheduleForm, ScheduleList, removeSchedule } from '@/components/program-schedules';
+import {
+    ProgramHeading,
+    ProgramOverview,
+    ResidentProgramPanels,
+    StatusBadge,
+} from '@/components/program-resident-panels';
+import {
+    ScheduleForm,
+    ScheduleList,
+    removeSchedule,
+} from '@/components/program-schedules';
 import type { ProgramSchedule } from '@/components/program-schedules';
 import { SectorBadges } from '@/components/sector-badges';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { dashboard, login, register } from '@/routes';
-import type { Beneficiary, Program, ProgramApplication, Resident, Role } from '@/types';
+import type {
+    Beneficiary,
+    Program,
+    ProgramApplication,
+    Resident,
+    Role,
+} from '@/types';
 
 type Props = {
     program: Program;
@@ -47,18 +69,35 @@ export default function ProgramShow(props: Props) {
         today = '',
         myClaims = [],
     } = props;
-    const endorsedIds = new Set((barangayApplications ?? []).map((a) => a.resident_id));
+    const endorsedIds = new Set(
+        (barangayApplications ?? []).map((a) => a.resident_id),
+    );
 
-    const review = (application: ProgramApplication, status: 'approved' | 'rejected') => {
-        router.patch(`/applications/${application.id}`, { status }, { preserveScroll: true });
+    const review = (
+        application: ProgramApplication,
+        status: 'approved' | 'rejected',
+    ) => {
+        router.patch(
+            `/applications/${application.id}`,
+            { status },
+            { preserveScroll: true },
+        );
     };
 
     const endorse = (resident: Resident) => {
-        router.post(`/programs/${program.id}/apply`, { resident_id: resident.id }, { preserveScroll: true });
+        router.post(
+            `/programs/${program.id}/apply`,
+            { resident_id: resident.id },
+            { preserveScroll: true },
+        );
     };
 
     const applySelf = () => {
-        router.post(`/programs/${program.id}/apply`, {}, { preserveScroll: true });
+        router.post(
+            `/programs/${program.id}/apply`,
+            {},
+            { preserveScroll: true },
+        );
     };
 
     const remove = () => {
@@ -76,7 +115,10 @@ export default function ProgramShow(props: Props) {
             <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-4">
                 {/* Header */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                    <ProgramHeading program={program} isResident={props.viewerRole === 'resident'} />
+                    <ProgramHeading
+                        program={program}
+                        isResident={props.viewerRole === 'resident'}
+                    />
                     {isOwner && (
                         <div className="flex gap-2">
                             <Button asChild variant="outline">
@@ -95,17 +137,38 @@ export default function ProgramShow(props: Props) {
 
                 {!props.viewerRole && (
                     <Card>
-                        <CardHeader><CardTitle>Resident Login Required</CardTitle></CardHeader>
+                        <CardHeader>
+                            <CardTitle>Resident Login Required</CardTitle>
+                        </CardHeader>
                         <CardContent className="space-y-4">
-                            <p className="text-sm text-muted-foreground">Please log in to your resiTrack account to apply for this program.</p>
-                            <div className="flex flex-wrap gap-2"><Button asChild><Link href={login()}>Log In</Link></Button><Button asChild variant="outline"><Link href={register()}>Create Account</Link></Button></div>
+                            <p className="text-sm text-muted-foreground">
+                                Please log in to your resiTrack account to apply
+                                for this program.
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                                <Button asChild>
+                                    <Link href={login()}>Log In</Link>
+                                </Button>
+                                <Button asChild variant="outline">
+                                    <Link href={register()}>
+                                        Create Account
+                                    </Link>
+                                </Button>
+                            </div>
                         </CardContent>
                     </Card>
                 )}
 
                 {/* Resident self-service: application status, claim schedule, claims */}
                 {props.viewerRole === 'resident' && (
-                    <ResidentProgramPanels program={program} myApplication={myApplication} isEligible={isEligible} schedules={schedules} myClaims={myClaims} onApply={applySelf} />
+                    <ResidentProgramPanels
+                        program={program}
+                        myApplication={myApplication}
+                        isEligible={isEligible}
+                        schedules={schedules}
+                        myClaims={myClaims}
+                        onApply={applySelf}
+                    />
                 )}
 
                 {/* Agency: payout / service-day schedule */}
@@ -114,12 +177,18 @@ export default function ProgramShow(props: Props) {
                         <CardHeader>
                             <CardTitle>Claim schedule</CardTitle>
                             <p className="text-sm text-muted-foreground">
-                                Post when and where beneficiaries claim. Every active beneficiary with an account is notified, and it shows on
-                                their dashboard.
+                                Post when and where beneficiaries claim. Every
+                                active beneficiary with an account is notified,
+                                and it shows on their dashboard.
                             </p>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            {schedules.length > 0 && <ScheduleList schedules={schedules} onRemove={removeSchedule} />}
+                            {schedules.length > 0 && (
+                                <ScheduleList
+                                    schedules={schedules}
+                                    onRemove={removeSchedule}
+                                />
+                            )}
                             <ScheduleForm programId={program.id} />
                         </CardContent>
                     </Card>
@@ -129,7 +198,9 @@ export default function ProgramShow(props: Props) {
                 {isOwner && applications && (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Applications ({applications.length})</CardTitle>
+                            <CardTitle>
+                                Applications ({applications.length})
+                            </CardTitle>
                         </CardHeader>
                         <CardContent>
                             <Table>
@@ -138,13 +209,18 @@ export default function ProgramShow(props: Props) {
                                         <TableHead>Applicant</TableHead>
                                         <TableHead>Barangay</TableHead>
                                         <TableHead>Status</TableHead>
-                                        <TableHead className="text-right">Review</TableHead>
+                                        <TableHead className="text-right">
+                                            Review
+                                        </TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {applications.length === 0 && (
                                         <TableRow>
-                                            <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
+                                            <TableCell
+                                                colSpan={4}
+                                                className="py-6 text-center text-muted-foreground"
+                                            >
                                                 No applications yet.
                                             </TableCell>
                                         </TableRow>
@@ -152,34 +228,54 @@ export default function ProgramShow(props: Props) {
                                     {applications.map((application) => (
                                         <TableRow key={application.id}>
                                             <TableCell className="font-medium">
-                                                {application.resident?.full_name ?? `Resident #${application.resident_id}`}
+                                                {application.resident
+                                                    ?.full_name ??
+                                                    `Resident #${application.resident_id}`}
                                             </TableCell>
                                             <TableCell className="text-muted-foreground">
-                                                {application.resident?.barangay?.name ?? '-'}
+                                                {application.resident?.barangay
+                                                    ?.name ?? 'None'}
                                             </TableCell>
                                             <TableCell>
-                                                <StatusBadge status={application.status} />
+                                                <StatusBadge
+                                                    status={application.status}
+                                                />
                                             </TableCell>
                                             <TableCell className="text-right">
-                                                {application.status === 'pending' ? (
+                                                {application.status ===
+                                                'pending' ? (
                                                     <div className="flex justify-end gap-1">
                                                         <Button
                                                             size="sm"
                                                             variant="outline"
-                                                            onClick={() => review(application, 'approved')}
+                                                            onClick={() =>
+                                                                review(
+                                                                    application,
+                                                                    'approved',
+                                                                )
+                                                            }
                                                         >
-                                                            <Check className="size-4" /> Approve
+                                                            <Check className="size-4" />{' '}
+                                                            Approve
                                                         </Button>
                                                         <Button
                                                             size="sm"
                                                             variant="ghost"
-                                                            onClick={() => review(application, 'rejected')}
+                                                            onClick={() =>
+                                                                review(
+                                                                    application,
+                                                                    'rejected',
+                                                                )
+                                                            }
                                                         >
-                                                            <X className="size-4" /> Reject
+                                                            <X className="size-4" />{' '}
+                                                            Reject
                                                         </Button>
                                                     </div>
                                                 ) : (
-                                                    <span className="text-xs text-muted-foreground">Reviewed</span>
+                                                    <span className="text-xs text-muted-foreground">
+                                                        Reviewed
+                                                    </span>
                                                 )}
                                             </TableCell>
                                         </TableRow>
@@ -194,13 +290,19 @@ export default function ProgramShow(props: Props) {
                 {isOwner && beneficiaries && beneficiaries.length > 0 && (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Beneficiaries ({beneficiaries.length})</CardTitle>
+                            <CardTitle>
+                                Beneficiaries ({beneficiaries.length})
+                            </CardTitle>
                         </CardHeader>
                         <CardContent>
                             <div className="flex flex-wrap gap-2">
                                 {beneficiaries.map((beneficiary) => (
-                                    <Badge key={beneficiary.id} variant="secondary">
-                                        {beneficiary.resident?.full_name ?? `Resident #${beneficiary.resident_id}`}
+                                    <Badge
+                                        key={beneficiary.id}
+                                        variant="secondary"
+                                    >
+                                        {beneficiary.resident?.full_name ??
+                                            `Resident #${beneficiary.resident_id}`}
                                     </Badge>
                                 ))}
                             </div>
@@ -224,48 +326,73 @@ export default function ProgramShow(props: Props) {
                 {eligibleResidents && (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Eligible Residents in Your Barangay ({eligibleResidents.length})</CardTitle>
+                            <CardTitle>
+                                Eligible Residents in Your Barangay (
+                                {eligibleResidents.length})
+                            </CardTitle>
                         </CardHeader>
                         <CardContent>
                             <p className="mb-3 text-sm text-muted-foreground">
-                                Residents matched to this program's target sectors. Endorse them to submit an
-                                application on their behalf.
+                                Residents matched to this program's target
+                                sectors. Endorse them to submit an application
+                                on their behalf.
                             </p>
                             <Table>
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>Name</TableHead>
                                         <TableHead>Sectors</TableHead>
-                                        <TableHead className="text-right">Action</TableHead>
+                                        <TableHead className="text-right">
+                                            Action
+                                        </TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {eligibleResidents.length === 0 && (
                                         <TableRow>
-                                            <TableCell colSpan={3} className="py-6 text-center text-muted-foreground">
-                                                No eligible residents remaining (all matched residents have applied).
+                                            <TableCell
+                                                colSpan={3}
+                                                className="py-6 text-center text-muted-foreground"
+                                            >
+                                                No eligible residents remaining
+                                                (all matched residents have
+                                                applied).
                                             </TableCell>
                                         </TableRow>
                                     )}
                                     {eligibleResidents.map((resident) => (
                                         <TableRow key={resident.id}>
                                             <TableCell className="font-medium">
-                                                <Link href={`/residents/${resident.id}`} className="hover:underline">
+                                                <Link
+                                                    href={`/residents/${resident.id}`}
+                                                    className="hover:underline"
+                                                >
                                                     {resident.full_name}
                                                 </Link>
                                             </TableCell>
                                             <TableCell>
-                                                <SectorBadges sectors={resident.sectors} />
+                                                <SectorBadges
+                                                    sectors={resident.sectors}
+                                                />
                                             </TableCell>
                                             <TableCell className="text-right">
-                                                {endorsedIds.has(resident.id) ? (
-                                                    <span className="text-xs text-muted-foreground">Endorsed</span>
+                                                {endorsedIds.has(
+                                                    resident.id,
+                                                ) ? (
+                                                    <span className="text-xs text-muted-foreground">
+                                                        Endorsed
+                                                    </span>
                                                 ) : (
                                                     <Button
                                                         size="sm"
                                                         variant="outline"
-                                                        disabled={program.status !== 'active'}
-                                                        onClick={() => endorse(resident)}
+                                                        disabled={
+                                                            program.status !==
+                                                            'active'
+                                                        }
+                                                        onClick={() =>
+                                                            endorse(resident)
+                                                        }
                                                     >
                                                         Endorse
                                                     </Button>

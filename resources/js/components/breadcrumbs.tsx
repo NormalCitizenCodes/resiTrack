@@ -38,20 +38,40 @@ export function Breadcrumbs({
 
                             return (
                                 <Fragment key={index}>
-                                    <BreadcrumbItem className={isLast ? 'min-w-0' : 'hidden sm:inline-flex'}>
+                                    <BreadcrumbItem
+                                        className={
+                                            isLast
+                                                ? 'min-w-0'
+                                                : 'hidden sm:inline-flex'
+                                        }
+                                    >
                                         {isLast ? (
                                             <BreadcrumbPage className="truncate">
-                                                {role === 'resident' ? t(RESIDENT_BREADCRUMB_KEYS[item.title] ?? item.title) : item.title}
+                                                {role === 'resident'
+                                                    ? t(
+                                                          RESIDENT_BREADCRUMB_KEYS[
+                                                              item.title
+                                                          ] ?? item.title,
+                                                      )
+                                                    : item.title}
                                             </BreadcrumbPage>
                                         ) : (
                                             <BreadcrumbLink asChild>
                                                 <Link href={item.href}>
-                                                    {role === 'resident' ? t(RESIDENT_BREADCRUMB_KEYS[item.title] ?? item.title) : item.title}
+                                                    {role === 'resident'
+                                                        ? t(
+                                                              RESIDENT_BREADCRUMB_KEYS[
+                                                                  item.title
+                                                              ] ?? item.title,
+                                                          )
+                                                        : item.title}
                                                 </Link>
                                             </BreadcrumbLink>
                                         )}
                                     </BreadcrumbItem>
-                                    {!isLast && <BreadcrumbSeparator className="hidden sm:block" />}
+                                    {!isLast && (
+                                        <BreadcrumbSeparator className="hidden sm:block" />
+                                    )}
                                 </Fragment>
                             );
                         })}

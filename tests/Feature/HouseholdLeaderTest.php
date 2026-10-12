@@ -38,7 +38,7 @@ it('lets staff record whoever the family chose, as long as they are an adult mem
 
     $entry = AuditLog::where('table_affected', 'households')->where('record_id', $this->household->id)->latest('id')->first();
     expect($entry->user_id)->toBe($this->bhw->id)
-        ->and($entry->new_value)->toContain('household leader set to');
+        ->and($entry->new_value)->toContain('household head set to');
 
     chooseLeader($this, $this->admin, $this->mother->id)->assertRedirect();
     expect($this->household->fresh()->leader_resident_id)->toBe($this->mother->id);
@@ -139,7 +139,7 @@ it('records the leader from the resident form, or says why it could not', functi
 
     $this->household->update(['leader_resident_id' => null]);
     $this->actingAs($this->bhw)->post('/residents', $payload(['first_name' => 'Kid', 'date_of_birth' => now()->subYears(10)->toDateString()]))
-        ->assertSessionHas('success', fn ($message) => str_contains($message, 'Not set as household leader'));
+        ->assertSessionHas('success', fn ($message) => str_contains($message, 'Not set as household head'));
     expect($this->household->fresh()->leader_resident_id)->toBeNull();
 });
 
@@ -236,4 +236,14 @@ it('keeps staff and people without a household from using the resident endpoint'
 
     $loner = User::factory()->create(['role' => User::ROLE_RESIDENT, 'barangay_id' => $this->b22->id, 'resident_id' => null]);
     $this->actingAs($loner)->put('/my-household/leader', ['resident_id' => $this->mother->id])->assertForbidden();
+});
+
+it('keeps the head when their record is saved with the household id as text', function () {
+    $this->household->update(['leader_resident_id' => $this->uncle->id]);
+
+    // The resident form sends household_id as a string; a changed birth date runs the head check.
+    $this->uncle->fill(['household_id' => (string) $this->household->id, 'date_of_birth' => now()->subYears(61)->toDateString()])->save();
+
+    expect($this->household->fresh()->leader_resident_id)->toBe($this->uncle->id)
+        ->and(AuditLog::where('table_affected', 'households')->where('new_value', 'like', '%no longer qualifies%')->exists())->toBeFalse();
 });

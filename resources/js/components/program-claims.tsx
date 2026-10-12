@@ -5,12 +5,31 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { formatDay } from '@/lib/humanize';
 import type { Beneficiary } from '@/types';
 
-export type ProgramClaim = { id: number; resident_id: number; schedule_id: number | null; claimed_at: string; recorded_by: string | null };
+export type ProgramClaim = {
+    id: number;
+    resident_id: number;
+    schedule_id: number | null;
+    claimed_at: string;
+    recorded_by: string | null;
+};
 
 type Day = { id: number; title: string; starts_at: string };
 
@@ -46,20 +65,43 @@ export function ProgramClaims({
     const [day, setDay] = useState<string>(NONE);
     const [onlyMissing, setOnlyMissing] = useState(false);
 
-    const active = beneficiaries.filter((beneficiary) => beneficiary.status === 'active');
+    const active = beneficiaries.filter(
+        (beneficiary) => beneficiary.status === 'active',
+    );
 
     // Claims that count for the chosen day: that claim day's own, or, with none set, today's.
-    const forDay = claims.filter((claim) => (day === NONE ? claim.schedule_id === null && claim.claimed_at.startsWith(today) : claim.schedule_id === Number(day)));
-    const claimFor = (residentId: number) => forDay.find((claim) => claim.resident_id === residentId);
-    const claimed = active.filter((beneficiary) => claimFor(beneficiary.resident_id)).length;
-    const rows = onlyMissing ? active.filter((beneficiary) => !claimFor(beneficiary.resident_id)) : active;
+    const forDay = claims.filter((claim) =>
+        day === NONE
+            ? claim.schedule_id === null && claim.claimed_at.startsWith(today)
+            : claim.schedule_id === Number(day),
+    );
+    const claimFor = (residentId: number) =>
+        forDay.find((claim) => claim.resident_id === residentId);
+    const claimed = active.filter((beneficiary) =>
+        claimFor(beneficiary.resident_id),
+    ).length;
+    const rows = onlyMissing
+        ? active.filter((beneficiary) => !claimFor(beneficiary.resident_id))
+        : active;
 
-    const failed = (errors: Record<string, string>) => toast.error(Object.values(errors)[0] ?? 'That could not be recorded.');
+    const failed = (errors: Record<string, string>) =>
+        toast.error(Object.values(errors)[0] ?? 'That could not be recorded.');
 
     const record = (residentId: number) =>
-        router.post(`/programs/${programId}/claims`, { resident_id: residentId, schedule_id: day === NONE ? null : Number(day) }, { preserveScroll: true, onError: failed });
+        router.post(
+            `/programs/${programId}/claims`,
+            {
+                resident_id: residentId,
+                schedule_id: day === NONE ? null : Number(day),
+            },
+            { preserveScroll: true, onError: failed },
+        );
 
-    const undo = (claimId: number) => router.delete(`/programs/${programId}/claims/${claimId}`, { preserveScroll: true, onError: failed });
+    const undo = (claimId: number) =>
+        router.delete(`/programs/${programId}/claims/${claimId}`, {
+            preserveScroll: true,
+            onError: failed,
+        });
 
     return (
         <Card>
@@ -75,10 +117,17 @@ export function ProgramClaims({
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value={NONE}>Today (no set claim day)</SelectItem>
+                        <SelectItem value={NONE}>
+                            Today (no set claim day)
+                        </SelectItem>
                         {days.map((option) => (
-                            <SelectItem key={option.id} value={String(option.id)}>
-                                {option.title} · {formatDay(option.starts_at) ?? option.starts_at.substring(0, 10)}
+                            <SelectItem
+                                key={option.id}
+                                value={String(option.id)}
+                            >
+                                {option.title} ·{' '}
+                                {formatDay(option.starts_at) ??
+                                    option.starts_at.substring(0, 10)}
                             </SelectItem>
                         ))}
                     </SelectContent>
@@ -86,7 +135,12 @@ export function ProgramClaims({
             </CardHeader>
             <CardContent className="space-y-3">
                 <label className="flex items-center gap-2 text-sm">
-                    <Checkbox checked={onlyMissing} onCheckedChange={(value) => setOnlyMissing(value === true)} />
+                    <Checkbox
+                        checked={onlyMissing}
+                        onCheckedChange={(value) =>
+                            setOnlyMissing(value === true)
+                        }
+                    />
                     Show only those who have not claimed
                 </label>
                 <Table>
@@ -94,14 +148,23 @@ export function ProgramClaims({
                         <TableRow>
                             <TableHead>Beneficiary</TableHead>
                             <TableHead>Claim</TableHead>
-                            {canRecord && <TableHead className="text-right">Action</TableHead>}
+                            {canRecord && (
+                                <TableHead className="text-right">
+                                    Action
+                                </TableHead>
+                            )}
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {rows.length === 0 && (
                             <TableRow>
-                                <TableCell colSpan={canRecord ? 3 : 2} className="py-6 text-center text-muted-foreground">
-                                    {onlyMissing ? 'Everyone has claimed.' : 'No active beneficiaries yet.'}
+                                <TableCell
+                                    colSpan={canRecord ? 3 : 2}
+                                    className="py-6 text-center text-muted-foreground"
+                                >
+                                    {onlyMissing
+                                        ? 'Everyone has claimed.'
+                                        : 'No active beneficiaries yet.'}
                                 </TableCell>
                             </TableRow>
                         )}
@@ -110,28 +173,53 @@ export function ProgramClaims({
 
                             return (
                                 <TableRow key={beneficiary.id}>
-                                    <TableCell className="font-medium">{beneficiary.resident?.full_name ?? `Resident #${beneficiary.resident_id}`}</TableCell>
+                                    <TableCell className="font-medium">
+                                        {beneficiary.resident?.full_name ??
+                                            `Resident #${beneficiary.resident_id}`}
+                                    </TableCell>
                                     <TableCell>
                                         {claim ? (
                                             <span className="text-sm">
-                                                <Badge variant="secondary">Claimed</Badge>{' '}
+                                                <Badge variant="secondary">
+                                                    Claimed
+                                                </Badge>{' '}
                                                 <span className="text-muted-foreground">
                                                     {timeOf(claim.claimed_at)}
-                                                    {claim.recorded_by ? ` · by ${claim.recorded_by}` : ''}
+                                                    {claim.recorded_by
+                                                        ? ` · by ${claim.recorded_by}`
+                                                        : ''}
                                                 </span>
                                             </span>
                                         ) : (
-                                            <span className="text-sm text-muted-foreground">Not yet</span>
+                                            <span className="text-sm text-muted-foreground">
+                                                Not yet
+                                            </span>
                                         )}
                                     </TableCell>
                                     {canRecord && (
                                         <TableCell className="text-right">
                                             {claim ? (
-                                                <Button type="button" variant="ghost" size="sm" onClick={() => undo(claim.id)}>
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        undo(claim.id)
+                                                    }
+                                                >
                                                     Undo
                                                 </Button>
                                             ) : (
-                                                <Button type="button" variant="outline" size="sm" onClick={() => record(beneficiary.resident_id)}>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        record(
+                                                            beneficiary.resident_id,
+                                                        )
+                                                    }
+                                                >
                                                     Record claim
                                                 </Button>
                                             )}

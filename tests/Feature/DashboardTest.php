@@ -56,8 +56,13 @@ class DashboardTest extends TestCase
         $this->actingAs($superAdmin)->get(route('dashboard'))
             ->assertInertia(fn ($page) => $page
                 ->where('scope', 'City-wide')
-                ->has('barangays', Barangay::count())
-                ->has('barangays.0.sector_counts'));
+                // the slow parts come in a second request, so the page can be drawn first
+                ->missing('stats')
+                ->missing('barangays')
+                ->loadDeferredProps(fn ($reload) => $reload
+                    ->has('stats.age_distribution')
+                    ->has('barangays', Barangay::count())
+                    ->has('barangays.0.sector_counts')));
     }
 
     public function test_partner_agency_also_sees_the_city_wide_barangay_summary_but_its_own_stats_stay_scoped(): void
@@ -74,7 +79,7 @@ class DashboardTest extends TestCase
         $this->actingAs($agencyUser)->get(route('dashboard'))
             ->assertInertia(fn ($page) => $page
                 ->where('scope', $barangay->name)
-                ->has('barangays', Barangay::count()));
+                ->loadDeferredProps(fn ($reload) => $reload->has('barangays', Barangay::count())));
     }
 
     public function test_barangay_admin_and_bhw_do_not_get_the_city_wide_barangay_summary(): void
@@ -107,12 +112,12 @@ class DashboardTest extends TestCase
         AccountReactivationRequest::create(['user_id' => $resident->id, 'barangay_id' => $own->id, 'reason' => 'x', 'status' => AccountReactivationRequest::STATUS_PENDING]);
 
         $this->actingAs($admin)->get(route('dashboard'))
-            ->assertInertia(fn ($page) => $page
-                ->where('attention', fn ($items) => collect($items)->pluck('count', 'key')->all() === ['duplicates' => 0, 'documents' => 0, 'concerns' => 0, 'deletions' => 1, 'reactivations' => 1]));
+            ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload
+                ->where('attention', fn ($items) => collect($items)->pluck('count', 'key')->all() === ['duplicates' => 0, 'documents' => 0, 'concerns' => 0, 'deletions' => 1, 'reactivations' => 1])));
 
         $this->actingAs($bhw)->get(route('dashboard'))
-            ->assertInertia(fn ($page) => $page
-                ->where('attention', fn ($items) => collect($items)->pluck('key')->all() === ['duplicates', 'registrations', 'documents', 'concerns']));
+            ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload
+                ->where('attention', fn ($items) => collect($items)->pluck('key')->all() === ['duplicates', 'registrations', 'documents', 'concerns'])));
     }
 
     public function test_the_needs_attention_list_says_how_long_the_oldest_item_has_waited(): void
@@ -127,14 +132,14 @@ class DashboardTest extends TestCase
         AccountDeletionRequest::create(['user_id' => $resident->id, 'barangay_id' => $own->id, 'reason' => 'y', 'status' => AccountDeletionRequest::STATUS_PENDING]);
 
         $this->actingAs($admin)->get(route('dashboard'))
-            ->assertInertia(fn ($page) => $page
+            ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload
                 ->where('attention', fn ($items) => collect($items)->pluck('oldest_days', 'key')->all() === [
                     'duplicates' => null,
                     'documents' => null,
                     'concerns' => null,
                     'deletions' => 12,
                     'reactivations' => null,
-                ]));
+                ])));
     }
 
     public function test_the_dashboard_shows_registrations_per_month_and_household_facts_for_its_own_barangay_only(): void
@@ -152,13 +157,13 @@ class DashboardTest extends TestCase
         Resident::factory()->count(5)->create(['barangay_id' => $other->id, 'registered_at' => now()->startOfMonth()->addDay()]);
 
         $this->actingAs($bhw)->get(route('dashboard'))
-            ->assertInertia(fn ($page) => $page
+            ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload
                 ->has('stats.registrations', 6)
                 ->where('stats.registrations.5.count', 3)
                 ->where('stats.registrations.4.count', 1)
                 ->where('stats.registrations.0.count', 0)
                 ->where('stats.registrations.5.label', now()->format('F Y'))
-                ->where('stats.household_facts', ['average_size' => 1.5, 'fourps' => 1, 'no_purok' => 1]));
+                ->where('stats.household_facts', ['average_size' => 1.5, 'fourps' => 1, 'no_purok' => 1])));
     }
 
     public function test_only_barangay_staff_get_the_needs_attention_list(): void
@@ -192,10 +197,10 @@ class DashboardTest extends TestCase
         $elsewhere->sectors()->attach([$senior->id, $pwd->id]);
 
         $this->actingAs($admin)->get(route('dashboard'))
-            ->assertInertia(fn ($page) => $page
+            ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload
                 ->where('stats.compound.with_sector', 2)
                 ->where('stats.compound.multi', 1)
                 ->where('stats.compound.combos.0.count', 1)
-                ->where('stats.age_distribution', fn ($brackets) => collect($brackets)->firstWhere('label', '60+') === ['label' => '60+', 'count' => 2, 'male' => 1, 'female' => 1]));
+                ->where('stats.age_distribution', fn ($brackets) => collect($brackets)->firstWhere('label', '60+') === ['label' => '60+', 'count' => 2, 'male' => 1, 'female' => 1])));
     }
 }

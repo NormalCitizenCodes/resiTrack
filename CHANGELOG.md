@@ -1,5 +1,83 @@
 # Change Record
 
+## 2026-10-13: Resident portal redesign, emergency announcements, family links, spam protection
+
+Everything since the not-an-official-government-site disclaimer: a redesigned resident portal, typed and editable announcements with emergency alerts, family links between residents, list search and filters, protection against residents or guests flooding the system, and the fixes found by a full review before deploying.
+
+### Protection against spam and abuse
+- Every action a resident or a visitor can submit now has its own limit (`AppServiceProvider::configureRateLimiting`), counted per account (per IP address for visitors):
+
+  | Action | Limit |
+  | --- | --- |
+  | Report a concern | 3 a minute, 10 a day (and still at most 5 in any 24 hours) |
+  | Request a certificate | 5 a minute, 10 a day |
+  | Cancel a certificate request | 10 a minute, 20 a day |
+  | Apply to a program | 10 a minute, 30 a day |
+  | Save My Profile or account details | 10 a minute, 30 an hour |
+  | Change the household head | 6 an hour, 12 a day, shared by the whole household |
+  | Ask to delete the account | 5 an hour |
+  | Mark notifications read | 60 a minute |
+  | Change password, or confirm it before a security setting | 6 a minute |
+  | Look up a deactivated account (visitors) | 10 a minute |
+  | Anything else a resident submits | 30 a minute, 300 a day |
+
+- Each limit has its own counter. Before, every unnamed limit shared one counter per user, so changing the household head a few times could block a password change.
+- The limits count attempts, not saved rows, so requesting and cancelling a certificate over and over is capped too.
+- Going over shows a friendly message ("You are going a little fast. Please wait a minute, then try again.") and the form keeps what the person typed. A plain page visit that goes over gets a branded "too many requests" page (429).
+- Staff are never slowed by the resident limits (a health worker endorsing many residents for a program included), and opening pages is never limited.
+- Log-in: the 5-tries-a-minute lock now follows the account, not the exact text typed. Before, typing a Resident ID with extra hyphens or dots gave fresh tries every time. An account also locks after 30 wrong tries in an hour from anywhere.
+- Saving My Profile with nothing changed no longer re-checks sectors or writes an Activity Log entry, and an entry lists only the fields that changed. Choosing the person who is already the household head writes nothing.
+- The account reactivation page no longer shows a visitor the full name and email of a deactivated account: it shows initials, a masked email (`j***@gmail.com`) and the barangay.
+- Google sign-in: if someone had registered a resident's email with their own password, the real owner signing in with Google now takes the account over and the old password, sessions, two-factor and passkeys stop working. The account's Google link also moves to the real owner, so a registrant who linked their own Google account first is locked out too. An email Google has not confirmed is refused.
+- The resident form can no longer reach another barangay: the household must be in the resident's barangay, family-link checks only look at the staff member's barangay (their error messages could reveal another barangay's resident's sex, age or name), and saving another barangay's resident is refused before validation. The household page only lists members of its own barangay, and only they can be its head.
+- Announcement search is cut to 100 characters.
+
+### Announcements
+- Each post has a type: emergency, program, event, health or general (`announcements.category`). Residents filter by type and search the title and text.
+- An emergency shows in red, stays at the top of the list while it is active, appears as a red alert above everything on the resident dashboard, and notifies with the `emergency` type.
+- Staff can edit a post's title, text, type and expiry. Residents see an *Edited* label, the Activity Log records what changed, and nobody is notified again unless staff tick *Notify residents again*. Who it was sent to cannot be changed.
+- *End now* clears an active emergency at once.
+- The expiry date is a Philippine calendar day and the post stays up until the end of that day. Before, a date was saved as 8 AM Manila, so choosing today hid the post at once. Expired or ended posts can be edited without bringing them back.
+
+### Resident portal
+- Dashboard order: an emergency alert when there is one, a welcome band with the Cagayan de Oro photo and a greeting by Manila time, service cards with a one-line hint each, *Coming up for you*, *My Applications* (agency, date applied, next claim date; approved first), *Programs for you*, a profile checklist with the resident card drawing, and *Latest updates* (the three newest).
+- The sidebar card shows the next claim or payout date, else how complete the profile is, else nothing.
+- The program pop-up has readable dates, a help note under *Not approved*, translated eligibility and slot words, and no more *Open full page*. Programs with no slot limit say *No limit* and can be applied to (the Apply button used to be greyed out).
+- My ID: a two-column page with *Save as picture* and *Print* (prints only the card).
+- Hotlines: grouped sections with icons, a *Need help now?* panel built from the numbers on file, a link to Report a Concern, and one Call button per number when an entry lists alternates ("0917 123 4567 / 088 857 1234" used to dial one merged number).
+- Certificates and Report a Concern titles match Hotlines; the concern form says "Choose a topic".
+
+### Staff screens
+- Residents and Households lists: search by words in any order and any letter case, on SQLite and Postgres; household search also matches any member's name. Residents filter by purok, sex and age group. Filters show as removable tags with *Clear all* and "Showing 208 of 1,015". *Clear all* no longer brings old filters back a moment later.
+- Family links: mother, father and guardian on the resident form; relationships to the household head on the household page; a Family filter on the Residents list.
+- "Household leader" is called the **household head** on screen, in reports and in all three languages.
+- Slow dashboards and the Reports page draw first and fill in with loading skeletons.
+- The *Add an existing resident* dialog loads its list every time it opens (it used to say nobody was available). The resident and household pickers ignore Enter while a search is still loading, so a scanner can no longer pick someone from the previous list. Zip code and street errors now show on the address fields. *Add member* fills in the barangay address.
+- A Resident List report with only an oldest age prints (it used to fail after 30 seconds).
+- The Households list no longer makes the whole page scroll sideways on a laptop screen; a wide table scrolls inside its own box.
+- Editing a household head's birth date no longer removes and re-adds them as head, which left two false Activity Log entries.
+
+### Dates in Philippine time
+- These now use the Manila day instead of the UTC day, which was a day early before 8 AM: My Applications dates, the ID card's *Since* date, the resident page's history and profiled date, report history dates, and the sidebar and dashboard's next claim date.
+- Claim days: cancelling one that already happened earlier today no longer tells beneficiaries it was cancelled, and a claim day cannot be posted on yesterday's date before 8 AM.
+
+### Landing page
+- The partner agency section has step icons, two numbered panels and fresh screenshots from the sample data. The resident *How it works* steps, *What resiTrack does* and *Why you can rely on the data* each have a drawing or a small preview.
+
+### Smaller fixes
+- "Claimed on Invalid Date" in a resident's program pop-up.
+- Notification labels missing in Filipino and Bisaya, and a raw `notifications.type.password_recovery` label for staff.
+- Keyboard users can use *Mark read* and *Read aloud* on a notification without being taken to its link.
+- Seeded names with dashes ("Level 1: Survival", "AICS: Assistance to ...") are renamed by a migration, which only touches rows still holding the seeded text.
+- Code formatting brought in line with Prettier and Pint.
+
+### Tests
+- New: `AbuseProtectionTest`, `ResidentIsolationTest`, `ManilaDatesTest`, `AnnouncementTypesTest`, `ListSearchTest`, `ResidentSidebarCardTest`, `FamilyLinksTest`. 433 tests pass.
+
+### Operational notes
+- Four new migrations (family links, the dash rename, announcement type and *edited* time). Render runs them on deploy; locally run `php artisan migrate`.
+- Posts saved before this change with an expiry date still end at 8 AM Manila on that day.
+
 ## 2026-09-21: Role boundaries, duplicate escalation, brand system, public site
 
 Applies the September walkthrough notes, tightens the super admin role, adds a duplicate escalation step, and rebuilds the visual layer around the resiTrack brand.

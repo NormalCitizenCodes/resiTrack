@@ -6,8 +6,10 @@ use App\Models\AppNotification;
 use App\Models\Concern;
 use App\Models\DocumentRequest;
 use App\Models\ProgramApplication;
+use App\Models\Resident;
 use App\Models\User;
 use App\Services\DashboardStatsService;
+use App\Services\ResidentDashboardService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -60,6 +62,10 @@ class HandleInertiaRequests extends Middleware
                 ? AppNotification::where('user_id', $user->id)->where('is_read', false)->count()
                 : 0,
             'navCounts' => fn () => $this->navCounts($user),
+            // A resident's next claim date, or their profile progress, for the foot of the sidebar.
+            'sidebarCard' => fn () => $user?->role === User::ROLE_RESIDENT && $user->resident_id
+                ? (($resident = Resident::find($user->resident_id)) ? app(ResidentDashboardService::class)->sidebarCard($resident) : null)
+                : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'language' => in_array($request->cookie('app_lang') ?? $request->cookie('resident_lang'), ['en', 'fil', 'ceb'], true)
                 ? ($request->cookie('app_lang') ?? $request->cookie('resident_lang'))

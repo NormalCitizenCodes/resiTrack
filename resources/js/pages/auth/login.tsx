@@ -22,22 +22,44 @@ type Props = {
 function AccountDeactivatedNotice({ message }: { message: string }) {
     return (
         <div className="mt-6 space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-foreground">
-            <p className="font-semibold text-destructive">Account Deactivated</p>
-            <p className="whitespace-pre-line">{message.replace('Account Deactivated. ', '')}</p>
+            <p className="font-semibold text-destructive">
+                Account Deactivated
+            </p>
+            <p className="whitespace-pre-line">
+                {message.replace('Account Deactivated. ', '')}
+            </p>
             <div>
                 <p className="font-medium">What should I do?</p>
                 <ol className="mt-1 list-inside list-decimal space-y-1 text-muted-foreground">
                     <li>Visit your Barangay Hall.</li>
-                    <li>Approach a Barangay Secretary, Barangay Administrator, or authorized BHW.</li>
-                    <li>Tell them that your Resident Account has been deactivated.</li>
-                    <li>The barangay staff will verify your identity and account.</li>
-                    <li>After verification, the Barangay Admin/Secretary may reactivate your account if appropriate.</li>
+                    <li>
+                        Approach a Barangay Secretary, Barangay Administrator,
+                        or authorized BHW.
+                    </li>
+                    <li>
+                        Tell them that your Resident Account has been
+                        deactivated.
+                    </li>
+                    <li>
+                        The barangay staff will verify your identity and
+                        account.
+                    </li>
+                    <li>
+                        After verification, the Barangay Admin/Secretary may
+                        reactivate your account if appropriate.
+                    </li>
                 </ol>
             </div>
-            <p className="text-muted-foreground">Please provide your full name and registered email address so the barangay staff can locate your account and verify your information.</p>
-                    <Button asChild variant="outline" className="w-full">
-                        <Link href="/account-reactivation/request">Request Account Reactivation</Link>
-                    </Button>
+            <p className="text-muted-foreground">
+                Please provide your full name and registered email address so
+                the barangay staff can locate your account and verify your
+                information.
+            </p>
+            <Button asChild variant="outline" className="w-full">
+                <Link href="/account-reactivation/request">
+                    Request Account Reactivation
+                </Link>
+            </Button>
         </div>
     );
 }
@@ -70,7 +92,9 @@ export default function Login({ status, error, canResetPassword }: Props) {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Resident ID or Email</Label>
+                                <Label htmlFor="email">
+                                    Resident ID or Email
+                                </Label>
                                 <IconInput
                                     icon={<UserRound />}
                                     id="email"
@@ -82,9 +106,9 @@ export default function Login({ status, error, canResetPassword }: Props) {
                                     autoComplete="username"
                                     placeholder="RES0182600045 or email@example.com"
                                 />
-                                {!errors.email?.startsWith('Account Deactivated.') && (
-                                    <InputError message={errors.email} />
-                                )}
+                                {!errors.email?.startsWith(
+                                    'Account Deactivated.',
+                                ) && <InputError message={errors.email} />}
                             </div>
 
                             <div className="grid gap-2">
@@ -130,7 +154,9 @@ export default function Login({ status, error, canResetPassword }: Props) {
                             >
                                 {processing ? <Spinner /> : null}
                                 Log in
-                                {!processing && <ArrowRight className="size-4" />}
+                                {!processing && (
+                                    <ArrowRight className="size-4" />
+                                )}
                             </Button>
                         </div>
 

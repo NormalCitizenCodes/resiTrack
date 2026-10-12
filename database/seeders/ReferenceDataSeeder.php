@@ -104,9 +104,9 @@ class ReferenceDataSeeder extends Seeder
     private function seedWellbeingLevels(): void
     {
         $levels = [
-            ['level_code' => 'level_1_survival', 'label' => 'Level 1 – Survival', 'description' => 'Household is struggling to meet basic daily needs.'],
-            ['level_code' => 'level_2_subsistence', 'label' => 'Level 2 – Subsistence', 'description' => 'Household meets basic needs but has little to no surplus.'],
-            ['level_code' => 'level_3_self_sufficient', 'label' => 'Level 3 – Self-Sufficient', 'description' => 'Household is financially stable and self-sufficient.'],
+            ['level_code' => 'level_1_survival', 'label' => 'Level 1: Survival', 'description' => 'Household is struggling to meet basic daily needs.'],
+            ['level_code' => 'level_2_subsistence', 'label' => 'Level 2: Subsistence', 'description' => 'Household meets basic needs but has little to no surplus.'],
+            ['level_code' => 'level_3_self_sufficient', 'label' => 'Level 3: Self-Sufficient', 'description' => 'Household is financially stable and self-sufficient.'],
         ];
 
         foreach ($levels as $level) {

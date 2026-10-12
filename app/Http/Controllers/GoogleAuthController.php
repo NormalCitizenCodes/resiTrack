@@ -10,6 +10,7 @@ use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -64,15 +65,33 @@ class GoogleAuthController extends Controller
             return $this->verifyCurrentAccount($request->user(), (string) $googleUser->getId(), $email, $confirmed);
         }
 
-        $user = User::where('google_id', $googleUser->getId())->first()
+        $byGoogleId = User::where('google_id', $googleUser->getId())->first();
+        $user = $byGoogleId
             ?? ($email ? User::whereRaw('lower(email) = ?', [Str::lower(trim($email))])->first() : null);
 
         if ($user) {
-            if ($user->google_id === null) {
+            AccountStatusGuard::assertActive($user, 'email');
+
+            // Matching by email is only safe when Google vouches for the address: otherwise
+            // anyone could open a Google account under someone else's email and walk in.
+            if ($byGoogleId === null && ! $confirmed) {
+                return redirect()->route('login')->withErrors(['email' => 'Google has not confirmed that email address yet. Confirm it with Google first, or sign in with your password.']);
+            }
+
+            $takeover = $byGoogleId === null && ! $user->hasVerifiedEmail();
+
+            // On a takeover the account moves to this Google account even if another one was
+            // linked: the registrant may have linked their own Google, then typed this email.
+            if ($takeover || $user->google_id === null) {
                 $user->update(['google_id' => $googleUser->getId()]);
             }
 
-            AccountStatusGuard::assertActive($user, 'email');
+            // Nobody had proven this address before now, so whoever registered it may not be
+            // the person who just proved it with Google. Turn off every way back in that the
+            // registrant could still hold before letting the real owner in.
+            if ($takeover) {
+                $this->revokeOtherCredentials($user);
+            }
 
             Auth::login($user);
             $request->session()->regenerate();
@@ -81,7 +100,11 @@ class GoogleAuthController extends Controller
                 $this->markVerified($user);
             }
 
-            return redirect()->intended(route('dashboard', absolute: false));
+            $redirect = redirect()->intended(route('dashboard', absolute: false));
+
+            return $takeover
+                ? $redirect->with('success', 'You are signed in with Google. For your safety, any old password on this account no longer works, so keep using Google to sign in.')
+                : $redirect;
         }
 
         $request->session()->put('google_signup', [
@@ -179,6 +202,31 @@ class GoogleAuthController extends Controller
         $this->markVerified($user);
 
         return redirect()->intended(route('dashboard', absolute: false))->with('success', 'Your account is verified.');
+    }
+
+    /**
+     * A new random password and remember token, no two-factor or passkeys, and no other signed-in
+     * sessions. Sessions are rows only with the database driver (production); the array and
+     * file drivers used in tests and locally keep none to remove.
+     */
+    private function revokeOtherCredentials(User $user): void
+    {
+        $user->forceFill([
+            'password' => Hash::make(Str::random(40)),
+            'remember_token' => Str::random(60),
+            'two_factor_secret' => null,
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at' => null,
+        ])->save();
+
+        $user->passkeys()->delete();
+
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))
+                ->table(config('session.table', 'sessions'))
+                ->where('user_id', $user->id)
+                ->delete();
+        }
     }
 
     private function markVerified(User $user): void

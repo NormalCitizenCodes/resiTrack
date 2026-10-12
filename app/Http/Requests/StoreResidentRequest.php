@@ -3,11 +3,15 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\HasStructuredAddresses;
+use App\Models\Resident;
 use App\Models\User;
 use App\Services\PregnancyStatus;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
+use Illuminate\Validation\Validator;
 
 class StoreResidentRequest extends FormRequest
 {
@@ -15,7 +19,25 @@ class StoreResidentRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user() !== null && $this->user()->isBarangayStaff();
+        $user = $this->user();
+
+        if ($user === null || ! $user->isBarangayStaff()) {
+            return false;
+        }
+
+        // Refused before validation runs, so the family checks never describe another barangay's people.
+        $resident = $this->route('resident');
+
+        return ! $resident instanceof Resident || $user->isSuperAdmin() || $resident->barangay_id === $user->barangay_id;
+    }
+
+    protected function failedAuthorization(): void
+    {
+        if ($this->route('resident') instanceof Resident && $this->user()?->isBarangayStaff()) {
+            throw new AuthorizationException('This resident belongs to another barangay.');
+        }
+
+        parent::failedAuthorization();
     }
 
     /**
@@ -42,7 +64,12 @@ class StoreResidentRequest extends FormRequest
         }
 
         return [
-            'household_id' => ['nullable', 'integer', 'exists:households,id'],
+            'household_id' => ['nullable', 'integer', Rule::exists('households', 'id')->where('barangay_id', $this->targetBarangayId())],
+
+            // Family links: other residents of the same barangay.
+            'mother_resident_id' => ['nullable', 'integer', $this->sameBarangayResident()],
+            'father_resident_id' => ['nullable', 'integer', $this->sameBarangayResident()],
+            'guardian_resident_id' => ['nullable', 'integer', $this->sameBarangayResident()],
             'create_account' => ['boolean'],
             'linked_user_id' => ['nullable', 'integer', 'exists:users,id'],
             'password' => [
@@ -139,6 +166,80 @@ class StoreResidentRequest extends FormRequest
                 is_string($this->input('sex')) ? $this->input('sex') : null,
                 is_string($birth) && strtotime($birth) !== false ? Carbon::parse($birth) : null,
             );
+
+            $this->validateFamilyLinks($validator, is_string($birth) && strtotime($birth) !== false ? Carbon::parse($birth) : null);
         });
+    }
+
+    private function sameBarangayResident(): Exists
+    {
+        return Rule::exists('residents', 'id')->where('barangay_id', $this->targetBarangayId());
+    }
+
+    /**
+     * The barangay of the resident being saved: an edit keeps the resident's own, a new record
+     * gets the staff member's (the super admin never reaches the write routes).
+     */
+    private function targetBarangayId(): ?int
+    {
+        $resident = $this->route('resident');
+
+        return $resident instanceof Resident ? $resident->barangay_id : $this->user()?->barangay_id;
+    }
+
+    /**
+     * A mother is a woman and a father a man, parents are older than their child, a guardian
+     * is an adult who is not already the mother or father, and nobody is their own relative.
+     */
+    private function validateFamilyLinks(Validator $validator, ?Carbon $birth): void
+    {
+        $self = $this->route('resident');
+        $selfId = $self instanceof Resident ? $self->id : null;
+        // A choice that already failed its own rule (another barangay, say) is never looked at again.
+        $chosen = fn (string $field): ?int => $this->filled($field) && ! $validator->errors()->has($field) ? $this->integer($field) : null;
+        $ids = array_values(array_filter([$chosen('mother_resident_id'), $chosen('father_resident_id'), $chosen('guardian_resident_id')]));
+
+        if ($ids === []) {
+            return;
+        }
+
+        $people = Resident::query()
+            ->whereIn('id', $ids)
+            ->where('barangay_id', $this->targetBarangayId())
+            ->get(['id', 'first_name', 'middle_name', 'last_name', 'suffix', 'sex', 'date_of_birth', 'mother_resident_id', 'father_resident_id'])
+            ->keyBy('id');
+
+        $parentFields = [
+            'mother_resident_id' => ['mother', 'male', 'Choose a woman as the mother.'],
+            'father_resident_id' => ['father', 'female', 'Choose a man as the father.'],
+        ];
+
+        foreach ($parentFields as $field => [$word, $wrongSex, $sexMessage]) {
+            $person = $people->get($chosen($field) ?? 0);
+            if (! $person instanceof Resident) {
+                continue;
+            }
+
+            if ($person->id === $selfId) {
+                $validator->errors()->add($field, "A person cannot be their own {$word}.");
+            } elseif ($person->sex === $wrongSex) {
+                $validator->errors()->add($field, $sexMessage);
+            } elseif ($selfId !== null && in_array($selfId, [$person->mother_resident_id, $person->father_resident_id], true)) {
+                $validator->errors()->add($field, "{$person->full_name} is recorded as this person's child, so they cannot be their {$word}.");
+            } elseif ($birth !== null && $person->date_of_birth !== null && ! $person->date_of_birth->lt($birth)) {
+                $validator->errors()->add($field, "The {$word} must be older than this person. Check both birth dates.");
+            }
+        }
+
+        $guardian = $people->get($chosen('guardian_resident_id') ?? 0);
+        if ($guardian instanceof Resident) {
+            if ($guardian->id === $selfId) {
+                $validator->errors()->add('guardian_resident_id', 'A person cannot be their own guardian.');
+            } elseif (in_array($guardian->id, [$chosen('mother_resident_id'), $chosen('father_resident_id')], true)) {
+                $validator->errors()->add('guardian_resident_id', 'Leave this empty for the mother or father. It is for someone else who raises them, like a grandparent.');
+            } elseif ($guardian->age !== null && $guardian->age < 18) {
+                $validator->errors()->add('guardian_resident_id', 'A guardian must be 18 or older.');
+            }
+        }
     }
 }

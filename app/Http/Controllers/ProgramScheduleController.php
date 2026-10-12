@@ -23,7 +23,8 @@ class ProgramScheduleController extends Controller
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:120'],
-            'starts_at' => ['required', 'date', 'after_or_equal:today'],
+            // Wall-clock Manila time, like starts_at itself, so yesterday cannot slip in before 8 AM.
+            'starts_at' => ['required', 'date', 'after_or_equal:'.ProgramSchedule::startOfToday()],
             'location' => ['required', 'string', 'max:180'],
             'what_to_bring' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:1000'],
@@ -50,8 +51,9 @@ class ProgramScheduleController extends Controller
         $program = $schedule->program;
         abort_unless($program->isManagedBy($request->user()), 403, 'You can only manage your own agency\'s programs.');
 
-        // Only tell people about a cancellation they could still have acted on.
-        if ($schedule->starts_at->isFuture()) {
+        // Only tell people about a cancellation they could still have acted on. starts_at is
+        // Manila wall-clock time, so it is compared with the Manila clock, not UTC.
+        if ($schedule->starts_at->toDateTimeString() > now('Asia/Manila')->toDateTimeString()) {
             $this->notifyBeneficiaries(
                 $program,
                 "Cancelled: {$program->title}, {$schedule->title}",

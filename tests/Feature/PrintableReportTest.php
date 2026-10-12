@@ -103,6 +103,18 @@ it('filters the resident list by sector, sex, age and purok', function () {
         ->and($total('zone_id='.$zone->id))->toBe(1);
 });
 
+it('prints a resident list with only the oldest age filled in', function () {
+    person($this->b22, ['date_of_birth' => Carbon::today()->subYears(12)->toDateString()]);
+    person($this->b22, ['date_of_birth' => Carbon::today()->subYears(16)->toDateString()]);
+    person($this->b22, ['date_of_birth' => Carbon::today()->subYears(40)->toDateString()]);
+
+    $this->actingAs($this->bhw)->get('/reports/print?type=residents&age_max=17')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('report.total', 2));
+
+    $this->actingAs($this->bhw)->get('/reports/print?type=residents&age_min=30&age_max=17')->assertSessionHasErrors('age_max');
+});
+
 it('ignores a purok from another barangay', function () {
     person($this->b22);
     $foreign = BarangayZone::create(['barangay_id' => $this->b23->id, 'zone_name' => 'Purok 9']);

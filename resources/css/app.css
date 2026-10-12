@@ -194,11 +194,19 @@
  * shades within the same hue, never across cards, buttons or tables.
  */
 @utility bg-sidebar-gradient {
-    background-image: linear-gradient(to bottom, var(--sidebar-from), var(--sidebar-to));
+    background-image: linear-gradient(
+        to bottom,
+        var(--sidebar-from),
+        var(--sidebar-to)
+    );
 }
 
 @utility bg-brand-gradient {
-    background-image: linear-gradient(135deg, var(--color-brand-navy), var(--color-brand-navy-soft));
+    background-image: linear-gradient(
+        135deg,
+        var(--color-brand-navy),
+        var(--color-brand-navy-soft)
+    );
 }
 
 /*
@@ -210,18 +218,31 @@
     background-image:
         radial-gradient(
             72rem 40rem at 82% 8rem,
-            color-mix(in oklab, var(--color-brand-blue) var(--page-glow), transparent),
+            color-mix(
+                in oklab,
+                var(--color-brand-blue) var(--page-glow),
+                transparent
+            ),
             transparent 72%
         ),
         radial-gradient(
             50rem 30rem at 0% 46rem,
-            color-mix(in oklab, var(--color-brand-cyan) calc(var(--page-glow) * 0.7), transparent),
+            color-mix(
+                in oklab,
+                var(--color-brand-cyan) calc(var(--page-glow) * 0.7),
+                transparent
+            ),
             transparent 72%
         ),
         linear-gradient(
             to bottom,
             var(--background),
-            color-mix(in oklab, var(--color-brand-blue) var(--page-tint), var(--background)) 55%,
+            color-mix(
+                    in oklab,
+                    var(--color-brand-blue) var(--page-tint),
+                    var(--background)
+                )
+                55%,
             var(--background)
         );
 }
@@ -234,7 +255,12 @@
             color-mix(in oklab, var(--color-brand-cyan) 22%, transparent),
             transparent 70%
         ),
-        linear-gradient(160deg, #082a6b 0%, var(--color-brand-navy) 45%, var(--color-brand-navy-soft) 100%);
+        linear-gradient(
+            160deg,
+            #082a6b 0%,
+            var(--color-brand-navy) 45%,
+            var(--color-brand-navy-soft) 100%
+        );
 }
 
 @layer base {
@@ -430,7 +456,9 @@ html.intro-hide-logo #site-logo {
     min-height: 297mm;
     margin: 1.25rem auto 0;
     background: #fff;
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.2), 0 8px 24px rgb(0 0 0 / 0.12);
+    box-shadow:
+        0 1px 3px rgb(0 0 0 / 0.2),
+        0 8px 24px rgb(0 0 0 / 0.12);
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
 }
@@ -694,6 +722,28 @@ html.intro-hide-logo #site-logo {
     }
 }
 
+/* Printing the My ID page prints only the card, at a size that fits a wallet once cut out. */
+@media print {
+    body:has(.id-print) * {
+        visibility: hidden;
+    }
+
+    body:has(.id-print) .id-print,
+    body:has(.id-print) .id-print * {
+        visibility: visible;
+    }
+
+    body:has(.id-print) .id-print {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 140mm;
+        box-shadow: none;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+}
+
 /* The signature column on the household leaders' sheet: wide enough to sign in, ruled so it prints as a line. */
 .rp-sign-col {
     width: 32%;
@@ -701,4 +751,18 @@ html.intro-hide-logo #site-logo {
 
 .rp-list td.rp-sign-col {
     height: 9mm;
+}
+
+/* Loading placeholders wait a moment before fading in, so a fast load never flashes them. */
+.skeleton-appear {
+    animation: skeleton-appear 0.25s ease-out 0.15s both;
+}
+
+@keyframes skeleton-appear {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
 }

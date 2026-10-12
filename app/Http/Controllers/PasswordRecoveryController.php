@@ -160,7 +160,7 @@ class PasswordRecoveryController extends Controller
         ]);
         AuditLogger::record('reject', 'password_recovery_requests', $recoveryRequest->id, null, ['name' => $recoveryRequest->user?->name]);
 
-        return back()->with('success', 'Recovery request rejected. The resident cannot change their password.');
+        return back()->with('success', 'Recovery request rejected. The account password stays the same.');
     }
 
     public function password(string $token): Response
@@ -188,7 +188,11 @@ class PasswordRecoveryController extends Controller
             'token_expires_at' => null,
         ]);
 
-        return redirect()->route('login')->with('status', 'Password Changed Successfully. Your password has been successfully changed. You can now log in using your new password.');
+        // Only a signed-in reviewer can reach this route, so sending them to the
+        // login page bounced them to the dashboard and the message was lost.
+        return redirect()
+            ->route('account-recovery.index', ['highlight' => $recoveryRequest->id])
+            ->with('success', "Password changed. {$recoveryRequest->user->name} can now log in with the new password.");
     }
 
     private function requestForToken(string $token): PasswordRecoveryRequest

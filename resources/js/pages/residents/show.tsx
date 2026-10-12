@@ -26,23 +26,84 @@ type AlertRow = {
     similarity_score: number;
     status: string;
     escalated: boolean;
-    other: { id: number; name: string; barangay: string | null; can_open: boolean } | null;
+    other: {
+        id: number;
+        name: string;
+        barangay: string | null;
+        can_open: boolean;
+    } | null;
+};
+
+type Relative = {
+    id: number;
+    name: string;
+    age: number | null;
+    sex: string | null;
+    is_active: boolean;
+    can_open: boolean;
 };
 
 type Props = {
     resident: Resident;
     alerts: AlertRow[];
-    profiler: { name: string | null; role: string | null; at: string | null; registered: string | null };
+    profiler: {
+        name: string | null;
+        role: string | null;
+        at: string | null;
+        registered: string | null;
+    };
     sector_reasons: Record<string, string[]>;
+    family: {
+        mother: Relative | null;
+        father: Relative | null;
+        guardian: Relative | null;
+        grandparents: Relative[];
+        children: Relative[];
+        grandchildren: Relative[];
+        wards: Relative[];
+        siblings: Relative[];
+    };
     household_member_total: number;
     is_household_leader: boolean;
-    household_members: { id: number; name: string; is_leader: boolean; age: number | null; sex: string | null; is_active: boolean; sectors: string[] }[];
-    programs: { id: number; title: string | null; agency: string | null; status: string; beneficiary: string | null; applied_on: string | null }[];
+    household_members: {
+        id: number;
+        name: string;
+        is_leader: boolean;
+        age: number | null;
+        sex: string | null;
+        is_active: boolean;
+        sectors: string[];
+    }[];
+    programs: {
+        id: number;
+        title: string | null;
+        agency: string | null;
+        status: string;
+        beneficiary: string | null;
+        applied_on: string | null;
+    }[];
     requests: {
-        certificates: { id: number; label: string; status: string; on: string | null }[];
-        concerns: { id: number; label: string; status: string; on: string | null }[];
+        certificates: {
+            id: number;
+            label: string;
+            status: string;
+            on: string | null;
+        }[];
+        concerns: {
+            id: number;
+            label: string;
+            status: string;
+            on: string | null;
+        }[];
     } | null;
-    history: { id: number; summary: string; by: string | null; at: string | null }[] | null;
+    history:
+        | {
+              id: number;
+              summary: string;
+              by: string | null;
+              at: string | null;
+          }[]
+        | null;
     portal: {
         has_account: boolean;
         is_active: boolean | null;
@@ -53,11 +114,21 @@ type Props = {
     } | null;
 };
 
-function DetailRow({ label, value }: { label: string; value?: string | number | null }) {
+function DetailRow({
+    label,
+    value,
+}: {
+    label: string;
+    value?: string | number | null;
+}) {
     return (
         <div>
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="text-sm font-medium">{value !== null && value !== undefined && value !== '' ? value : '-'}</dd>
+            <dd className="text-sm font-medium">
+                {value !== null && value !== undefined && value !== ''
+                    ? value
+                    : 'None'}
+            </dd>
         </div>
     );
 }
@@ -77,7 +148,79 @@ function Empty({ children }: { children: ReactNode }) {
     return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
-export default function ResidentShow({ resident, alerts, profiler, sector_reasons, household_member_total, is_household_leader, household_members, programs, requests, history, portal }: Props) {
+/** A relative's name, linked only when this viewer may open their record. */
+function RelativeName({ person }: { person: Relative }) {
+    const detail = [
+        person.age !== null ? `${person.age} yrs` : null,
+        person.is_active ? null : 'inactive',
+    ]
+        .filter(Boolean)
+        .join(', ');
+
+    return (
+        <span className="text-sm">
+            {person.can_open ? (
+                <Link
+                    href={`/residents/${person.id}`}
+                    className="font-medium hover:underline"
+                >
+                    {person.name}
+                </Link>
+            ) : (
+                <span className="font-medium">{person.name}</span>
+            )}
+            {detail && (
+                <span className="text-muted-foreground"> ({detail})</span>
+            )}
+        </span>
+    );
+}
+
+function FamilyRow({
+    label,
+    people,
+    empty,
+}: {
+    label: string;
+    people: Relative[];
+    empty?: string;
+}) {
+    if (people.length === 0 && !empty) {
+        return null;
+    }
+
+    return (
+        <div className="grid gap-0.5 sm:grid-cols-[8rem_1fr]">
+            <dt className="text-xs text-muted-foreground sm:pt-0.5">{label}</dt>
+            <dd className="flex flex-col gap-0.5">
+                {people.length === 0 ? (
+                    <span className="text-sm text-muted-foreground">
+                        {empty}
+                    </span>
+                ) : (
+                    people.map((person) => (
+                        <RelativeName key={person.id} person={person} />
+                    ))
+                )}
+            </dd>
+        </div>
+    );
+}
+
+export default function ResidentShow({
+    resident,
+    alerts,
+    profiler,
+    sector_reasons,
+    family,
+    household_member_total,
+    is_household_leader,
+    household_members,
+    programs,
+    requests,
+    history,
+    portal,
+}: Props) {
     const { flash } = usePage().props;
     const role = usePage().props.auth.user.role;
     const canEdit = role !== 'super_admin';
@@ -97,10 +240,13 @@ export default function ResidentShow({ resident, alerts, profiler, sector_reason
     const permanentlyDelete = () => {
         void confirmDialog({
             title: `Permanently delete ${resident.full_name}?`,
-            description: 'The record and everything attached to it will be removed. This cannot be undone.',
+            description:
+                'The record and everything attached to it will be removed. This cannot be undone.',
             confirmLabel: 'Delete permanently',
             destructive: true,
-        }).then((ok) => ok && router.delete(`/residents/${resident.id}/permanent`));
+        }).then(
+            (ok) => ok && router.delete(`/residents/${resident.id}/permanent`),
+        );
     };
 
     const copyId = () => {
@@ -120,18 +266,60 @@ export default function ResidentShow({ resident, alerts, profiler, sector_reason
             <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4">
                 {flash.residentRegistration && (
                     <Card className="border-primary/30 bg-primary/5">
-                        <CardHeader><CardTitle>{flash.residentRegistration.accountLinked ? 'Official profiling completed' : 'Resident Successfully Registered'}</CardTitle></CardHeader>
+                        <CardHeader>
+                            <CardTitle>
+                                {flash.residentRegistration.accountLinked
+                                    ? 'Official profiling completed'
+                                    : 'Resident Successfully Registered'}
+                            </CardTitle>
+                        </CardHeader>
                         <CardContent className="space-y-2 text-sm">
-                            <p className="text-lg font-semibold">{flash.residentRegistration.name}</p>
-                            <p>Resident ID: <strong>{flash.residentRegistration.residentId}</strong></p>
-                            <p>Household: <strong>{flash.residentRegistration.householdId ?? 'Unassigned'}</strong></p>
+                            <p className="text-lg font-semibold">
+                                {flash.residentRegistration.name}
+                            </p>
+                            <p>
+                                Resident ID:{' '}
+                                <strong>
+                                    {flash.residentRegistration.residentId}
+                                </strong>
+                            </p>
+                            <p>
+                                Household:{' '}
+                                <strong>
+                                    {flash.residentRegistration.householdId ??
+                                        'Unassigned'}
+                                </strong>
+                            </p>
                             {flash.residentRegistration.accountLinked && (
-                                <p>The existing resident account is now linked to this official record. The resident can log in using their Resident ID or email and password.</p>
+                                <p>
+                                    The existing resident account is now linked
+                                    to this official record. The resident can
+                                    log in using their Resident ID or email and
+                                    password.
+                                </p>
                             )}
                             {!flash.residentRegistration.accountLinked && (
                                 <>
-                                    <p>Resident Portal: <strong>{flash.residentRegistration.accountCreated ? 'Account created' : 'No account created'}</strong></p>
-                                    {flash.residentRegistration.accountCreated && <p>The resident can log in using their Resident ID and password{flash.residentRegistration.emailLoginAvailable ? ' or email and password.' : '.'}</p>}
+                                    <p>
+                                        Resident Portal:{' '}
+                                        <strong>
+                                            {flash.residentRegistration
+                                                .accountCreated
+                                                ? 'Account created'
+                                                : 'No account created'}
+                                        </strong>
+                                    </p>
+                                    {flash.residentRegistration
+                                        .accountCreated && (
+                                        <p>
+                                            The resident can log in using their
+                                            Resident ID and password
+                                            {flash.residentRegistration
+                                                .emailLoginAvailable
+                                                ? ' or email and password.'
+                                                : '.'}
+                                        </p>
+                                    )}
                                 </>
                             )}
                         </CardContent>
@@ -141,42 +329,68 @@ export default function ResidentShow({ resident, alerts, profiler, sector_reason
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-semibold tracking-tight">{resident.full_name}</h1>
-                            {resident.is_duplicate_flagged && <Badge variant="destructive">Flagged</Badge>}
-                            {!resident.is_active && <Badge variant="outline">Inactive</Badge>}
-                            {is_household_leader && <Badge variant="secondary">Household leader</Badge>}
+                            <h1 className="text-2xl font-semibold tracking-tight">
+                                {resident.full_name}
+                            </h1>
+                            {resident.is_duplicate_flagged && (
+                                <Badge variant="destructive">Flagged</Badge>
+                            )}
+                            {!resident.is_active && (
+                                <Badge variant="outline">Inactive</Badge>
+                            )}
+                            {is_household_leader && (
+                                <Badge variant="secondary">
+                                    Household head
+                                </Badge>
+                            )}
                         </div>
                         <SectorBadges sectors={resident.sectors} />
                         <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
                             {resident.resident_id && (
                                 <>
-                                    <span className="font-mono tracking-wide text-foreground">{formatResidentId(resident.resident_id)}</span>
+                                    <span className="font-mono tracking-wide text-foreground">
+                                        {formatResidentId(resident.resident_id)}
+                                    </span>
                                     <button
                                         type="button"
                                         onClick={copyId}
                                         className="inline-flex items-center gap-1 rounded px-1 text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                                         aria-label="Copy the Resident ID"
                                     >
-                                        <Copy className="size-3" aria-hidden="true" /> Copy
+                                        <Copy
+                                            className="size-3"
+                                            aria-hidden="true"
+                                        />{' '}
+                                        Copy
                                     </button>
                                     <span aria-hidden="true">·</span>
                                 </>
                             )}
                             {profiler.name ? (
                                 <span>
-                                    Profiled by <strong className="font-medium text-foreground">{profiler.name}</strong>
+                                    Profiled by{' '}
+                                    <strong className="font-medium text-foreground">
+                                        {profiler.name}
+                                    </strong>
                                     {profiler.role ? `, ${profiler.role}` : ''}
                                     {profiler.at ? `, on ${profiler.at}` : ''}
                                 </span>
                             ) : (
-                                <span>Profiler not recorded{profiler.registered ? ` · registered ${profiler.registered}` : ''}</span>
+                                <span>
+                                    Profiler not recorded
+                                    {profiler.registered
+                                        ? ` · registered ${profiler.registered}`
+                                        : ''}
+                                </span>
                             )}
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         {resident.household && (
                             <Button asChild variant="outline">
-                                <Link href={`/households/${resident.household.id}`}>
+                                <Link
+                                    href={`/households/${resident.household.id}`}
+                                >
                                     <Home className="size-4" /> View household
                                 </Link>
                             </Button>
@@ -189,12 +403,24 @@ export default function ResidentShow({ resident, alerts, profiler, sector_reason
                             </Button>
                         )}
                         {canManageStatus && (
-                            <Button variant={resident.is_active ? 'destructive' : 'secondary'} onClick={toggleActive}>
-                                {resident.is_active ? 'Deactivate' : 'Activate / Restore'}
+                            <Button
+                                variant={
+                                    resident.is_active
+                                        ? 'destructive'
+                                        : 'secondary'
+                                }
+                                onClick={toggleActive}
+                            >
+                                {resident.is_active
+                                    ? 'Deactivate'
+                                    : 'Activate / Restore'}
                             </Button>
                         )}
                         {canPermanentlyDelete && (
-                            <Button variant="outline" onClick={permanentlyDelete}>
+                            <Button
+                                variant="outline"
+                                onClick={permanentlyDelete}
+                            >
                                 Permanent Delete
                             </Button>
                         )}
@@ -202,37 +428,75 @@ export default function ResidentShow({ resident, alerts, profiler, sector_reason
                 </div>
 
                 {pending.length > 0 && (
-                    <div role="alert" className="rounded-lg border border-warning/50 bg-warning/10 p-4">
+                    <div
+                        role="alert"
+                        className="rounded-lg border border-warning/50 bg-warning/10 p-4"
+                    >
                         <p className="flex items-center gap-2 text-sm font-semibold text-warning-text">
-                            <AlertTriangle className="size-4" aria-hidden="true" />
-                            {pending.length === 1 ? 'This record may be a duplicate' : `This record matches ${pending.length} others`}
+                            <AlertTriangle
+                                className="size-4"
+                                aria-hidden="true"
+                            />
+                            {pending.length === 1
+                                ? 'This record may be a duplicate'
+                                : `This record matches ${pending.length} others`}
                         </p>
                         <ul className="mt-2 space-y-1.5">
                             {pending.map((alert) => (
-                                <li key={alert.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                                <li
+                                    key={alert.id}
+                                    className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                                >
                                     <span>
                                         {alert.other ? (
                                             alert.other.can_open ? (
-                                                <Link href={`/residents/${alert.other.id}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                                                <Link
+                                                    href={`/residents/${alert.other.id}`}
+                                                    className="font-medium text-primary underline-offset-4 hover:underline"
+                                                >
                                                     {alert.other.name}
                                                 </Link>
                                             ) : (
-                                                <span className="font-medium" title={`This record belongs to ${alert.other.barangay ?? 'another barangay'}. Only their barangay can open it.`}>
+                                                <span
+                                                    className="font-medium"
+                                                    title={`This record belongs to ${alert.other.barangay ?? 'another barangay'}. Only their barangay can open it.`}
+                                                >
                                                     {alert.other.name}
                                                 </span>
                                             )
                                         ) : (
                                             'Another record'
                                         )}
-                                        {alert.other?.barangay && <span className="text-muted-foreground"> ({alert.other.barangay})</span>}
+                                        {alert.other?.barangay && (
+                                            <span className="text-muted-foreground">
+                                                {' '}
+                                                ({alert.other.barangay})
+                                            </span>
+                                        )}
                                         <span className="text-muted-foreground">
                                             {' '}
-                                            · {MATCH_LABEL[alert.match_basis] ?? alert.match_basis}, {Math.round(alert.similarity_score * 100)}% match
-                                            {alert.escalated ? ', escalated to the admin' : ''}
+                                            ·{' '}
+                                            {MATCH_LABEL[alert.match_basis] ??
+                                                alert.match_basis}
+                                            ,{' '}
+                                            {Math.round(
+                                                alert.similarity_score * 100,
+                                            )}
+                                            % match
+                                            {alert.escalated
+                                                ? ', escalated to the admin'
+                                                : ''}
                                         </span>
                                     </span>
-                                    <Button asChild variant="link" size="sm" className="h-auto p-0">
-                                        <Link href="/duplicate-alerts">Review</Link>
+                                    <Button
+                                        asChild
+                                        variant="link"
+                                        size="sm"
+                                        className="h-auto p-0"
+                                    >
+                                        <Link href="/duplicate-alerts">
+                                            Review
+                                        </Link>
                                     </Button>
                                 </li>
                             ))}
@@ -244,56 +508,204 @@ export default function ResidentShow({ resident, alerts, profiler, sector_reason
                     <div className="space-y-4">
                         <Section title="Personal Information">
                             <dl className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-                                <DetailRow label="PhilSys Card No." value={resident.philsys_card_no} />
-                                <DetailRow label="Date of Birth" value={formatDay(resident.date_of_birth)} />
+                                <DetailRow
+                                    label="PhilSys Card No."
+                                    value={resident.philsys_card_no}
+                                />
+                                <DetailRow
+                                    label="Date of Birth"
+                                    value={formatDay(resident.date_of_birth)}
+                                />
                                 <DetailRow label="Age" value={resident.age} />
-                                <DetailRow label="Sex" value={humanize(resident.sex)} />
-                                <DetailRow label="Civil Status" value={humanize(resident.civil_status)} />
-                                <DetailRow label="Citizenship" value={resident.citizenship} />
-                                <DetailRow label="Place of Birth" value={resident.place_of_birth} />
-                                <DetailRow label="Religion" value={resident.religion} />
-                                <DetailRow label="Barangay" value={resident.barangay?.name} />
+                                <DetailRow
+                                    label="Sex"
+                                    value={humanize(resident.sex)}
+                                />
+                                <DetailRow
+                                    label="Civil Status"
+                                    value={humanize(resident.civil_status)}
+                                />
+                                <DetailRow
+                                    label="Citizenship"
+                                    value={resident.citizenship}
+                                />
+                                <DetailRow
+                                    label="Place of Birth"
+                                    value={resident.place_of_birth}
+                                />
+                                <DetailRow
+                                    label="Religion"
+                                    value={resident.religion}
+                                />
+                                <DetailRow
+                                    label="Barangay"
+                                    value={resident.barangay?.name}
+                                />
                             </dl>
                         </Section>
 
                         <Section title="Contact & Socio-economic">
                             <dl className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-                                <DetailRow label="Contact Number" value={resident.contact_number} />
-                                <DetailRow label="Email" value={resident.email} />
-                                <DetailRow label="Address" value={resident.address} />
-                                <DetailRow label="Occupation" value={resident.occupation} />
-                                <DetailRow label="Employment Status" value={humanize(resident.employment_status)} />
-                                <DetailRow label="Monthly Income" value={resident.monthly_income ? `₱${Number(resident.monthly_income).toLocaleString('en-US')}` : null} />
-                                <DetailRow label="Education Level" value={humanize(resident.education_level)} />
-                                <DetailRow label="Education Status" value={humanize(resident.education_status)} />
-                                <DetailRow label="Household" value={resident.household?.household_number} />
+                                <DetailRow
+                                    label="Contact Number"
+                                    value={resident.contact_number}
+                                />
+                                <DetailRow
+                                    label="Email"
+                                    value={resident.email}
+                                />
+                                <DetailRow
+                                    label="Address"
+                                    value={resident.address}
+                                />
+                                <DetailRow
+                                    label="Occupation"
+                                    value={resident.occupation}
+                                />
+                                <DetailRow
+                                    label="Employment Status"
+                                    value={humanize(resident.employment_status)}
+                                />
+                                <DetailRow
+                                    label="Monthly Income"
+                                    value={
+                                        resident.monthly_income
+                                            ? `₱${Number(resident.monthly_income).toLocaleString('en-US')}`
+                                            : null
+                                    }
+                                />
+                                <DetailRow
+                                    label="Education Level"
+                                    value={humanize(resident.education_level)}
+                                />
+                                <DetailRow
+                                    label="Education Status"
+                                    value={humanize(resident.education_status)}
+                                />
+                                <DetailRow
+                                    label="Household"
+                                    value={resident.household?.household_number}
+                                />
                             </dl>
+                        </Section>
+
+                        <Section title="Family">
+                            <dl className="space-y-2.5">
+                                <FamilyRow
+                                    label="Mother"
+                                    people={
+                                        family.mother ? [family.mother] : []
+                                    }
+                                    empty="Not recorded"
+                                />
+                                <FamilyRow
+                                    label="Father"
+                                    people={
+                                        family.father ? [family.father] : []
+                                    }
+                                    empty="Not recorded"
+                                />
+                                <FamilyRow
+                                    label="Guardian"
+                                    people={
+                                        family.guardian ? [family.guardian] : []
+                                    }
+                                />
+                                <FamilyRow
+                                    label="Grandparents"
+                                    people={family.grandparents}
+                                />
+                                <FamilyRow
+                                    label="Children"
+                                    people={family.children}
+                                />
+                                <FamilyRow
+                                    label="Grandchildren"
+                                    people={family.grandchildren}
+                                />
+                                <FamilyRow
+                                    label="In their care"
+                                    people={family.wards}
+                                />
+                                <FamilyRow
+                                    label="Siblings"
+                                    people={family.siblings}
+                                />
+                            </dl>
+                            {canEdit &&
+                                !family.mother &&
+                                !family.father &&
+                                !family.guardian &&
+                                family.children.length === 0 &&
+                                family.wards.length === 0 && (
+                                    <p className="mt-3 text-xs text-muted-foreground">
+                                        Add a mother, father or guardian from
+                                        Edit to link this person to their
+                                        family.
+                                    </p>
+                                )}
                         </Section>
 
                         {resident.household && (
                             <Section title="Household members">
                                 {household_members.length === 0 ? (
-                                    <Empty>No one else is recorded in this household.</Empty>
+                                    <Empty>
+                                        No one else is recorded in this
+                                        household.
+                                    </Empty>
                                 ) : (
                                     <ul className="divide-y">
                                         {household_members.map((member) => (
-                                            <li key={member.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2 first:pt-0 last:pb-0">
-                                                <Link href={`/residents/${member.id}`} className="text-sm font-medium hover:underline">
+                                            <li
+                                                key={member.id}
+                                                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2 first:pt-0 last:pb-0"
+                                            >
+                                                <Link
+                                                    href={`/residents/${member.id}`}
+                                                    className="text-sm font-medium hover:underline"
+                                                >
                                                     {member.name}
-                                                    {!member.is_active && <span className="font-normal text-muted-foreground"> (inactive)</span>}
-                                                    {member.is_leader && <span className="font-normal text-muted-foreground"> · household leader</span>}
+                                                    {!member.is_active && (
+                                                        <span className="font-normal text-muted-foreground">
+                                                            {' '}
+                                                            (inactive)
+                                                        </span>
+                                                    )}
+                                                    {member.is_leader && (
+                                                        <span className="font-normal text-muted-foreground">
+                                                            {' '}
+                                                            · household head
+                                                        </span>
+                                                    )}
                                                 </Link>
                                                 <span className="text-xs text-muted-foreground">
-                                                    {[member.age !== null ? `${member.age} yrs` : null, humanize(member.sex), member.sectors.join(', ') || null].filter(Boolean).join(' · ')}
+                                                    {[
+                                                        member.age !== null
+                                                            ? `${member.age} yrs`
+                                                            : null,
+                                                        humanize(member.sex),
+                                                        member.sectors.join(
+                                                            ', ',
+                                                        ) || null,
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(' · ')}
                                                 </span>
                                             </li>
                                         ))}
                                     </ul>
                                 )}
-                                {household_member_total > household_members.length && (
+                                {household_member_total >
+                                    household_members.length && (
                                     <p className="mt-3 text-xs text-muted-foreground">
-                                        And {household_member_total - household_members.length} more.{' '}
-                                        <Link href={`/households/${resident.household.id}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                                        And{' '}
+                                        {household_member_total -
+                                            household_members.length}{' '}
+                                        more.{' '}
+                                        <Link
+                                            href={`/households/${resident.household.id}`}
+                                            className="font-medium text-primary underline-offset-4 hover:underline"
+                                        >
                                             See the whole household
                                         </Link>
                                     </p>
@@ -307,14 +719,30 @@ export default function ResidentShow({ resident, alerts, profiler, sector_reason
                             ) : (
                                 <ul className="divide-y">
                                     {programs.map((program) => (
-                                        <li key={program.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2 first:pt-0 last:pb-0">
+                                        <li
+                                            key={program.id}
+                                            className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2 first:pt-0 last:pb-0"
+                                        >
                                             <span className="text-sm">
-                                                <span className="font-medium">{program.title ?? 'Removed program'}</span>
-                                                {program.agency && <span className="text-muted-foreground"> · {program.agency}</span>}
+                                                <span className="font-medium">
+                                                    {program.title ??
+                                                        'Removed program'}
+                                                </span>
+                                                {program.agency && (
+                                                    <span className="text-muted-foreground">
+                                                        {' '}
+                                                        · {program.agency}
+                                                    </span>
+                                                )}
                                             </span>
                                             <span className="text-xs text-muted-foreground">
-                                                {program.beneficiary === 'active' ? 'Active beneficiary' : `Application ${program.status}`}
-                                                {program.applied_on ? ` · ${program.applied_on}` : ''}
+                                                {program.beneficiary ===
+                                                'active'
+                                                    ? 'Active beneficiary'
+                                                    : `Application ${program.status}`}
+                                                {program.applied_on
+                                                    ? ` · ${program.applied_on}`
+                                                    : ''}
                                             </span>
                                         </li>
                                     ))}
@@ -329,14 +757,24 @@ export default function ResidentShow({ resident, alerts, profiler, sector_reason
                                         <Empty>None.</Empty>
                                     ) : (
                                         <ul className="divide-y">
-                                            {requests.certificates.map((item) => (
-                                                <li key={item.id} className="flex items-baseline justify-between gap-3 py-2 text-sm first:pt-0 last:pb-0">
-                                                    <span className="font-medium">{item.label}</span>
-                                                    <span className="shrink-0 text-xs text-muted-foreground">
-                                                        {humanize(item.status)} · {item.on}
-                                                    </span>
-                                                </li>
-                                            ))}
+                                            {requests.certificates.map(
+                                                (item) => (
+                                                    <li
+                                                        key={item.id}
+                                                        className="flex items-baseline justify-between gap-3 py-2 text-sm first:pt-0 last:pb-0"
+                                                    >
+                                                        <span className="font-medium">
+                                                            {item.label}
+                                                        </span>
+                                                        <span className="shrink-0 text-xs text-muted-foreground">
+                                                            {humanize(
+                                                                item.status,
+                                                            )}{' '}
+                                                            · {item.on}
+                                                        </span>
+                                                    </li>
+                                                ),
+                                            )}
                                         </ul>
                                     )}
                                 </Section>
@@ -346,10 +784,16 @@ export default function ResidentShow({ resident, alerts, profiler, sector_reason
                                     ) : (
                                         <ul className="divide-y">
                                             {requests.concerns.map((item) => (
-                                                <li key={item.id} className="flex items-baseline justify-between gap-3 py-2 text-sm first:pt-0 last:pb-0">
-                                                    <span className="font-medium">{item.label}</span>
+                                                <li
+                                                    key={item.id}
+                                                    className="flex items-baseline justify-between gap-3 py-2 text-sm first:pt-0 last:pb-0"
+                                                >
+                                                    <span className="font-medium">
+                                                        {item.label}
+                                                    </span>
                                                     <span className="shrink-0 text-xs text-muted-foreground">
-                                                        {humanize(item.status)} · {item.on}
+                                                        {humanize(item.status)}{' '}
+                                                        · {item.on}
                                                     </span>
                                                 </li>
                                             ))}
@@ -363,20 +807,32 @@ export default function ResidentShow({ resident, alerts, profiler, sector_reason
                     <div className="space-y-4">
                         <Section title="Why these sectors">
                             {(resident.sectors ?? []).length === 0 ? (
-                                <Empty>Not in any vulnerable sector. The system checks this every time the record is saved.</Empty>
+                                <Empty>
+                                    Not in any vulnerable sector. The system
+                                    checks this every time the record is saved.
+                                </Empty>
                             ) : (
                                 <div className="space-y-3">
                                     {(resident.sectors ?? []).map((sector) => (
                                         <div key={sector.code}>
-                                            <p className="text-sm font-medium">{sector.sector_name}</p>
-                                            {(sector_reasons[sector.code] ?? []).length > 0 ? (
+                                            <p className="text-sm font-medium">
+                                                {sector.sector_name}
+                                            </p>
+                                            {(sector_reasons[sector.code] ?? [])
+                                                .length > 0 ? (
                                                 <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">
-                                                    {sector_reasons[sector.code].map((reason) => (
-                                                        <li key={reason}>{reason}</li>
+                                                    {sector_reasons[
+                                                        sector.code
+                                                    ].map((reason) => (
+                                                        <li key={reason}>
+                                                            {reason}
+                                                        </li>
                                                     ))}
                                                 </ul>
                                             ) : (
-                                                <p className="mt-1 text-xs text-muted-foreground">Assigned by the barangay.</p>
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    Assigned by the barangay.
+                                                </p>
                                             )}
                                         </div>
                                     ))}
@@ -386,9 +842,22 @@ export default function ResidentShow({ resident, alerts, profiler, sector_reason
 
                         <Section title="Record">
                             <dl className="space-y-3">
-                                <DetailRow label="Profiled by" value={profiler.name ? `${profiler.name}${profiler.role ? `, ${profiler.role}` : ''}` : 'Not recorded'} />
-                                <DetailRow label="Profiled on" value={profiler.at} />
-                                <DetailRow label="Registered" value={profiler.registered} />
+                                <DetailRow
+                                    label="Profiled by"
+                                    value={
+                                        profiler.name
+                                            ? `${profiler.name}${profiler.role ? `, ${profiler.role}` : ''}`
+                                            : 'Not recorded'
+                                    }
+                                />
+                                <DetailRow
+                                    label="Profiled on"
+                                    value={profiler.at}
+                                />
+                                <DetailRow
+                                    label="Registered"
+                                    value={profiler.registered}
+                                />
                                 {portal && (
                                     <DetailRow
                                         label="Resident portal login"
@@ -400,15 +869,26 @@ export default function ResidentShow({ resident, alerts, profiler, sector_reason
                                     />
                                 )}
                             </dl>
-                            {portal?.needs_verification && portal.account_id !== null && (
-                                <div className="mt-3 space-y-2 rounded-md border border-warning/40 bg-warning/5 p-3 text-sm">
-                                    <p>
-                                        <span className="font-medium">Their login is not verified,</span> so they cannot use resiTrack yet.
-                                        They can verify it by signing in to Google with the same email.
-                                    </p>
-                                    {portal.can_verify && <VerifyAccountButton accountId={portal.account_id} name={resident.full_name} size="sm" />}
-                                </div>
-                            )}
+                            {portal?.needs_verification &&
+                                portal.account_id !== null && (
+                                    <div className="mt-3 space-y-2 rounded-md border border-warning/40 bg-warning/5 p-3 text-sm">
+                                        <p>
+                                            <span className="font-medium">
+                                                Their login is not verified,
+                                            </span>{' '}
+                                            so they cannot use resiTrack yet.
+                                            They can verify it by signing in to
+                                            Google with the same email.
+                                        </p>
+                                        {portal.can_verify && (
+                                            <VerifyAccountButton
+                                                accountId={portal.account_id}
+                                                name={resident.full_name}
+                                                size="sm"
+                                            />
+                                        )}
+                                    </div>
+                                )}
                         </Section>
 
                         {history && (
@@ -418,10 +898,16 @@ export default function ResidentShow({ resident, alerts, profiler, sector_reason
                                 ) : (
                                     <ul className="space-y-2.5">
                                         {history.map((entry) => (
-                                            <li key={entry.id} className="text-sm">
-                                                <p className="font-medium">{entry.summary}</p>
+                                            <li
+                                                key={entry.id}
+                                                className="text-sm"
+                                            >
+                                                <p className="font-medium">
+                                                    {entry.summary}
+                                                </p>
                                                 <p className="text-xs text-muted-foreground">
-                                                    {entry.by ?? 'The system'} · {entry.at}
+                                                    {entry.by ?? 'The system'} ·{' '}
+                                                    {entry.at}
                                                 </p>
                                             </li>
                                         ))}

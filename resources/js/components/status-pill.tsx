@@ -16,9 +16,23 @@ const TONES: Record<StatusTone, string> = {
     bad: 'bg-destructive/10 text-destructive',
 };
 
-export function StatusPill({ tone, children, className }: { tone: StatusTone; children: React.ReactNode; className?: string }) {
+export function StatusPill({
+    tone,
+    children,
+    className,
+}: {
+    tone: StatusTone;
+    children: React.ReactNode;
+    className?: string;
+}) {
     return (
-        <span className={cn('inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', TONES[tone], className)}>
+        <span
+            className={cn(
+                'inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
+                TONES[tone],
+                className,
+            )}
+        >
             {children}
         </span>
     );

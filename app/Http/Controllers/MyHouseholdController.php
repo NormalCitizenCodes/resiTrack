@@ -82,7 +82,7 @@ class MyHouseholdController extends Controller
         abort_unless(
             $viewer !== null && $household !== null && $viewer->is_active && $viewer->age !== null && $viewer->age >= Household::LEADER_MIN_AGE,
             403,
-            'Only an adult member of the household can choose its leader.',
+            'Only an adult member of the household can choose its head.',
         );
 
         $validated = $request->validate(['resident_id' => ['required', 'integer']]);
@@ -92,13 +92,18 @@ class MyHouseholdController extends Controller
             throw ValidationException::withMessages(['resident_id' => 'Pick an adult who lives in your household.']);
         }
 
+        // Choosing the current head again changes nothing, so it adds nothing to the Activity Log.
+        if ((int) $household->leader_resident_id === $leader->id) {
+            return back()->with('success', "{$leader->full_name} is already your household head.");
+        }
+
         $household->update(['leader_resident_id' => $leader->id]);
 
         AuditLogger::record('update', 'households', $household->id, null, [
             'household_number' => $household->household_number,
-            'changed' => 'household leader set to '.$leader->full_name.', chosen by '.$viewer->full_name.' (a household member)',
+            'changed' => 'household head set to '.$leader->full_name.', chosen by '.$viewer->full_name.' (a household member)',
         ]);
 
-        return back()->with('success', "{$leader->full_name} is now your household leader.");
+        return back()->with('success', "{$leader->full_name} is now your household head.");
     }
 }

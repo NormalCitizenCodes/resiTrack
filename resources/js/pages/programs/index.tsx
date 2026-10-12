@@ -8,16 +8,23 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { useTranslation } from '@/hooks/use-translation';
 import { dashboard } from '@/routes';
 import type { Paginated, Program, Role, VulnerabilitySector } from '@/types';
 
-const STATUS_VARIANT: Record<string, 'secondary' | 'outline' | 'destructive'> = {
-    active: 'secondary',
-    inactive: 'outline',
-    expired: 'destructive',
-};
+const STATUS_VARIANT: Record<string, 'secondary' | 'outline' | 'destructive'> =
+    {
+        active: 'secondary',
+        inactive: 'outline',
+        expired: 'destructive',
+    };
 
 export default function ProgramsIndex({
     programs,
@@ -43,7 +50,11 @@ export default function ProgramsIndex({
         setDialogOpen(true);
     };
     const applyFilter = (key: 'search' | 'sector', value: string) => {
-        router.get('/programs', { ...filters, [key]: value || undefined }, { preserveState: true, preserveScroll: true, replace: true });
+        router.get(
+            '/programs',
+            { ...filters, [key]: value || undefined },
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
     };
 
     return (
@@ -53,10 +64,16 @@ export default function ProgramsIndex({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h1 className="text-xl font-semibold tracking-tight">
-                            {canManage ? 'My Programs' : isResident ? t('programs.available') : 'Available Programs'}
+                            {canManage
+                                ? 'My Programs'
+                                : isResident
+                                  ? t('programs.available')
+                                  : 'Available Programs'}
                         </h1>
                         <p className="text-sm text-muted-foreground">
-                            {isResident ? t('programs.subtitle') : 'Government social services delivered through partner agencies.'}
+                            {isResident
+                                ? t('programs.subtitle')
+                                : 'Government social services delivered through partner agencies.'}
                         </p>
                     </div>
                     {canManage && (
@@ -71,11 +88,38 @@ export default function ProgramsIndex({
                 <div className="flex flex-wrap gap-2">
                     <div className="relative min-w-[220px] flex-1">
                         <Search className="absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && applyFilter('search', search)} placeholder={t('programs.search')} className="pl-8" />
+                        <Input
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                            onKeyDown={(event) =>
+                                event.key === 'Enter' &&
+                                applyFilter('search', search)
+                            }
+                            placeholder={t('programs.search')}
+                            className="pl-8"
+                        />
                     </div>
-                    <Select value={filters.sector || 'all'} onValueChange={(value) => applyFilter('sector', value === 'all' ? '' : value)}>
-                        <SelectTrigger className="w-[220px]"><SelectValue placeholder={t('programs.allSectors')} /></SelectTrigger>
-                        <SelectContent><SelectItem value="all">{t('programs.allSectors')}</SelectItem>{sectors.map((sector) => <SelectItem key={sector.id} value={sector.code}>{sector.sector_name}</SelectItem>)}</SelectContent>
+                    <Select
+                        value={filters.sector || 'all'}
+                        onValueChange={(value) =>
+                            applyFilter('sector', value === 'all' ? '' : value)
+                        }
+                    >
+                        <SelectTrigger className="w-[220px]">
+                            <SelectValue
+                                placeholder={t('programs.allSectors')}
+                            />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">
+                                {t('programs.allSectors')}
+                            </SelectItem>
+                            {sectors.map((sector) => (
+                                <SelectItem key={sector.id} value={sector.code}>
+                                    {sector.sector_name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
                     </Select>
                 </div>
 
@@ -93,29 +137,49 @@ export default function ProgramsIndex({
 
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {programs.data.map((program) => {
-                        const remaining = Math.max(0, program.slots_available - program.slots_filled);
+                        const remaining = Math.max(
+                            0,
+                            program.slots_available - program.slots_filled,
+                        );
 
                         return (
                             <Card key={program.id} className="flex flex-col">
                                 <CardHeader>
                                     <div className="flex items-start justify-between gap-2">
                                         {isResident ? (
-                                            <button type="button" onClick={() => show(program.id)} className="text-left font-semibold hover:underline">
+                                            <button
+                                                type="button"
+                                                onClick={() => show(program.id)}
+                                                className="text-left font-semibold hover:underline"
+                                            >
                                                 {program.title}
                                             </button>
                                         ) : (
-                                            <Link href={`/programs/${program.id}`} className="font-semibold hover:underline">
+                                            <Link
+                                                href={`/programs/${program.id}`}
+                                                className="font-semibold hover:underline"
+                                            >
                                                 {program.title}
                                             </Link>
                                         )}
-                                        <Badge variant={STATUS_VARIANT[program.status] ?? 'outline'}>
-                                            {program.status === 'active' ? t('programs.open') : t('programs.closed')}
+                                        <Badge
+                                            variant={
+                                                STATUS_VARIANT[
+                                                    program.status
+                                                ] ?? 'outline'
+                                            }
+                                        >
+                                            {program.status === 'active'
+                                                ? t('programs.open')
+                                                : t('programs.closed')}
                                         </Badge>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                                         <span className="flex items-center gap-1">
                                             <Building2 className="size-3.5" />
-                                            {program.agency?.agency_type ?? program.agency?.agency_name ?? 'Agency'}
+                                            {program.agency?.agency_type ??
+                                                program.agency?.agency_name ??
+                                                'Agency'}
                                         </span>
                                         {program.barangay && (
                                             <span className="flex items-center gap-1">
@@ -126,33 +190,77 @@ export default function ProgramsIndex({
                                     </div>
                                 </CardHeader>
                                 <CardContent className="flex flex-1 flex-col gap-3">
-                                    <p className="line-clamp-2 text-sm text-muted-foreground">
-                                        {program.description ?? '-'}
-                                    </p>
+                                    {program.description && (
+                                        <p className="line-clamp-2 text-sm text-muted-foreground">
+                                            {program.description}
+                                        </p>
+                                    )}
                                     <SectorBadges sectors={program.sectors} />
-                                    <p className="text-xs text-muted-foreground">{t('programs.deadline', { date: program.end_date?.substring(0, 10) ?? t('programs.notSpecified') })}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        {t('programs.deadline', {
+                                            date:
+                                                program.end_date?.substring(
+                                                    0,
+                                                    10,
+                                                ) ?? t('programs.notSpecified'),
+                                        })}
+                                    </p>
                                     <div className="mt-auto flex items-center justify-between text-sm">
-                                        <span className="flex items-center gap-1 text-muted-foreground">
-                                            <Users className="size-4" />
-                                            {program.slots_filled}/{program.slots_available}{' '}
-                                            {isResident ? t('programs.slots') : 'slots'}
-                                            <span className="text-xs">
-                                                ({remaining} {isResident ? t('programs.slotsOpen') : 'open'})
+                                        {/* Zero slots means the agency set no limit. */}
+                                        {program.slots_available === 0 ? (
+                                            <span className="flex items-center gap-1 text-muted-foreground">
+                                                <Users className="size-4" />
+                                                {t('programs.noLimit')}
                                             </span>
-                                        </span>
-                                        {canManage && (program.pending_applications_count ?? 0) > 0 && (
-                                            <Badge variant="destructive">
-                                                {program.pending_applications_count} pending
-                                            </Badge>
+                                        ) : (
+                                            <span className="flex items-center gap-1 text-muted-foreground">
+                                                <Users className="size-4" />
+                                                {program.slots_filled}/
+                                                {program.slots_available}{' '}
+                                                {isResident
+                                                    ? t('programs.slots')
+                                                    : 'slots'}
+                                                <span className="text-xs">
+                                                    ({remaining}{' '}
+                                                    {isResident
+                                                        ? t(
+                                                              'programs.slotsOpen',
+                                                          )
+                                                        : 'open'}
+                                                    )
+                                                </span>
+                                            </span>
                                         )}
+                                        {canManage &&
+                                            (program.pending_applications_count ??
+                                                0) > 0 && (
+                                                <Badge variant="destructive">
+                                                    {
+                                                        program.pending_applications_count
+                                                    }{' '}
+                                                    pending
+                                                </Badge>
+                                            )}
                                     </div>
                                     {isResident ? (
-                                        <Button variant="outline" size="sm" onClick={() => show(program.id)}>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => show(program.id)}
+                                        >
                                             {t('programs.viewDetails')}
                                         </Button>
                                     ) : (
-                                        <Button asChild variant="outline" size="sm">
-                                            <Link href={`/programs/${program.id}`}>View details</Link>
+                                        <Button
+                                            asChild
+                                            variant="outline"
+                                            size="sm"
+                                        >
+                                            <Link
+                                                href={`/programs/${program.id}`}
+                                            >
+                                                View details
+                                            </Link>
                                         </Button>
                                     )}
                                 </CardContent>
@@ -162,7 +270,13 @@ export default function ProgramsIndex({
                 </div>
 
                 <DataPagination meta={programs} />
-                {isResident && <ProgramDialog programId={openId} open={dialogOpen} onOpenChange={setDialogOpen} />}
+                {isResident && (
+                    <ProgramDialog
+                        programId={openId}
+                        open={dialogOpen}
+                        onOpenChange={setDialogOpen}
+                    />
+                )}
             </div>
         </>
     );

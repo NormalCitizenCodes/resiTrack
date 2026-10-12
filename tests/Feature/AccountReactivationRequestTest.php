@@ -38,7 +38,7 @@ beforeEach(function () {
 it('allows an inactive resident to submit one reactivation request', function () {
     $this->get('/account-reactivation/request?identifier=juan@example.com')
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->where('account.name', 'Juan Dela Cruz')->where('account.barangay', 'Barangay 22'));
+        ->assertInertia(fn ($page) => $page->where('account.initials', 'J. D. C.')->where('account.email', 'j***@example.com')->where('account.barangay', 'Barangay 22'));
 
     $this->post('/account-reactivation/request', [
         'identifier' => 'juan@example.com',

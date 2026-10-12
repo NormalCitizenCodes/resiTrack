@@ -32,9 +32,13 @@ const sidebarNavItems: NavItem[] = [
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const { auth } = usePage<{ auth: Auth }>().props;
-    const navItems = auth.user.role === 'resident'
-        ? [...sidebarNavItems, { title: 'Account', href: '/settings/account', icon: null }]
-        : sidebarNavItems;
+    const navItems =
+        auth.user.role === 'resident'
+            ? [
+                  ...sidebarNavItems,
+                  { title: 'Account', href: '/settings/account', icon: null },
+              ]
+            : sidebarNavItems;
 
     return (
         <div className="px-4 py-6">

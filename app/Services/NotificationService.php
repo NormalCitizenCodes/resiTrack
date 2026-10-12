@@ -7,6 +7,7 @@ use App\Models\AppNotification;
 use App\Models\Program;
 use App\Models\Resident;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 /**
  * Creates in-app notifications. Called explicitly from controllers, consistent
@@ -60,7 +61,7 @@ class NotificationService
             ->where('barangay_id', $registration->barangay_id)
             ->get(['id']);
 
-        $email = $registration->email ?: '-';
+        $email = $registration->email ?: 'None';
         $message = implode("\n", [
             'A new resident account has been created and is waiting for verification and profiling.',
             '',
@@ -224,18 +225,20 @@ class NotificationService
             ))
             ->pluck('id');
 
+        // An emergency gets its own type, so the bell and the dashboard can show it in red.
         return self::fanOut(
             $residentIds,
-            'announcement',
+            $announcement->category === 'emergency' ? 'emergency' : 'announcement',
             $announcement->title,
             $announcement->content,
+            '/announcements',
         );
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, int>
+     * @return Collection<int, int>
      */
-    private static function residentsMatchingProgram(Program $program): \Illuminate\Support\Collection
+    private static function residentsMatchingProgram(Program $program): Collection
     {
         $targetSectorIds = $program->sectors->pluck('id');
 
@@ -252,9 +255,9 @@ class NotificationService
     /**
      * Deliver one notification to each resident that has a linked user account.
      *
-     * @param  \Illuminate\Support\Collection<int, int>  $residentIds
+     * @param  Collection<int, int>  $residentIds
      */
-    private static function fanOut(\Illuminate\Support\Collection $residentIds, string $type, string $title, ?string $message): int
+    private static function fanOut(Collection $residentIds, string $type, string $title, ?string $message, ?string $actionUrl = null): int
     {
         if ($residentIds->isEmpty()) {
             return 0;
@@ -266,7 +269,7 @@ class NotificationService
             ->get(['id', 'resident_id']);
 
         foreach ($users as $user) {
-            self::notify($user->id, $user->resident_id, $type, $title, $message);
+            self::notify($user->id, $user->resident_id, $type, $title, $message, actionUrl: $actionUrl);
         }
 
         return $users->count();

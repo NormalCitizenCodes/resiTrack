@@ -22,7 +22,9 @@ export function PublicPage({
                 <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 p-4 sm:p-6">
                     <Link href="/" className="flex items-center gap-2">
                         <AppLogoIcon className="size-9" />
-                        <span className="text-lg font-semibold tracking-tight">resiTrack</span>
+                        <span className="text-lg font-semibold tracking-tight">
+                            resiTrack
+                        </span>
                     </Link>
                     <nav className="flex items-center gap-1 sm:gap-2">
                         <ThemeToggle />
@@ -33,8 +35,14 @@ export function PublicPage({
                 </header>
 
                 <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-16 sm:px-6">
-                    <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{title}</h1>
-                    {intro && <p className="mt-3 text-base leading-7 text-muted-foreground md:text-lg">{intro}</p>}
+                    <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
+                        {title}
+                    </h1>
+                    {intro && (
+                        <p className="mt-3 text-base leading-7 text-muted-foreground md:text-lg">
+                            {intro}
+                        </p>
+                    )}
                     <div className="mt-8">{children}</div>
                 </main>
 
@@ -44,7 +52,13 @@ export function PublicPage({
     );
 }
 
-export function LegalSection({ title, children }: { title: string; children: ReactNode }) {
+export function LegalSection({
+    title,
+    children,
+}: {
+    title: string;
+    children: ReactNode;
+}) {
     return (
         <section className="mt-10 first:mt-0">
             <h2 className="text-xl font-semibold tracking-tight">{title}</h2>

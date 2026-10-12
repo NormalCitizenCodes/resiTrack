@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AccountDeletionRequest;
 use App\Models\AccountReactivationRequest;
+use App\Models\Announcement;
 use App\Models\AppNotification;
 use App\Models\Concern;
 use App\Models\DocumentRequest;
@@ -51,11 +52,13 @@ class DashboardController extends Controller
         // of its own stats above.
         $showCityWideSummary = $user->isSuperAdmin() || $user->role === User::ROLE_PARTNER_AGENCY;
 
+        // The counts, charts and city summary are the slow part (dozens of queries), so they
+        // arrive in one follow-up request right after the page is drawn, behind skeletons.
         return Inertia::render('dashboard', [
-            'stats' => $this->stats->forBarangay($barangayId),
+            'stats' => Inertia::defer(fn () => $this->stats->forBarangay($barangayId)),
             'scope' => $user->isSuperAdmin() ? 'City-wide' : ($user->barangay?->name ?? 'Barangay'),
-            'barangays' => $showCityWideSummary ? $this->stats->barangaySummaries() : [],
-            'attention' => $user->isBarangayStaff() ? $this->attentionItems($user, $barangayId) : [],
+            'barangays' => $showCityWideSummary ? Inertia::defer(fn () => $this->stats->barangaySummaries()) : [],
+            'attention' => $user->isBarangayStaff() ? Inertia::defer(fn () => $this->attentionItems($user, $barangayId)) : [],
             'onboarding' => $this->onboarding->checklistFor($user),
         ]);
     }
@@ -206,7 +209,7 @@ class DashboardController extends Controller
 
         return ProgramSchedule::query()
             ->whereIn('program_id', $programIds)
-            ->where('starts_at', '>=', today())
+            ->where('starts_at', '>=', ProgramSchedule::startOfToday())
             ->with('program:id,title')
             ->orderBy('starts_at')
             ->limit(5)
@@ -226,20 +229,37 @@ class DashboardController extends Controller
         return Inertia::render('dashboard-resident', [
             'resident' => $resident,
             ...$resident ? $this->residentStats->forResident($resident) : ['completeness' => null, 'sectors' => []],
+            // The five newest, good news first: approved, then still waiting, then not approved.
             'recentApplications' => $resident
                 ? ProgramApplication::where('resident_id', $resident->id)
-                    ->with('program:id,title,status')
+                    ->with(['program:id,title,status,agency_id', 'program.agency:id,agency_name'])
                     ->latest('applied_at')
                     ->limit(5)
                     ->get()
+                    ->sortBy(fn (ProgramApplication $application) => ['approved' => 0, 'pending' => 1][$application->status] ?? 2)
+                    ->values()
                 : [],
             'matchedPrograms' => $resident ? $this->matchedPrograms($resident) : [],
             'upcomingSchedules' => $resident ? $this->upcomingSchedules($resident) : [],
+            // A short preview: the bell and the Notifications page hold the rest.
             'feed' => AppNotification::where('user_id', $user->id)
                 ->latest()
-                ->limit(15)
+                ->latest('id')
+                ->limit(3)
                 ->get(),
             'deletionRequest' => AccountDeletionRequest::where('user_id', $user->id)->latest()->first(),
+            // Active emergency posts for this resident, shown in red above everything else.
+            'emergencies' => $resident
+                ? Announcement::query()
+                    ->where('barangay_id', $resident->barangay_id)
+                    ->where('category', 'emergency')
+                    ->active()
+                    ->where(fn ($q) => $q->whereDoesntHave('sectors')
+                        ->orWhereHas('sectors', fn ($s) => $s->whereIn('vulnerability_sectors.id', $resident->sectors->pluck('id'))))
+                    ->latest('posted_at')
+                    ->limit(2)
+                    ->get(['id', 'title', 'content', 'posted_at'])
+                : [],
         ]);
     }
 }

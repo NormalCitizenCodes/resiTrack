@@ -25,18 +25,34 @@ export default function ResidentCreate({
     const prefill =
         linkedAccount || prefillHouseholdId
             ? ({
-                  ...(linkedAccount ? { first_name: linkedAccount.first_name, last_name: linkedAccount.last_name, email: linkedAccount.email } : {}),
-                  ...(prefillHouseholdId ? { household_id: prefillHouseholdId } : {}),
+                  ...(linkedAccount
+                      ? {
+                            first_name: linkedAccount.first_name,
+                            last_name: linkedAccount.last_name,
+                            email: linkedAccount.email,
+                        }
+                      : {}),
+                  ...(prefillHouseholdId
+                      ? { household_id: prefillHouseholdId }
+                      : {}),
               } as Resident)
             : undefined;
 
     return (
         <>
-            <Head title={linkedAccount ? `Profile ${linkedAccount.name}` : 'Register Resident'} />
+            <Head
+                title={
+                    linkedAccount
+                        ? `Profile ${linkedAccount.name}`
+                        : 'Register Resident'
+                }
+            />
             <div className="mx-auto w-full max-w-5xl flex-1 p-4">
                 <div className="mb-4">
                     <h1 className="text-xl font-semibold tracking-tight">
-                        {linkedAccount ? 'Complete Official Resident Profile' : 'Register Resident (RBI Form B)'}
+                        {linkedAccount
+                            ? 'Complete Official Resident Profile'
+                            : 'Register Resident (RBI Form B)'}
                     </h1>
                     <p className="text-sm text-muted-foreground">
                         {linkedAccount
@@ -51,7 +67,9 @@ export default function ResidentCreate({
                     addressDefaults={addressDefaults}
                     resident={prefill}
                     linkedUserId={linkedAccount?.id}
-                    submitLabel={linkedAccount ? 'Complete profiling' : 'Save Resident'}
+                    submitLabel={
+                        linkedAccount ? 'Complete profiling' : 'Save Resident'
+                    }
                 />
             </div>
         </>

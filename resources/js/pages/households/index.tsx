@@ -1,16 +1,31 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Plus, Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { DataPagination } from '@/components/data-pagination';
+import { ListFilters, resultCount } from '@/components/list-filters';
+import type { FilterDef } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { dashboard } from '@/routes';
 import type { Household, Paginated } from '@/types';
 
-type Filters = { search?: string; barangay_id?: string; zone_id?: string; wellbeing?: string; is_4ps?: string; leader?: string };
+type Filters = {
+    search?: string;
+    barangay_id?: string;
+    zone_id?: string;
+    wellbeing?: string;
+    is_4ps?: string;
+    leader?: string;
+    members?: string;
+};
 
 type Props = {
     households: Paginated<
@@ -20,28 +35,52 @@ type Props = {
             barangay?: { name: string };
             current_wellbeing?: { level?: { label: string } } | null;
             family_name?: string | null;
+            matched_members: string[];
             leader?: { full_name: string } | null;
         }
     >;
+    overallTotal: number;
     filters: Filters;
     barangays: { id: number; name: string }[];
     zones: { id: number; zone_name: string }[];
     wellbeingLevels: { id: number; level_code: string; label: string }[];
 };
 
-const ALL = 'all';
-
-export default function HouseholdsIndex({ households, filters, barangays, zones, wellbeingLevels }: Props) {
+export default function HouseholdsIndex({
+    households,
+    overallTotal,
+    filters,
+    barangays,
+    zones,
+    wellbeingLevels,
+}: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
     const isSuperAdmin = usePage().props.auth.user?.role === 'super_admin';
 
+    // The filters last asked for, so the delayed search never sends back ones that were just changed or cleared.
+    const latestFilters = useRef(filters);
+    const searchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+    useEffect(() => {
+        latestFilters.current = filters;
+    }, [filters]);
+
     const visit = (next: Filters) => {
-        const params = Object.fromEntries(Object.entries(next).filter(([, value]) => value));
-        router.get('/households', params, { preserveState: true, preserveScroll: true, replace: true });
+        latestFilters.current = next;
+        const params = Object.fromEntries(
+            Object.entries(next).filter(([, value]) => value),
+        );
+        router.get('/households', params, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
     };
 
     const setFilter = (key: keyof Filters, value: string) => {
-        const next = { ...filters, [key]: value === ALL ? '' : value };
+        // Send the words typed so far with the new choice instead of waiting for the delayed search.
+        clearTimeout(searchTimer.current);
+        const next = { ...latestFilters.current, search, [key]: value };
 
         if (key === 'barangay_id') {
             next.zone_id = '';
@@ -51,18 +90,78 @@ export default function HouseholdsIndex({ households, filters, barangays, zones,
     };
 
     useEffect(() => {
-        const handler = setTimeout(() => {
-            if (search === (filters.search ?? '')) {
+        searchTimer.current = setTimeout(() => {
+            const current = latestFilters.current;
+
+            if (search === (current.search ?? '')) {
                 return;
             }
 
-            visit({ ...filters, search });
+            visit({ ...current, search });
         }, 350);
 
-        return () => clearTimeout(handler);
-    }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
+        return () => clearTimeout(searchTimer.current);
+    }, [search]);
 
-    const hasFilters = Boolean(filters.search || filters.barangay_id || filters.zone_id || filters.wellbeing || filters.is_4ps || filters.leader);
+    const filtered = Object.values(filters).some(Boolean);
+
+    const filterDefs: FilterDef[] = [
+        ...(isSuperAdmin
+            ? [
+                  {
+                      key: 'barangay_id',
+                      allLabel: 'All barangays',
+                      options: barangays.map((b) => ({
+                          value: String(b.id),
+                          label: b.name,
+                      })),
+                      width: 'md:w-44',
+                  },
+              ]
+            : []),
+        {
+            key: 'zone_id',
+            allLabel: 'All puroks',
+            options: zones.map((zone) => ({
+                value: String(zone.id),
+                label: zone.zone_name,
+            })),
+            width: 'md:w-36',
+        },
+        {
+            key: 'wellbeing',
+            allLabel: 'All wellbeing levels',
+            options: [
+                ...wellbeingLevels.map((level) => ({
+                    value: String(level.id),
+                    label: level.label,
+                })),
+                { value: 'none', label: 'Not yet assessed' },
+            ],
+            width: 'md:w-48',
+        },
+        {
+            key: 'is_4ps',
+            allLabel: '4Ps: all',
+            options: [
+                { value: 'yes', label: '4Ps only' },
+                { value: 'no', label: 'Non-4Ps' },
+            ],
+            width: 'md:w-32',
+        },
+        {
+            key: 'leader',
+            allLabel: 'Head: any',
+            options: [{ value: 'none', label: 'No head yet' }],
+            width: 'md:w-36',
+        },
+        {
+            key: 'members',
+            allLabel: 'Family links: any',
+            options: [{ value: 'unlinked', label: 'Children not linked yet' }],
+            width: 'md:w-52',
+        },
+    ];
 
     return (
         <>
@@ -70,10 +169,16 @@ export default function HouseholdsIndex({ households, filters, barangays, zones,
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h1 className="text-xl font-semibold tracking-tight">Households (RBI Form A)</h1>
+                        <h1 className="text-xl font-semibold tracking-tight">
+                            Households (RBI Form A)
+                        </h1>
                         <p className="text-sm text-muted-foreground">
-                            {households.total.toLocaleString()} registered household
-                            {households.total === 1 ? '' : 's'}
+                            {resultCount(
+                                households.total,
+                                overallTotal,
+                                filtered,
+                                'household',
+                            )}
                         </p>
                     </div>
                     {isSuperAdmin ? (
@@ -87,110 +192,48 @@ export default function HouseholdsIndex({ households, filters, barangays, zones,
                     )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative w-full max-w-md">
-                        <Search className="absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search by family name, number or address…"
-                            className="pl-8"
-                        />
-                    </div>
-                    {isSuperAdmin && (
-                        <Select value={filters.barangay_id ?? ALL} onValueChange={(v) => setFilter('barangay_id', v)}>
-                            <SelectTrigger className="w-44">
-                                <SelectValue placeholder="Barangay" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value={ALL}>All barangays</SelectItem>
-                                {barangays.map((barangay) => (
-                                    <SelectItem key={barangay.id} value={String(barangay.id)}>
-                                        {barangay.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    )}
-                    <Select value={filters.zone_id ?? ALL} onValueChange={(v) => setFilter('zone_id', v)}>
-                        <SelectTrigger className="w-40">
-                            <SelectValue placeholder="Purok" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ALL}>All puroks</SelectItem>
-                            {zones.map((zone) => (
-                                <SelectItem key={zone.id} value={String(zone.id)}>
-                                    {zone.zone_name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <Select value={filters.wellbeing ?? ALL} onValueChange={(v) => setFilter('wellbeing', v)}>
-                        <SelectTrigger className="w-48">
-                            <SelectValue placeholder="Wellbeing" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ALL}>All wellbeing levels</SelectItem>
-                            {wellbeingLevels.map((level) => (
-                                <SelectItem key={level.id} value={String(level.id)}>
-                                    {level.label}
-                                </SelectItem>
-                            ))}
-                            <SelectItem value="none">Not yet assessed</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <Select value={filters.is_4ps ?? ALL} onValueChange={(v) => setFilter('is_4ps', v)}>
-                        <SelectTrigger className="w-36">
-                            <SelectValue placeholder="4Ps" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ALL}>4Ps: all</SelectItem>
-                            <SelectItem value="yes">4Ps only</SelectItem>
-                            <SelectItem value="no">Non-4Ps</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <Select value={filters.leader ?? ALL} onValueChange={(v) => setFilter('leader', v)}>
-                        <SelectTrigger className="w-44">
-                            <SelectValue placeholder="Leader" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ALL}>Leader: any</SelectItem>
-                            <SelectItem value="none">No leader yet</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    {hasFilters && (
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                                setSearch('');
-                                visit({});
-                            }}
-                        >
-                            Clear
-                        </Button>
-                    )}
-                </div>
+                <ListFilters
+                    search={search}
+                    onSearch={setSearch}
+                    searchPlaceholder="Name, number or address…"
+                    defs={filterDefs}
+                    values={filters}
+                    onChange={(key, value) =>
+                        setFilter(key as keyof Filters, value)
+                    }
+                    onClearAll={() => {
+                        clearTimeout(searchTimer.current);
+                        setSearch('');
+                        visit({});
+                    }}
+                />
 
                 <div className="rounded-xl border">
                     <Table>
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Household</TableHead>
-                                <TableHead>Leader</TableHead>
-                                {isSuperAdmin && <TableHead>Barangay</TableHead>}
+                                <TableHead>Head</TableHead>
+                                {isSuperAdmin && (
+                                    <TableHead>Barangay</TableHead>
+                                )}
                                 <TableHead>Address</TableHead>
                                 <TableHead>Zone / Purok</TableHead>
                                 <TableHead>Members</TableHead>
                                 <TableHead>Wellbeing</TableHead>
                                 <TableHead>4Ps</TableHead>
-                                <TableHead className="text-right">Action</TableHead>
+                                <TableHead className="text-right">
+                                    Action
+                                </TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {households.data.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={isSuperAdmin ? 9 : 8} className="py-10 text-center text-muted-foreground">
+                                    <TableCell
+                                        colSpan={isSuperAdmin ? 9 : 8}
+                                        className="py-10 text-center text-muted-foreground"
+                                    >
                                         No households found.
                                     </TableCell>
                                 </TableRow>
@@ -198,37 +241,80 @@ export default function HouseholdsIndex({ households, filters, barangays, zones,
                             {households.data.map((household) => (
                                 <TableRow key={household.id}>
                                     <TableCell className="font-medium">
-                                        <Link href={`/households/${household.id}`} className="hover:underline">
-                                            {household.family_name ? `${household.family_name} household` : (household.household_number ?? `#${household.id}`)}
+                                        <Link
+                                            href={`/households/${household.id}`}
+                                            className="hover:underline"
+                                        >
+                                            {household.family_name
+                                                ? `${household.family_name} household`
+                                                : (household.household_number ??
+                                                  `#${household.id}`)}
                                         </Link>
                                         {household.family_name && (
-                                            <span className="block text-xs font-normal text-muted-foreground">{household.household_number ?? `#${household.id}`}</span>
+                                            <span className="block text-xs font-normal text-muted-foreground">
+                                                {household.household_number ??
+                                                    `#${household.id}`}
+                                            </span>
+                                        )}
+                                        {household.matched_members.length >
+                                            0 && (
+                                            <span className="block text-xs font-normal text-primary">
+                                                Includes{' '}
+                                                {household.matched_members.join(
+                                                    ', ',
+                                                )}
+                                            </span>
                                         )}
                                     </TableCell>
                                     <TableCell className="text-sm">
-                                        {household.leader ? household.leader.full_name : <span className="text-muted-foreground">No leader yet</span>}
+                                        {household.leader ? (
+                                            household.leader.full_name
+                                        ) : (
+                                            <span className="text-muted-foreground">
+                                                No head yet
+                                            </span>
+                                        )}
                                     </TableCell>
                                     {isSuperAdmin && (
-                                        <TableCell className="text-muted-foreground">{household.barangay?.name ?? '-'}</TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                            {household.barangay?.name ?? 'None'}
+                                        </TableCell>
                                     )}
                                     <TableCell className="max-w-xs truncate text-muted-foreground">
-                                        {household.address ?? '-'}
+                                        {household.address ?? 'None'}
                                     </TableCell>
-                                    <TableCell className="text-muted-foreground">{household.zone?.zone_name ?? '-'}</TableCell>
-                                    <TableCell>{household.residents_count}</TableCell>
                                     <TableCell className="text-muted-foreground">
-                                        {household.current_wellbeing?.level?.label ?? '-'}
+                                        {household.zone?.zone_name ?? 'None'}
+                                    </TableCell>
+                                    <TableCell>
+                                        {household.residents_count}
+                                    </TableCell>
+                                    <TableCell className="text-muted-foreground">
+                                        {household.current_wellbeing?.level
+                                            ?.label ?? 'Not assessed'}
                                     </TableCell>
                                     <TableCell>
                                         {household.is_4ps_beneficiary ? (
-                                            <Badge variant="secondary">4Ps</Badge>
+                                            <Badge variant="secondary">
+                                                4Ps
+                                            </Badge>
                                         ) : (
-                                            <span className="text-muted-foreground">-</span>
+                                            <span className="text-muted-foreground">
+                                                No
+                                            </span>
                                         )}
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <Button asChild variant="outline" size="sm">
-                                            <Link href={`/households/${household.id}`}>View</Link>
+                                        <Button
+                                            asChild
+                                            variant="outline"
+                                            size="sm"
+                                        >
+                                            <Link
+                                                href={`/households/${household.id}`}
+                                            >
+                                                View
+                                            </Link>
                                         </Button>
                                     </TableCell>
                                 </TableRow>

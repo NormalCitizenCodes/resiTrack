@@ -61,6 +61,9 @@ export type Resident = {
     id: number;
     resident_id: string | null;
     household_id: number | null;
+    mother_resident_id?: number | null;
+    father_resident_id?: number | null;
+    guardian_resident_id?: number | null;
     barangay_id: number;
     philsys_card_no: string | null;
     last_name: string;
@@ -189,8 +192,11 @@ export type Announcement = {
     barangay_id: number | null;
     title: string;
     content: string | null;
+    category?: 'emergency' | 'program' | 'event' | 'health' | 'general';
     posted_at: string | null;
     expires_at: string | null;
+    edited_at?: string | null;
+    is_active?: boolean;
     author?: { id: number; name: string } | null;
     sectors?: VulnerabilitySector[];
     barangay?: Barangay | null;

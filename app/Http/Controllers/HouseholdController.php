@@ -9,6 +9,7 @@ use App\Models\Household;
 use App\Models\Resident;
 use App\Models\WellbeingLevel;
 use App\Services\AuditLogger;
+use App\Services\FamilyTies;
 use App\Services\PsgcAddress;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -43,6 +44,7 @@ class HouseholdController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
+        $search = $request->string('search')->trim()->value();
 
         $households = Household::query()
             ->withCount('residents')
@@ -51,12 +53,14 @@ class HouseholdController extends Controller
                 'barangay:id,name',
                 'currentWellbeing.level:id,level_code,label',
                 'leader:id,first_name,middle_name,last_name,contact_number',
-                'residents:id,household_id,last_name',
+                'residents:id,household_id,first_name,middle_name,last_name,suffix',
             ])
             ->when(! $user->isSuperAdmin(), fn ($q) => $q->where('barangay_id', $user->barangay_id))
             ->when($user->isSuperAdmin() ? $request->integer('barangay_id') : null, fn ($q, $barangayId) => $q->where('barangay_id', $barangayId))
-            ->when($request->string('search')->trim()->value(), fn ($q, $search) => $q->matching($search))
+            ->when($search, fn ($q, $search) => $q->matching($search))
             ->when($request->string('leader')->value() === 'none', fn ($q) => $q->whereNull('leader_resident_id'))
+            // A child of the household with no mother, father or guardian recorded yet.
+            ->when($request->string('members')->value() === 'unlinked', fn ($q) => $q->whereHas('residents', fn ($member) => $member->where('is_active', true)->family('unlinked')))
             ->when($request->integer('zone_id'), fn ($q, $zoneId) => $q->where('zone_id', $zoneId))
             ->when($request->string('is_4ps')->value() === 'yes', fn ($q) => $q->where('is_4ps_beneficiary', true))
             ->when($request->string('is_4ps')->value() === 'no', fn ($q) => $q->where('is_4ps_beneficiary', false))
@@ -70,16 +74,24 @@ class HouseholdController extends Controller
             ->withQueryString();
 
         // The list shows each household by its family name, so hand over that name, not every member's.
-        $households->through(function (Household $household) {
-            $household->setAttribute('family_name', $household->familyName());
+        // A search by first name also says who matched, since the row shows only the family name.
+        $households->through(function (Household $household) use ($search) {
+            $familyName = $household->familyName();
+            $explained = $familyName !== null && collect(Resident::searchWords($search))->every(fn ($word) => mb_stripos($familyName, $word) !== false);
+
+            $household->setAttribute('family_name', $familyName);
+            $household->setAttribute('matched_members', $search !== '' && ! $explained ? array_slice($household->membersMatching($search), 0, 2) : []);
             $household->unsetRelation('residents');
 
             return $household;
         });
 
+        $filters = $request->only(['search', 'barangay_id', 'zone_id', 'wellbeing', 'is_4ps', 'leader', 'members']);
+
         return Inertia::render('households/index', [
             'households' => $households,
-            'filters' => $request->only(['search', 'barangay_id', 'zone_id', 'wellbeing', 'is_4ps', 'leader']),
+            'overallTotal' => array_filter($filters) === [] ? $households->total() : Household::query()->when(! $user->isSuperAdmin(), fn ($q) => $q->where('barangay_id', $user->barangay_id))->count(),
+            'filters' => $filters,
             'barangays' => $user->isSuperAdmin() ? Barangay::orderBy('name')->get(['id', 'name']) : [],
             'zones' => $this->zones($request),
             'wellbeingLevels' => WellbeingLevel::orderBy('id')->get(['id', 'level_code', 'label']),
@@ -120,9 +132,10 @@ class HouseholdController extends Controller
             abort(403, 'This household belongs to another barangay.');
         }
 
+        // Only people of the household's own barangay, even if an old record points here from another.
         $household->load([
-            'leader:id,first_name,middle_name,last_name,suffix,date_of_birth,contact_number',
-            'residents' => fn ($q) => $q->orderBy('date_of_birth'),
+            'leader' => fn ($q) => $q->where('barangay_id', $household->barangay_id)->select(['id', 'first_name', 'middle_name', 'last_name', 'suffix', 'date_of_birth', 'contact_number']),
+            'residents' => fn ($q) => $q->where('barangay_id', $household->barangay_id)->orderBy('date_of_birth'),
             'residents.sectors:id,code,sector_name',
             'zone:id,zone_name',
             'barangay:id,name',
@@ -148,6 +161,8 @@ class HouseholdController extends Controller
                 ->filter(fn ($member) => Household::canLead($member, $household))
                 ->map(fn ($member) => ['id' => $member->id, 'name' => $member->full_name, 'age' => $member->age])
                 ->values(),
+            // Each member's relationship to the leader, worked out from the family links.
+            'relationships' => app(FamilyTies::class)->householdLabels($members, $household->leader_resident_id),
             'wellbeingLevels' => WellbeingLevel::orderBy('id')->get(['id', 'level_code', 'label']),
             // The household at a glance: who lives here and which sectors they bring.
             'summary' => [
@@ -211,7 +226,10 @@ class HouseholdController extends Controller
         $leader = null;
 
         if (($validated['resident_id'] ?? null) !== null) {
-            $leader = Resident::query()->where('household_id', $household->id)->find((int) $validated['resident_id']);
+            $leader = Resident::query()
+                ->where('household_id', $household->id)
+                ->where('barangay_id', $household->barangay_id)
+                ->find((int) $validated['resident_id']);
 
             if ($leader === null) {
                 throw ValidationException::withMessages(['resident_id' => 'Pick someone who lives in this household.']);
@@ -220,8 +238,8 @@ class HouseholdController extends Controller
             if (! Household::canLead($leader, $household)) {
                 throw ValidationException::withMessages([
                     'resident_id' => $leader->is_active
-                        ? 'A household leader must be 18 or older.'
-                        : 'A deactivated resident cannot be the household leader.',
+                        ? 'A household head must be 18 or older.'
+                        : 'A deactivated resident cannot be the household head.',
                 ]);
             }
         }
@@ -230,10 +248,10 @@ class HouseholdController extends Controller
 
         AuditLogger::record('update', 'households', $household->id, null, [
             'household_number' => $household->household_number,
-            'changed' => $leader ? 'household leader set to '.$leader->full_name : 'household leader cleared',
+            'changed' => $leader ? 'household head set to '.$leader->full_name : 'household head cleared',
         ]);
 
-        return back()->with('success', $leader ? "{$leader->full_name} is now the household leader." : 'The household leader was cleared.');
+        return back()->with('success', $leader ? "{$leader->full_name} is now the household head." : 'The household head was cleared.');
     }
 
     /** Only staff of the household's own barangay may change it (the super admin is read-only, and the route already keeps them out). */

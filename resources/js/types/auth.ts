@@ -1,9 +1,5 @@
 export type Role =
-    | 'super_admin'
-    | 'barangay_admin'
-    | 'bhw'
-    | 'partner_agency'
-    | 'resident';
+    'super_admin' | 'barangay_admin' | 'bhw' | 'partner_agency' | 'resident';
 
 export type User = {
     id: number;

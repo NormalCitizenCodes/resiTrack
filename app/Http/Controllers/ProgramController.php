@@ -47,8 +47,8 @@ class ProgramController extends Controller
             })
             ->when($request->string('search')->trim()->value(), function ($q, $search) {
                 $q->where(fn ($inner) => $inner
-                    ->where('title', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%"));
+                    ->whereLike('title', "%{$search}%")
+                    ->orWhereLike('description', "%{$search}%"));
             })
             ->when($request->string('sector')->value(), fn ($q, $sector) => $q->whereHas('sectors', fn ($s) => $s->where('code', $sector)))
             ->latest()
@@ -189,13 +189,14 @@ class ProgramController extends Controller
                 ->where('status', 'active')
                 ->exists();
             $props['schedules'] = $isBeneficiary
-                ? $program->schedules()->where('starts_at', '>=', today())->get()->map(fn (ProgramSchedule $s) => $this->scheduleData($s))->all()
+                ? $program->schedules()->where('starts_at', '>=', ProgramSchedule::startOfToday())->get()->map(fn (ProgramSchedule $s) => $this->scheduleData($s))->all()
                 : [];
             $props['myClaims'] = $program->claims()
                 ->where('resident_id', $user->resident_id)
                 ->latest('claimed_at')
                 ->get()
-                ->map(fn ($claim) => ['id' => $claim->id, 'claimed_on' => $claim->claimed_at->format('F j, Y')])
+                // The Manila day as a plain date; the page formats it.
+                ->map(fn ($claim) => ['id' => $claim->id, 'claimed_on' => $claim->claimed_at->copy()->setTimezone('Asia/Manila')->toDateString()])
                 ->all();
         }
 

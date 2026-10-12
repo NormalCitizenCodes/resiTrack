@@ -8,7 +8,8 @@ const INTRO_CLASSES = ['intro-pending', 'intro-glide'];
  */
 export function whenIntroDone(callback: () => void): () => void {
     const root = document.documentElement;
-    const playing = () => INTRO_CLASSES.some((name) => root.classList.contains(name));
+    const playing = () =>
+        INTRO_CLASSES.some((name) => root.classList.contains(name));
 
     if (!playing()) {
         callback();

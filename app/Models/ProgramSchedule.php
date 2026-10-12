@@ -33,6 +33,16 @@ class ProgramSchedule extends Model
         ];
     }
 
+    /**
+     * Midnight today in Manila, written the way starts_at is stored. Staff type schedule
+     * times as Manila wall-clock times and they are saved unconverted, so the UTC "today"
+     * would keep yesterday's dates showing until 8 AM.
+     */
+    public static function startOfToday(): string
+    {
+        return now('Asia/Manila')->startOfDay()->toDateTimeString();
+    }
+
     /** @return BelongsTo<Program, $this> */
     public function program(): BelongsTo
     {

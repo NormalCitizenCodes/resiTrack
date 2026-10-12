@@ -11,6 +11,7 @@ use App\Services\GuestFormThrottle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,10 +22,12 @@ class AccountReactivationRequestController extends Controller
     {
         $account = $this->inactiveAccount($request->string('identifier')->trim()->toString());
 
+        // Anyone can open this page without signing in, so it shows only enough for the owner
+        // to recognise their account: initials and a hidden email, never the full details.
         return Inertia::render('account-reactivation/create', [
             'account' => $account ? [
-                'name' => $account->name,
-                'email' => $account->email,
+                'initials' => $this->initials($account->name),
+                'email' => $this->maskedEmail($account->email),
                 'barangay' => $account->barangay?->name,
                 'identifier' => $request->string('identifier')->trim()->toString(),
             ] : null,
@@ -142,6 +145,32 @@ class AccountReactivationRequestController extends Controller
         AuditLogger::record('account_reactivation_rejected', 'account_reactivation_requests', $reactivationRequest->id, null, ['user_id' => $reactivationRequest->user_id, 'barangay_id' => $reactivationRequest->barangay_id, 'reviewed_by' => $admin->id, 'reason' => $reactivationRequest->admin_remarks]);
 
         return back()->with('success', 'The reactivation request was rejected.');
+    }
+
+    /**
+     * "Juan Dela Cruz" becomes "J. D. C.".
+     */
+    private function initials(string $name): string
+    {
+        return collect(preg_split('/\s+/u', trim($name)) ?: [])
+            ->filter()
+            ->map(fn (string $part) => Str::upper(mb_substr($part, 0, 1)).'.')
+            ->implode(' ');
+    }
+
+    /**
+     * "juan@example.com" becomes "j***@example.com": the first letter and the domain only,
+     * with a fixed number of stars so the length is not given away either.
+     */
+    private function maskedEmail(?string $email): ?string
+    {
+        if (! $email || ! str_contains($email, '@')) {
+            return $email ? '***' : null;
+        }
+
+        [$local, $domain] = explode('@', $email, 2);
+
+        return mb_substr($local, 0, 1).'***@'.$domain;
     }
 
     private function inactiveAccount(string $identifier): ?User

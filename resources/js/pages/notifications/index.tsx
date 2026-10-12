@@ -26,10 +26,14 @@ export default function NotificationsIndex({
     };
 
     const markReadAndVisit = (id: number, url: string) => {
-        router.post(`/notifications/${id}/read`, {}, {
-            preserveScroll: true,
-            onSuccess: () => router.visit(url),
-        });
+        router.post(
+            `/notifications/${id}/read`,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => router.visit(url),
+            },
+        );
     };
 
     const markAllRead = () => {
@@ -42,14 +46,25 @@ export default function NotificationsIndex({
             <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-xl font-semibold tracking-tight">{t('notifications.title')}</h1>
+                        <h1 className="text-xl font-semibold tracking-tight">
+                            {t('notifications.title')}
+                        </h1>
                         <p className="text-sm text-muted-foreground">
-                            {unreadCount > 0 ? t('notifications.unread', { count: unreadCount }) : t('notifications.caughtUp')}
+                            {unreadCount > 0
+                                ? t('notifications.unread', {
+                                      count: unreadCount,
+                                  })
+                                : t('notifications.caughtUp')}
                         </p>
                     </div>
                     {unreadCount > 0 && (
-                        <Button variant="outline" size="sm" onClick={markAllRead}>
-                            <CheckCheck className="size-4" /> {t('notifications.markAllRead')}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={markAllRead}
+                        >
+                            <CheckCheck className="size-4" />{' '}
+                            {t('notifications.markAllRead')}
                         </Button>
                     )}
                 </div>
@@ -69,47 +84,91 @@ export default function NotificationsIndex({
                             key={notification.id}
                             role={notification.action_url ? 'link' : undefined}
                             tabIndex={notification.action_url ? 0 : undefined}
-                            onClick={() => notification.action_url && markReadAndVisit(notification.id, notification.action_url)}
+                            onClick={() =>
+                                notification.action_url &&
+                                markReadAndVisit(
+                                    notification.id,
+                                    notification.action_url,
+                                )
+                            }
                             onKeyDown={(event) => {
-                                if (notification.action_url && (event.key === 'Enter' || event.key === ' ')) {
+                                // Keys pressed on Mark read or Read aloud bubble up here; let those buttons work.
+                                if (event.target !== event.currentTarget) {
+                                    return;
+                                }
+
+                                if (
+                                    notification.action_url &&
+                                    (event.key === 'Enter' || event.key === ' ')
+                                ) {
                                     event.preventDefault();
-                                    markReadAndVisit(notification.id, notification.action_url);
+                                    markReadAndVisit(
+                                        notification.id,
+                                        notification.action_url,
+                                    );
                                 }
                             }}
                             className={cn(
                                 'transition-colors',
-                                notification.action_url && 'cursor-pointer hover:border-primary/60',
-                                !notification.is_read && 'border-primary/40 bg-primary/5',
+                                notification.action_url &&
+                                    'cursor-pointer hover:border-primary/60',
+                                !notification.is_read &&
+                                    'border-primary/40 bg-primary/5',
                             )}
                         >
                             <CardContent className="space-y-2 py-4">
                                 {/* Type + unread dot on one row, so the title beneath gets the full width
                                     instead of the buttons taking half of it on a phone. */}
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <Badge variant="outline">{t(`notifications.type.${notification.type}`)}</Badge>
+                                    <Badge variant="outline">
+                                        {t(
+                                            `notifications.type.${notification.type}`,
+                                        )}
+                                    </Badge>
                                     {!notification.is_read && (
-                                        <span className="size-2 rounded-full bg-primary" aria-label="Unread" />
+                                        <span
+                                            className="size-2 rounded-full bg-primary"
+                                            aria-label="Unread"
+                                        />
                                     )}
                                 </div>
                                 <div className="space-y-1">
-                                    <p className="font-medium">{notification.title}</p>
+                                    <p className="font-medium">
+                                        {notification.title}
+                                    </p>
                                     {notification.message && (
-                                        <p className="whitespace-pre-line text-sm text-muted-foreground">{notification.message}</p>
+                                        <p className="text-sm whitespace-pre-line text-muted-foreground">
+                                            {notification.message}
+                                        </p>
                                     )}
                                 </div>
                                 {/* Actions row: date on the left, controls hugged to the right. Kept on
                                     one line even on a phone by giving the date `min-w-0` so a long
                                     formatted date can shrink instead of pushing the button to a new line. */}
                                 <div className="flex items-center gap-2">
-                                    <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{formatDate(notification.created_at)}</p>
+                                    <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                                        {formatDate(notification.created_at)}
+                                    </p>
                                     <ReadAloudButton
-                                        onClick={(event) => event.stopPropagation()}
-                                        text={[notification.title, notification.message].filter(Boolean).join('. ')}
+                                        onClick={(event) =>
+                                            event.stopPropagation()
+                                        }
+                                        text={[
+                                            notification.title,
+                                            notification.message,
+                                        ]
+                                            .filter(Boolean)
+                                            .join('. ')}
                                     />
                                     {!notification.is_read && (
-                                        <Button variant="ghost" size="sm" onClick={(event) => {
- event.stopPropagation(); markRead(notification.id); 
-}}>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                markRead(notification.id);
+                                            }}
+                                        >
                                             {t('notifications.markRead')}
                                         </Button>
                                     )}

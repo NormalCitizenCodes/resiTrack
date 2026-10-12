@@ -32,7 +32,11 @@ export function StaffSearch() {
     };
 
     return (
-        <form onSubmit={submit} role="search" className="relative hidden w-full max-w-xs md:block">
+        <form
+            onSubmit={submit}
+            role="search"
+            className="relative hidden w-full max-w-xs md:block"
+        >
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
                 type="search"

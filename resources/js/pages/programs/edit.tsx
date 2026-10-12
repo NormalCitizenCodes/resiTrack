@@ -17,8 +17,12 @@ export default function ProgramEdit({
             <Head title={`Edit ${program.title}`} />
             <div className="mx-auto w-full max-w-4xl flex-1 p-4">
                 <div className="mb-4">
-                    <h1 className="text-xl font-semibold tracking-tight">Edit Program</h1>
-                    <p className="text-sm text-muted-foreground">Update the details of “{program.title}”.</p>
+                    <h1 className="text-xl font-semibold tracking-tight">
+                        Edit Program
+                    </h1>
+                    <p className="text-sm text-muted-foreground">
+                        Update the details of “{program.title}”.
+                    </p>
                 </div>
                 <ProgramForm
                     mode="edit"

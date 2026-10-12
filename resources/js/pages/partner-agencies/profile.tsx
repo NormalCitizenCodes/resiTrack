@@ -37,9 +37,12 @@ export default function AgencyProfile({ agency }: { agency: Agency }) {
             <Head title="Agency Profile" />
             <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-4 sm:p-6">
                 <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">Agency Profile</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight">
+                        Agency Profile
+                    </h1>
                     <p className="text-sm text-muted-foreground">
-                        Contact details shown to barangay staff and residents wherever this agency operates.
+                        Contact details shown to barangay staff and residents
+                        wherever this agency operates.
                     </p>
                 </div>
 
@@ -51,34 +54,92 @@ export default function AgencyProfile({ agency }: { agency: Agency }) {
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+                        <form
+                            onSubmit={submit}
+                            className="grid gap-4 sm:grid-cols-2"
+                        >
                             <div className="grid min-w-0 gap-2 sm:col-span-2">
                                 <Label>Agency name</Label>
-                                <Input required value={form.data.agency_name} onChange={(e) => form.setData('agency_name', e.target.value)} />
-                                {form.errors.agency_name && <p className="text-xs text-destructive">{form.errors.agency_name}</p>}
+                                <Input
+                                    required
+                                    value={form.data.agency_name}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'agency_name',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                                {form.errors.agency_name && (
+                                    <p className="text-xs text-destructive">
+                                        {form.errors.agency_name}
+                                    </p>
+                                )}
                             </div>
                             <div className="grid min-w-0 gap-2">
                                 <Label>Agency type</Label>
-                                <Input value={form.data.agency_type} onChange={(e) => form.setData('agency_type', e.target.value)} />
+                                <Input
+                                    value={form.data.agency_type}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'agency_type',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
                             </div>
                             <div className="grid min-w-0 gap-2">
                                 <Label>Contact person</Label>
-                                <Input value={form.data.contact_person} onChange={(e) => form.setData('contact_person', e.target.value)} />
+                                <Input
+                                    value={form.data.contact_person}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'contact_person',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
                             </div>
                             <div className="grid min-w-0 gap-2">
                                 <Label>Contact number</Label>
-                                <Input value={form.data.contact_number} onChange={(e) => form.setData('contact_number', e.target.value)} />
+                                <Input
+                                    value={form.data.contact_number}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'contact_number',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
                             </div>
                             <div className="grid min-w-0 gap-2">
                                 <Label>Agency email</Label>
-                                <Input type="email" value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} />
-                                {form.errors.email && <p className="text-xs text-destructive">{form.errors.email}</p>}
+                                <Input
+                                    type="email"
+                                    value={form.data.email}
+                                    onChange={(e) =>
+                                        form.setData('email', e.target.value)
+                                    }
+                                />
+                                {form.errors.email && (
+                                    <p className="text-xs text-destructive">
+                                        {form.errors.email}
+                                    </p>
+                                )}
                             </div>
                             <div className="grid min-w-0 gap-2 sm:col-span-2">
                                 <Label>Address</Label>
-                                <Input value={form.data.address} onChange={(e) => form.setData('address', e.target.value)} />
+                                <Input
+                                    value={form.data.address}
+                                    onChange={(e) =>
+                                        form.setData('address', e.target.value)
+                                    }
+                                />
                             </div>
-                            <Button className="sm:col-span-2" disabled={form.processing}>
+                            <Button
+                                className="sm:col-span-2"
+                                disabled={form.processing}
+                            >
                                 Save changes
                             </Button>
                         </form>
@@ -86,7 +147,8 @@ export default function AgencyProfile({ agency }: { agency: Agency }) {
                 </Card>
 
                 <p className="text-xs text-muted-foreground">
-                    This applies to every account your agency has across barangays, not just this one.
+                    This applies to every account your agency has across
+                    barangays, not just this one.
                 </p>
             </div>
         </>

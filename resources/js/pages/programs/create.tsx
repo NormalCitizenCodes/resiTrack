@@ -15,9 +15,12 @@ export default function ProgramCreate({
             <Head title="New Program" />
             <div className="mx-auto w-full max-w-4xl flex-1 p-4">
                 <div className="mb-4">
-                    <h1 className="text-xl font-semibold tracking-tight">New Program</h1>
+                    <h1 className="text-xl font-semibold tracking-tight">
+                        New Program
+                    </h1>
                     <p className="text-sm text-muted-foreground">
-                        Publish a social service program and target the vulnerable sectors it serves.
+                        Publish a social service program and target the
+                        vulnerable sectors it serves.
                     </p>
                 </div>
                 <ProgramForm

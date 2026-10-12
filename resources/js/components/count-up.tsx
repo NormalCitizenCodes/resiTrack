@@ -8,7 +8,13 @@ import { whenIntroDone } from '@/lib/intro';
  */
 const START_DELAY_MS = 250;
 
-export function CountUp({ value, duration = 1200 }: { value: number; duration?: number }) {
+export function CountUp({
+    value,
+    duration = 1200,
+}: {
+    value: number;
+    duration?: number;
+}) {
     const ref = useRef<HTMLSpanElement>(null);
     const [display, setDisplay] = useState(value);
 
@@ -43,7 +49,10 @@ export function CountUp({ value, duration = 1200 }: { value: number; duration?: 
                         setDisplay(0);
 
                         const tick = (now: number) => {
-                            const progress = Math.min(1, (now - start) / duration);
+                            const progress = Math.min(
+                                1,
+                                (now - start) / duration,
+                            );
                             const eased = 1 - Math.pow(1 - progress, 3);
                             setDisplay(Math.round(value * eased));
 

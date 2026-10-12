@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ProgramSchedule;
 use App\Models\Resident;
 
 /**
@@ -40,6 +41,39 @@ class ResidentDashboardService
             'completeness' => $this->completeness($resident),
             'sectors' => $this->sectorsWithReasons($resident),
         ];
+    }
+
+    /**
+     * The one card at the foot of a resident's sidebar: their next claim or payout date if one
+     * is coming, otherwise how complete their profile is, otherwise nothing.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function sidebarCard(Resident $resident): ?array
+    {
+        $schedule = ProgramSchedule::query()
+            ->whereIn('program_id', $resident->beneficiaries()->where('status', 'active')->select('program_id'))
+            ->where('starts_at', '>=', ProgramSchedule::startOfToday())
+            ->with('program:id,title')
+            ->orderBy('starts_at')
+            ->first();
+
+        if ($schedule !== null) {
+            return [
+                'type' => 'schedule',
+                'title' => $schedule->title,
+                'program' => $schedule->program?->getAttribute('title'),
+                'program_id' => $schedule->program_id,
+                'starts_at' => $schedule->starts_at->format('Y-m-d\TH:i'),
+                'location' => $schedule->location,
+            ];
+        }
+
+        $completeness = $this->completeness($resident);
+
+        return $completeness['percent'] < 100
+            ? ['type' => 'profile', 'percent' => $completeness['percent'], 'field' => $completeness['missing'][0]['field'] ?? null]
+            : null;
     }
 
     /**

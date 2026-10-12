@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\AuditLogger;
 use Carbon\CarbonInterface;
 use Database\Factories\ResidentFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -46,7 +47,7 @@ class Resident extends Model
 
                 AuditLogger::record('update', 'households', $household->id, null, [
                     'household_number' => $household->household_number,
-                    'changed' => 'household leader removed, '.$resident->full_name.' no longer qualifies',
+                    'changed' => 'household head removed, '.$resident->full_name.' no longer qualifies',
                 ]);
             });
         });
@@ -59,6 +60,9 @@ class Resident extends Model
 
     protected $fillable = [
         'household_id',
+        'mother_resident_id',
+        'father_resident_id',
+        'guardian_resident_id',
         'resident_id',
         'barangay_id',
         'philsys_card_no',
@@ -166,6 +170,117 @@ class Resident extends Model
     public function barangay(): BelongsTo
     {
         return $this->belongsTo(Barangay::class);
+    }
+
+    /** @return BelongsTo<Resident, $this> */
+    public function mother(): BelongsTo
+    {
+        return $this->belongsTo(Resident::class, 'mother_resident_id');
+    }
+
+    /** @return BelongsTo<Resident, $this> */
+    public function father(): BelongsTo
+    {
+        return $this->belongsTo(Resident::class, 'father_resident_id');
+    }
+
+    /**
+     * Who raises them when it is not (only) their parents, for example a grandparent.
+     *
+     * @return BelongsTo<Resident, $this>
+     */
+    public function guardian(): BelongsTo
+    {
+        return $this->belongsTo(Resident::class, 'guardian_resident_id');
+    }
+
+    /** The Family filter's choices, as the Residents list offers them. */
+    public const FAMILY_FILTERS = ['unlinked', 'young_children', 'school_children', 'guardian_care', 'guardians'];
+
+    /**
+     * The Residents list's Family filter, from the mother, father and guardian links:
+     * children under 18 with no link yet, parents of a child aged 0 to 5 or 6 to 17,
+     * children raised by a guardian, and the guardians. Only active children count.
+     *
+     * @param  Builder<Resident>  $query
+     * @return Builder<Resident>
+     */
+    public function scopeFamily(Builder $query, string $filter): Builder
+    {
+        // Age N or younger means born after this date (today N + 1 years ago).
+        $bornAfter = fn (int $age) => now()->subYears($age + 1)->toDateString();
+        $hasChild = fn (string $olderThan, ?string $youngerThan = null) => $query->whereExists(fn ($child) => $child
+            ->from('residents as child')
+            ->where(fn ($link) => $link->whereColumn('child.mother_resident_id', 'residents.id')->orWhereColumn('child.father_resident_id', 'residents.id'))
+            ->where('child.is_active', true)
+            ->whereDate('child.date_of_birth', '>', $olderThan)
+            ->when($youngerThan, fn ($q, $date) => $q->whereDate('child.date_of_birth', '<=', $date)));
+
+        return match ($filter) {
+            'unlinked' => $query->whereDate('date_of_birth', '>', $bornAfter(17))
+                ->whereNull('mother_resident_id')->whereNull('father_resident_id')->whereNull('guardian_resident_id'),
+            'young_children' => $hasChild($bornAfter(5)),
+            'school_children' => $hasChild($bornAfter(17), now()->subYears(6)->toDateString()),
+            'guardian_care' => $query->whereNotNull('guardian_resident_id'),
+            'guardians' => $query->whereExists(fn ($child) => $child
+                ->from('residents as child')
+                ->whereColumn('child.guardian_resident_id', 'residents.id')
+                ->where('child.is_active', true)),
+            default => $query,
+        };
+    }
+
+    /** The Residents list's age groups, as [youngest, oldest] (null means no upper limit). */
+    public const AGE_GROUPS = ['0_5' => [0, 5], '6_17' => [6, 17], '18_59' => [18, 59], '60_up' => [60, null]];
+
+    /**
+     * The words of a search box, so "Corbin Eichmann", "eichmann, corbin" and "corb eich"
+     * all work. Capped at six words to keep the query small.
+     *
+     * @return list<string>
+     */
+    public static function searchWords(string $term): array
+    {
+        return array_slice(preg_split('/[\s,]+/', trim($term), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 6);
+    }
+
+    /**
+     * Residents a search box points at: every word typed must match part of the name (first,
+     * middle, last or suffix) or the resident ID, and with $contact also the PhilSys number
+     * or email. Capital letters never matter, on SQLite or Postgres.
+     *
+     * @param  Builder<Resident>  $query
+     * @return Builder<Resident>
+     */
+    public function scopeMatching(Builder $query, string $term, bool $contact = true): Builder
+    {
+        foreach (self::searchWords($term) as $word) {
+            $query->where(fn (Builder $inner) => $inner
+                ->whereLike('first_name', "%{$word}%")
+                ->orWhereLike('middle_name', "%{$word}%")
+                ->orWhereLike('last_name', "%{$word}%")
+                ->orWhereLike('suffix', "%{$word}%")
+                ->orWhereLike('resident_id', '%'.(self::normalizeOfficialId($word) ?: $word).'%')
+                ->when($contact, fn (Builder $more) => $more
+                    ->orWhereLike('philsys_card_no', "%{$word}%")
+                    ->orWhereLike('email', "%{$word}%")));
+        }
+
+        return $query;
+    }
+
+    /**
+     * Residents aged $min to $max today (a null $max means no upper limit). Someone with no
+     * birth date recorded is left out.
+     *
+     * @param  Builder<Resident>  $query
+     * @return Builder<Resident>
+     */
+    public function scopeAgeBetween(Builder $query, int $min, ?int $max): Builder
+    {
+        return $query->whereNotNull('date_of_birth')
+            ->whereDate('date_of_birth', '<=', now()->subYears($min)->toDateString())
+            ->when($max !== null, fn (Builder $q) => $q->whereDate('date_of_birth', '>', now()->subYears($max + 1)->toDateString()));
     }
 
     public function portalAccount(): HasOne

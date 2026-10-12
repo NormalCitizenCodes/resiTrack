@@ -1,9 +1,18 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { ProgramHeading, ProgramOverview, ResidentProgramPanels } from '@/components/program-resident-panels';
+import {
+    ProgramHeading,
+    ProgramOverview,
+    ResidentProgramPanels,
+} from '@/components/program-resident-panels';
 import type { ProgramSchedule } from '@/components/program-schedules';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslation } from '@/hooks/use-translation';
 import type { Program, ProgramApplication } from '@/types';
@@ -25,7 +34,15 @@ type Loaded = { id: number; data: ProgramData | null };
  * here, including the eligibility check and claim dates, can never drift from the page.
  * The full page stays for links and notifications.
  */
-export function ProgramDialog({ programId, open, onOpenChange }: { programId: number | null; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function ProgramDialog({
+    programId,
+    open,
+    onOpenChange,
+}: {
+    programId: number | null;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}) {
     const { t } = useTranslation();
     const { version } = usePage();
     const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -57,7 +74,9 @@ export function ProgramDialog({ programId, open, onOpenChange }: { programId: nu
             })
             .then((page) => setLoaded({ id: programId, data: page.props }))
             .catch((error: unknown) => {
-                if (!(error instanceof DOMException && error.name === 'AbortError')) {
+                if (!(
+                    error instanceof DOMException && error.name === 'AbortError'
+                )) {
                     setLoaded({ id: programId, data: null });
                 }
             });
@@ -74,18 +93,37 @@ export function ProgramDialog({ programId, open, onOpenChange }: { programId: nu
             return;
         }
 
-        router.post(`/programs/${programId}/apply`, {}, { preserveScroll: true, onSuccess: () => setRefresh((count) => count + 1) });
+        router.post(
+            `/programs/${programId}/apply`,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => setRefresh((count) => count + 1),
+            },
+        );
     };
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[90vh] gap-4 overflow-y-auto sm:max-w-2xl" bottomSheetOnPhone aria-describedby={undefined}>
+            <DialogContent
+                className="max-h-[90vh] gap-4 overflow-y-auto sm:max-w-2xl"
+                bottomSheetOnPhone
+                aria-describedby={undefined}
+            >
                 {data ? (
                     <>
-                        <DialogTitle className="sr-only">{data.program.title}</DialogTitle>
-                        <DialogDescription className="sr-only">{data.program.description ?? ''}</DialogDescription>
+                        <DialogTitle className="sr-only">
+                            {data.program.title}
+                        </DialogTitle>
+                        <DialogDescription className="sr-only">
+                            {data.program.description ?? ''}
+                        </DialogDescription>
                         <div className="pr-6">
-                            <ProgramHeading program={data.program} isResident as="h2" />
+                            <ProgramHeading
+                                program={data.program}
+                                isResident
+                                as="h2"
+                            />
                         </div>
                         <ProgramOverview program={data.program} />
                         <ResidentProgramPanels
@@ -96,21 +134,22 @@ export function ProgramDialog({ programId, open, onOpenChange }: { programId: nu
                             myClaims={data.myClaims ?? []}
                             onApply={apply}
                         />
-                        <div className="flex justify-end">
-                            <Button asChild variant="ghost" size="sm">
-                                <Link href={`/programs/${data.program.id}`}>{t('programs.openPage')}</Link>
-                            </Button>
-                        </div>
                     </>
                 ) : (
                     <>
-                        <DialogTitle className="sr-only">{t('programs.available')}</DialogTitle>
+                        <DialogTitle className="sr-only">
+                            {t('programs.available')}
+                        </DialogTitle>
                         {failed ? (
                             <div className="space-y-3 py-6 text-center">
-                                <p className="text-sm text-muted-foreground">{t('programs.loadFailed')}</p>
+                                <p className="text-sm text-muted-foreground">
+                                    {t('programs.loadFailed')}
+                                </p>
                                 {programId !== null && (
                                     <Button asChild variant="outline" size="sm">
-                                        <Link href={`/programs/${programId}`}>{t('programs.openPage')}</Link>
+                                        <Link href={`/programs/${programId}`}>
+                                            {t('programs.openPage')}
+                                        </Link>
                                     </Button>
                                 )}
                             </div>

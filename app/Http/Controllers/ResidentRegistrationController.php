@@ -23,11 +23,11 @@ class ResidentRegistrationController extends Controller
             ->when(! $user->isSuperAdmin(), fn ($query) => $query->where('barangay_id', $user->barangay_id))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($inner) use ($search) {
-                    $inner->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('registration_id', 'like', "%{$search}%")
-                        ->orWhere('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%");
+                    $inner->whereLike('name', "%{$search}%")
+                        ->orWhereLike('email', "%{$search}%")
+                        ->orWhereLike('registration_id', "%{$search}%")
+                        ->orWhereLike('first_name', "%{$search}%")
+                        ->orWhereLike('last_name', "%{$search}%");
                 });
             })
             ->orderBy('created_at')

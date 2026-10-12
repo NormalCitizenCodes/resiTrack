@@ -19,7 +19,15 @@ const DOT: Record<FormSection['state'], string> = {
  * and one chip per section that jumps to it. It only reports; nothing here blocks
  * saving, the server still validates.
  */
-export function FormProgress({ done, total, sections }: { done: number; total: number; sections: FormSection[] }) {
+export function FormProgress({
+    done,
+    total,
+    sections,
+}: {
+    done: number;
+    total: number;
+    sections: FormSection[];
+}) {
     const percent = total === 0 ? 100 : Math.round((done / total) * 100);
     const complete = done >= total;
 
@@ -27,20 +35,35 @@ export function FormProgress({ done, total, sections }: { done: number; total: n
         const target = document.getElementById(id);
 
         if (target) {
-            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+            const reduce = window.matchMedia(
+                '(prefers-reduced-motion: reduce)',
+            ).matches;
+            target.scrollIntoView({
+                behavior: reduce ? 'auto' : 'smooth',
+                block: 'start',
+            });
         }
     };
 
     return (
-        <div className="sticky top-0 z-20 rounded-xl border border-border bg-card/95 px-4 py-2.5 shadow-md sm:rounded-2xl sm:px-5 sm:py-4 sm:shadow-lg shadow-brand-navy/10 backdrop-blur supports-[backdrop-filter]:bg-card/85">
-            <p className="hidden text-xs font-medium text-muted-foreground sm:block">Registration progress</p>
+        <div className="sticky top-0 z-20 rounded-xl border border-border bg-card/95 px-4 py-2.5 shadow-md shadow-brand-navy/10 backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:rounded-2xl sm:px-5 sm:py-4 sm:shadow-lg">
+            <p className="hidden text-xs font-medium text-muted-foreground sm:block">
+                Registration progress
+            </p>
             <div className="flex items-end justify-between gap-3 sm:mt-1">
-                <p className={cn('text-base font-bold tracking-tight tabular-nums sm:text-xl', complete ? 'text-success-text' : 'text-primary')}>
+                <p
+                    className={cn(
+                        'text-base font-bold tracking-tight tabular-nums sm:text-xl',
+                        complete ? 'text-success-text' : 'text-primary',
+                    )}
+                >
                     {complete ? 'Ready to save' : `${percent}% complete`}
                 </p>
                 <p className="flex items-center gap-1.5 pb-0.5 text-sm font-medium text-muted-foreground tabular-nums">
-                    <CircleCheck className="hidden size-4 sm:block" aria-hidden="true" />
+                    <CircleCheck
+                        className="hidden size-4 sm:block"
+                        aria-hidden="true"
+                    />
                     {done} of {total} required
                 </p>
             </div>
@@ -55,12 +78,14 @@ export function FormProgress({ done, total, sections }: { done: number; total: n
                 <div
                     className={cn(
                         'h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none',
-                        complete ? 'bg-success' : 'bg-gradient-to-r from-primary to-brand-cyan',
+                        complete
+                            ? 'bg-success'
+                            : 'bg-gradient-to-r from-primary to-brand-cyan',
                     )}
                     style={{ width: `${percent}%` }}
                 />
             </div>
-            <ul className="-mx-1 mt-4 hidden gap-1.5 sm:flex overflow-x-auto px-1 pb-0.5">
+            <ul className="-mx-1 mt-4 hidden gap-1.5 overflow-x-auto px-1 pb-0.5 sm:flex">
                 {sections.map((section) => (
                     <li key={section.id} className="shrink-0">
                         <button
@@ -68,13 +93,30 @@ export function FormProgress({ done, total, sections }: { done: number; total: n
                             onClick={() => jump(section.id)}
                             className="flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
                         >
-                            <span className={cn('flex size-4 items-center justify-center rounded-full border-2 transition-colors', DOT[section.state])} aria-hidden="true">
-                                {section.state === 'done' && <Check className="size-2.5" strokeWidth={4} />}
-                                {section.state === 'todo' && <span className="size-1 rounded-full bg-warning" />}
+                            <span
+                                className={cn(
+                                    'flex size-4 items-center justify-center rounded-full border-2 transition-colors',
+                                    DOT[section.state],
+                                )}
+                                aria-hidden="true"
+                            >
+                                {section.state === 'done' && (
+                                    <Check
+                                        className="size-2.5"
+                                        strokeWidth={4}
+                                    />
+                                )}
+                                {section.state === 'todo' && (
+                                    <span className="size-1 rounded-full bg-warning" />
+                                )}
                             </span>
                             {section.label}
                             <span className="sr-only">
-                                {section.state === 'done' ? ', filled in' : section.state === 'todo' ? ', needs required details' : ', optional'}
+                                {section.state === 'done'
+                                    ? ', filled in'
+                                    : section.state === 'todo'
+                                      ? ', needs required details'
+                                      : ', optional'}
                             </span>
                         </button>
                     </li>

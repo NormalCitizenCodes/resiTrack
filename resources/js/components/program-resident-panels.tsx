@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { Building2, MapPin } from 'lucide-react';
 import { ScheduleList } from '@/components/program-schedules';
 import type { ProgramSchedule } from '@/components/program-schedules';
@@ -12,7 +13,10 @@ import { useLongDate } from '@/hooks/use-relative-date';
 import { useTranslation } from '@/hooks/use-translation';
 import type { Program, ProgramApplication } from '@/types';
 
-const STATUS_VARIANT: Record<string, 'secondary' | 'outline' | 'destructive' | 'default'> = {
+const STATUS_VARIANT: Record<
+    string,
+    'secondary' | 'outline' | 'destructive' | 'default'
+> = {
     active: 'secondary',
     approved: 'secondary',
     pending: 'default',
@@ -22,17 +26,39 @@ const STATUS_VARIANT: Record<string, 'secondary' | 'outline' | 'destructive' | '
 };
 
 export function StatusBadge({ status }: { status: string }) {
-    return <Badge variant={STATUS_VARIANT[status] ?? 'outline'}>{status === 'active' ? 'Open' : status === 'inactive' || status === 'expired' ? 'Closed' : status}</Badge>;
+    return (
+        <Badge variant={STATUS_VARIANT[status] ?? 'outline'}>
+            {status === 'active'
+                ? 'Open'
+                : status === 'inactive' || status === 'expired'
+                  ? 'Closed'
+                  : status.charAt(0).toUpperCase() + status.slice(1)}
+        </Badge>
+    );
 }
 
 /** Title, status, who runs it and who it is for. The residents' read-aloud button reads the title and description. */
-export function ProgramHeading({ program, isResident, as: Heading = 'h1' }: { program: Program; isResident: boolean; as?: 'h1' | 'h2' }) {
+export function ProgramHeading({
+    program,
+    isResident,
+    as: Heading = 'h1',
+}: {
+    program: Program;
+    isResident: boolean;
+    as?: 'h1' | 'h2';
+}) {
     return (
         <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-                <Heading className="text-2xl font-semibold tracking-tight">{program.title}</Heading>
+                <Heading className="text-2xl font-semibold tracking-tight">
+                    {program.title}
+                </Heading>
                 <StatusBadge status={program.status} />
-                {isResident && <ReadAloudButton text={`${program.title}. ${program.description ?? ''}`} />}
+                {isResident && (
+                    <ReadAloudButton
+                        text={`${program.title}. ${program.description ?? ''}`}
+                    />
+                )}
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                 <span className="flex items-center gap-1">
@@ -51,30 +77,68 @@ export function ProgramHeading({ program, isResident, as: Heading = 'h1' }: { pr
     );
 }
 
+// "Sep 23, 2026" from "2026-09-23". Fixed zone so the server and the browser print the same date.
+const formatDay = (value: string) =>
+    new Date(`${value.substring(0, 10)}T00:00:00Z`).toLocaleDateString(
+        'en-PH',
+        { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' },
+    );
+
 /** What the program is, its dates and how many slots are left. */
 export function ProgramOverview({ program }: { program: Program }) {
-    const remaining = Math.max(0, program.slots_available - program.slots_filled);
+    const { t } = useTranslation();
+    // Zero slots means the agency set no limit, not that it is full.
+    const unlimited = program.slots_available === 0;
+    const remaining = Math.max(
+        0,
+        program.slots_available - program.slots_filled,
+    );
+    const start = program.start_date ? formatDay(program.start_date) : null;
+    const end = program.end_date ? formatDay(program.end_date) : null;
+    const dates =
+        start && end
+            ? t('programs.dates.range', { start, end })
+            : start
+              ? t('programs.dates.from', { date: start })
+              : end
+                ? t('programs.dates.until', { date: end })
+                : null;
 
     return (
         <Card>
             <CardContent className="grid gap-4 md:grid-cols-4">
                 <div className="md:col-span-3">
-                    <p className="text-sm">{program.description ?? '-'}</p>
+                    {program.description && (
+                        <p className="text-sm">{program.description}</p>
+                    )}
                     {program.eligibility_criteria && (
                         <p className="mt-2 text-sm text-muted-foreground">
-                            <span className="font-medium">Eligibility:</span> {program.eligibility_criteria}
+                            <span className="font-medium">
+                                {t('programs.eligibility')}:
+                            </span>{' '}
+                            {program.eligibility_criteria}
                         </p>
                     )}
-                    <p className="mt-2 text-xs text-muted-foreground">
-                        {program.start_date?.substring(0, 10) ?? '-'} to {program.end_date?.substring(0, 10) ?? '-'}
-                    </p>
+                    {dates && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                            {dates}
+                        </p>
+                    )}
                 </div>
                 <div className="rounded-lg border p-3 text-center">
                     <p className="text-2xl font-semibold">
-                        {program.slots_filled}/{program.slots_available}
+                        {unlimited
+                            ? program.slots_filled
+                            : `${program.slots_filled}/${program.slots_available}`}
                     </p>
-                    <p className="text-xs text-muted-foreground">slots filled</p>
-                    <p className="mt-1 text-xs font-medium text-emerald-600">{remaining} open</p>
+                    <p className="text-xs text-muted-foreground">
+                        {t('programs.slotsFilled')}
+                    </p>
+                    <p className="mt-1 text-xs font-medium text-emerald-600">
+                        {unlimited
+                            ? t('programs.noLimit')
+                            : `${remaining} ${t('programs.slotsOpen')}`}
+                    </p>
                 </div>
             </CardContent>
         </Card>
@@ -82,26 +146,56 @@ export function ProgramOverview({ program }: { program: Program }) {
 }
 
 /** Where a resident's application stands: sent, being reviewed, then approved or not. */
-function ApplicationTimeline({ application }: { application: ProgramApplication }) {
+function ApplicationTimeline({
+    application,
+}: {
+    application: ProgramApplication;
+}) {
     const { t } = useTranslation();
     const formatDate = useLongDate();
-    const applied = application.applied_at ? formatDate(application.applied_at) : null;
+    const applied = application.applied_at
+        ? formatDate(application.applied_at)
+        : null;
 
     const steps: TimelineStep[] =
         application.status === 'rejected'
             ? [
-                  { label: t('programs.step.applied'), date: applied, state: 'done' },
+                  {
+                      label: t('programs.step.applied'),
+                      date: applied,
+                      state: 'done',
+                  },
                   { label: t('programs.step.review'), state: 'done' },
                   { label: t('programs.step.rejected'), state: 'stopped' },
               ]
             : buildSteps(
-                  [t('programs.step.applied'), t('programs.step.review'), t('programs.step.approved')],
+                  [
+                      t('programs.step.applied'),
+                      t('programs.step.review'),
+                      t('programs.step.approved'),
+                  ],
                   1,
                   application.status === 'approved',
                   [applied],
               );
 
-    return <StatusTimeline steps={steps} />;
+    return (
+        <div className="space-y-4">
+            <StatusTimeline steps={steps} />
+            {/* No reason is recorded for a rejection, so point to where to ask and what else is open. */}
+            {application.status === 'rejected' && (
+                <div className="rounded-lg bg-muted/60 p-3 text-sm">
+                    <p>{t('programs.rejectedHelp')}</p>
+                    <Link
+                        href="/programs"
+                        className="mt-1 inline-block font-medium text-primary hover:underline"
+                    >
+                        {t('programs.rejectedBrowse')}
+                    </Link>
+                </div>
+            )}
+        </div>
+    );
 }
 
 /**
@@ -125,7 +219,10 @@ export function ResidentProgramPanels({
     onApply: () => void;
 }) {
     const { t } = useTranslation();
-    const remaining = Math.max(0, program.slots_available - program.slots_filled);
+    // Zero slots means no limit, so only a capped program can be full.
+    const full =
+        program.slots_available > 0 &&
+        program.slots_filled >= program.slots_available;
 
     return (
         <>
@@ -138,13 +235,21 @@ export function ResidentProgramPanels({
                         <ApplicationTimeline application={myApplication} />
                     ) : isEligible ? (
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <p className="text-sm text-muted-foreground">{t('programs.qualify')}</p>
-                            <Button size="lg" onClick={onApply} disabled={program.status !== 'active' || remaining === 0}>
+                            <p className="text-sm text-muted-foreground">
+                                {t('programs.qualify')}
+                            </p>
+                            <Button
+                                size="lg"
+                                onClick={onApply}
+                                disabled={program.status !== 'active' || full}
+                            >
                                 {t('programs.applyNow')}
                             </Button>
                         </div>
                     ) : (
-                        <p className="text-sm text-muted-foreground">{t('programs.notQualify')}</p>
+                        <p className="text-sm text-muted-foreground">
+                            {t('programs.notQualify')}
+                        </p>
                     )}
                 </CardContent>
             </Card>
@@ -155,7 +260,13 @@ export function ResidentProgramPanels({
                         <CardTitle>{t('programs.schedule.title')}</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        {schedules.length > 0 ? <ScheduleList schedules={schedules} /> : <p className="text-sm text-muted-foreground">{t('programs.schedule.none')}</p>}
+                        {schedules.length > 0 ? (
+                            <ScheduleList schedules={schedules} />
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                {t('programs.schedule.none')}
+                            </p>
+                        )}
                     </CardContent>
                 </Card>
             )}
@@ -164,7 +275,11 @@ export function ResidentProgramPanels({
                 <Card>
                     <CardContent className="space-y-1 text-sm">
                         {myClaims.map((claim) => (
-                            <p key={claim.id}>{t('programs.claimedOn', { date: claim.claimed_on })}</p>
+                            <p key={claim.id}>
+                                {t('programs.claimedOn', {
+                                    date: formatDay(claim.claimed_on),
+                                })}
+                            </p>
                         ))}
                     </CardContent>
                 </Card>

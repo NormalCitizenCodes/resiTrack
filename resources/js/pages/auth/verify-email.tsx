@@ -9,21 +9,38 @@ import { verify as verifyWithGoogle } from '@/routes/auth/google';
  * resiTrack sends no email. A new account is verified by signing in to the Google
  * account of the same address, or by barangay staff at the Barangay Hall.
  */
-export default function VerifyEmail({ email, error }: { email?: string | null; error?: string | null }) {
+export default function VerifyEmail({
+    email,
+    error,
+}: {
+    email?: string | null;
+    error?: string | null;
+}) {
     return (
         <>
             <Head title="Verify your account" />
 
             {error && (
-                <p role="alert" className="mb-5 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                <p
+                    role="alert"
+                    className="mb-5 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+                >
                     {error}
                 </p>
             )}
 
             <div className="space-y-5">
                 <p className="text-center text-sm text-muted-foreground">
-                    Show that {email ? <span className="font-medium text-foreground">{email}</span> : 'your email'} is yours by signing in to
-                    Google with that same address. It takes a few seconds.
+                    Show that{' '}
+                    {email ? (
+                        <span className="font-medium text-foreground">
+                            {email}
+                        </span>
+                    ) : (
+                        'your email'
+                    )}{' '}
+                    is yours by signing in to Google with that same address. It
+                    takes a few seconds.
                 </p>
 
                 <a
@@ -41,16 +58,25 @@ export default function VerifyEmail({ email, error }: { email?: string | null; e
                 </div>
 
                 <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 p-3 text-sm">
-                    <Landmark className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <Landmark
+                        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                    />
                     <p>
-                        <span className="font-medium">No Google account for this address?</span>{' '}
+                        <span className="font-medium">
+                            No Google account for this address?
+                        </span>{' '}
                         <span className="text-muted-foreground">
-                            Visit your Barangay Hall with a valid ID and ask a Barangay Health Worker to verify your account.
+                            Visit your Barangay Hall with a valid ID and ask a
+                            Barangay Health Worker to verify your account.
                         </span>
                     </p>
                 </div>
 
-                <TextLink href={logout()} className="mx-auto block text-center text-sm">
+                <TextLink
+                    href={logout()}
+                    className="mx-auto block text-center text-sm"
+                >
                     Log out
                 </TextLink>
             </div>

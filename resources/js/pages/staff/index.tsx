@@ -8,11 +8,30 @@ import PasswordInput from '@/components/password-input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { dashboard } from '@/routes';
 import type { Paginated, Role } from '@/types';
 
@@ -41,8 +60,16 @@ const ROLE_LABEL: Record<string, string> = {
 const ALL = 'all';
 
 /** Sets a new temporary password directly, for a staff member with no working self-recovery path. */
-function ResetPasswordDialog({ member, onClose }: { member: Staff; onClose: () => void }) {
-    const { data, setData, post, processing, errors, reset } = useForm({ password: '' });
+function ResetPasswordDialog({
+    member,
+    onClose,
+}: {
+    member: Staff;
+    onClose: () => void;
+}) {
+    const { data, setData, post, processing, errors, reset } = useForm({
+        password: '',
+    });
 
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
@@ -61,20 +88,38 @@ function ResetPasswordDialog({ member, onClose }: { member: Staff; onClose: () =
                 <DialogHeader>
                     <DialogTitle>Reset password for {member.name}</DialogTitle>
                     <DialogDescription>
-                        Sets a new temporary password directly. Use this when they have no way to recover it themselves, otherwise Account Recovery is
-                        the safer path since it verifies them first.
+                        Sets a new temporary password directly. Use this when
+                        they have no way to recover it themselves, otherwise
+                        Account Recovery is the safer path since it verifies
+                        them first.
                     </DialogDescription>
                 </DialogHeader>
 
                 <form onSubmit={submit} className="space-y-3">
                     <div>
-                        <Label className="mb-1.5 block">New temporary password</Label>
-                        <PasswordInput autoFocus value={data.password} onChange={(e) => setData('password', e.target.value)} />
-                        <InputError message={errors.password} className="mt-1" />
+                        <Label className="mb-1.5 block">
+                            New temporary password
+                        </Label>
+                        <PasswordInput
+                            autoFocus
+                            value={data.password}
+                            onChange={(e) =>
+                                setData('password', e.target.value)
+                            }
+                        />
+                        <InputError
+                            message={errors.password}
+                            className="mt-1"
+                        />
                     </div>
 
                     <div className="flex justify-end gap-2">
-                        <Button type="button" variant="outline" onClick={onClose} disabled={processing}>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={onClose}
+                            disabled={processing}
+                        >
                             Cancel
                         </Button>
                         <Button type="submit" disabled={processing}>
@@ -87,7 +132,12 @@ function ResetPasswordDialog({ member, onClose }: { member: Staff; onClose: () =
     );
 }
 
-export default function StaffIndex({ staff, isSuperAdmin, filters, barangays }: Props) {
+export default function StaffIndex({
+    staff,
+    isSuperAdmin,
+    filters,
+    barangays,
+}: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [resetTarget, setResetTarget] = useState<Staff | null>(null);
     const viewerId = usePage().props.auth?.user?.id;
@@ -97,10 +147,20 @@ export default function StaffIndex({ staff, isSuperAdmin, filters, barangays }: 
 
         void confirmDialog({
             title: `${verb.charAt(0).toUpperCase() + verb.slice(1)} ${member.name}?`,
-            description: member.is_active ? 'They will not be able to sign in until reactivated.' : 'They will be able to sign in again.',
+            description: member.is_active
+                ? 'They will not be able to sign in until reactivated.'
+                : 'They will be able to sign in again.',
             confirmLabel: verb.charAt(0).toUpperCase() + verb.slice(1),
             destructive: member.is_active,
-        }).then((ok) => ok && router.post(`/staff/${member.id}/toggle`, {}, { preserveScroll: true }));
+        }).then(
+            (ok) =>
+                ok &&
+                router.post(
+                    `/staff/${member.id}/toggle`,
+                    {},
+                    { preserveScroll: true },
+                ),
+        );
     };
 
     // Debounced search so we don't fire a request on every keystroke.
@@ -121,11 +181,15 @@ export default function StaffIndex({ staff, isSuperAdmin, filters, barangays }: 
     }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const applyBarangayFilter = (value: string) => {
-        router.get('/staff', cleanQuery({ ...filters, barangay_id: value === ALL ? '' : value }), {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        });
+        router.get(
+            '/staff',
+            cleanQuery({ ...filters, barangay_id: value === ALL ? '' : value }),
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
     };
 
     return (
@@ -134,9 +198,12 @@ export default function StaffIndex({ staff, isSuperAdmin, filters, barangays }: 
             <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-xl font-semibold tracking-tight">Staff</h1>
+                        <h1 className="text-xl font-semibold tracking-tight">
+                            Staff
+                        </h1>
                         <p className="text-sm text-muted-foreground">
-                            {staff.total.toLocaleString()} staff account{staff.total === 1 ? '' : 's'}
+                            {staff.total.toLocaleString()} staff account
+                            {staff.total === 1 ? '' : 's'}
                             {isSuperAdmin ? ' across every barangay' : ''}.
                         </p>
                     </div>
@@ -158,12 +225,17 @@ export default function StaffIndex({ staff, isSuperAdmin, filters, barangays }: 
                         />
                     </div>
                     {isSuperAdmin && (
-                        <Select value={filters.barangay_id || ALL} onValueChange={applyBarangayFilter}>
+                        <Select
+                            value={filters.barangay_id || ALL}
+                            onValueChange={applyBarangayFilter}
+                        >
                             <SelectTrigger className="w-[180px]">
                                 <SelectValue placeholder="All barangays" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value={ALL}>All barangays</SelectItem>
+                                <SelectItem value={ALL}>
+                                    All barangays
+                                </SelectItem>
                                 {barangays.map((b) => (
                                     <SelectItem key={b.id} value={String(b.id)}>
                                         {b.name}
@@ -191,42 +263,79 @@ export default function StaffIndex({ staff, isSuperAdmin, filters, barangays }: 
                                     <TableHead>Name</TableHead>
                                     <TableHead>Email</TableHead>
                                     <TableHead>Role</TableHead>
-                                    {isSuperAdmin && <TableHead>Barangay</TableHead>}
+                                    {isSuperAdmin && (
+                                        <TableHead>Barangay</TableHead>
+                                    )}
                                     <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Action</TableHead>
+                                    <TableHead className="text-right">
+                                        Action
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {staff.data.map((member) => (
                                     <TableRow key={member.id}>
-                                        <TableCell className="font-medium">{member.name}</TableCell>
-                                        <TableCell className="text-muted-foreground">{member.email}</TableCell>
+                                        <TableCell className="font-medium">
+                                            {member.name}
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                            {member.email}
+                                        </TableCell>
                                         <TableCell>
-                                            <Badge variant="outline">{ROLE_LABEL[member.role] ?? member.role}</Badge>
+                                            <Badge variant="outline">
+                                                {ROLE_LABEL[member.role] ??
+                                                    member.role}
+                                            </Badge>
                                         </TableCell>
                                         {isSuperAdmin && (
                                             <TableCell className="text-muted-foreground">
-                                                {member.barangay?.name ?? '-'}
+                                                {member.barangay?.name ??
+                                                    'None'}
                                             </TableCell>
                                         )}
                                         <TableCell>
-                                            <Badge variant={member.is_active ? 'secondary' : 'outline'}>
-                                                {member.is_active ? 'Active' : 'Inactive'}
+                                            <Badge
+                                                variant={
+                                                    member.is_active
+                                                        ? 'secondary'
+                                                        : 'outline'
+                                                }
+                                            >
+                                                {member.is_active
+                                                    ? 'Active'
+                                                    : 'Inactive'}
                                             </Badge>
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex justify-end gap-2">
                                                 {member.id !== viewerId && (
-                                                    <Button size="sm" variant="outline" onClick={() => setResetTarget(member)}>
-                                                        <KeyRound className="size-4" /> Reset Password
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            setResetTarget(
+                                                                member,
+                                                            )
+                                                        }
+                                                    >
+                                                        <KeyRound className="size-4" />{' '}
+                                                        Reset Password
                                                     </Button>
                                                 )}
                                                 <Button
                                                     size="sm"
-                                                    variant={member.is_active ? 'outline' : 'secondary'}
-                                                    onClick={() => toggle(member)}
+                                                    variant={
+                                                        member.is_active
+                                                            ? 'outline'
+                                                            : 'secondary'
+                                                    }
+                                                    onClick={() =>
+                                                        toggle(member)
+                                                    }
                                                 >
-                                                    {member.is_active ? 'Deactivate' : 'Reactivate'}
+                                                    {member.is_active
+                                                        ? 'Deactivate'
+                                                        : 'Reactivate'}
                                                 </Button>
                                             </div>
                                         </TableCell>
@@ -240,14 +349,23 @@ export default function StaffIndex({ staff, isSuperAdmin, filters, barangays }: 
                 <DataPagination meta={staff} />
             </div>
 
-            {resetTarget && <ResetPasswordDialog member={resetTarget} onClose={() => setResetTarget(null)} />}
+            {resetTarget && (
+                <ResetPasswordDialog
+                    member={resetTarget}
+                    onClose={() => setResetTarget(null)}
+                />
+            )}
         </>
     );
 }
 
-function cleanQuery(query: Record<string, string | undefined>): Record<string, string> {
+function cleanQuery(
+    query: Record<string, string | undefined>,
+): Record<string, string> {
     return Object.fromEntries(
-        Object.entries(query).filter(([, value]) => value !== undefined && value !== ''),
+        Object.entries(query).filter(
+            ([, value]) => value !== undefined && value !== '',
+        ),
     ) as Record<string, string>;
 }
 

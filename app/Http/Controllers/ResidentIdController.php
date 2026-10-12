@@ -52,7 +52,7 @@ class ResidentIdController extends Controller
                 'date_of_birth' => $resident->date_of_birth?->toDateString(),
                 'sex' => $resident->sex,
                 'is_active' => $resident->is_active,
-                'registered_on' => ($resident->profiled_at ?? $resident->registered_at ?? $resident->created_at)?->toDateString(),
+                'registered_on' => ($resident->profiled_at ?? $resident->registered_at ?? $resident->created_at)?->copy()->setTimezone('Asia/Manila')->toDateString(),
                 'sectors' => $resident->sectors->map(fn ($sector) => [
                     'code' => $sector->getAttribute('code'),
                     'name' => $sector->getAttribute('sector_name'),
@@ -124,7 +124,8 @@ class ResidentIdController extends Controller
             ->get()
             ->map(function (Beneficiary $beneficiary) use ($user, $resident) {
                 $program = $beneficiary->program;
-                $schedule = $program?->schedules()->whereDate('starts_at', today())->first();
+                // Schedule times are Manila wall-clock times, so match on the Manila date.
+                $schedule = $program?->schedules()->whereDate('starts_at', now('Asia/Manila')->toDateString())->first();
 
                 // Has this person already claimed on today's claim day (or, with none set, today)?
                 $claimed = ProgramClaim::query()

@@ -37,7 +37,8 @@ export default function ForgotPassword({ status }: { status?: string }) {
                         Continue with Google
                     </a>
                     <p className="text-center text-xs text-muted-foreground">
-                        Use the Google account with the same email as your resiTrack account. You are signed straight in.
+                        Use the Google account with the same email as your
+                        resiTrack account. You are signed straight in.
                     </p>
                 </div>
 
@@ -62,8 +63,12 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
                                 <InputError message={errors.email} />
                                 <p className="text-xs text-muted-foreground">
-                                    Residents: visit the Barangay Hall with a valid ID once a BHW approves your request. Barangay staff: your account is
-                                    reviewed by whoever is above you (a BHW's by a Barangay Admin, a Barangay Admin's by the Super Admin).
+                                    Residents: visit the Barangay Hall with a
+                                    valid ID once a BHW approves your request.
+                                    Barangay staff: your account is reviewed by
+                                    whoever is above you (a BHW's by a Barangay
+                                    Admin, a Barangay Admin's by the Super
+                                    Admin).
                                 </p>
                             </div>
 
@@ -95,5 +100,6 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
 ForgotPassword.layout = {
     title: 'Forgot password',
-    description: 'Get back into your account with Google, or by asking whoever reviews recovery requests for you',
+    description:
+        'Get back into your account with Google, or by asking whoever reviews recovery requests for you',
 };

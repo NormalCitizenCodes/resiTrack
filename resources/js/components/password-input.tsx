@@ -9,7 +9,10 @@ export default function PasswordInput({
     ref,
     icon,
     ...props
-}: Omit<ComponentProps<'input'>, 'type'> & { ref?: Ref<HTMLInputElement>; icon?: ReactNode }) {
+}: Omit<ComponentProps<'input'>, 'type'> & {
+    ref?: Ref<HTMLInputElement>;
+    icon?: ReactNode;
+}) {
     const [showPassword, setShowPassword] = useState(false);
 
     return (

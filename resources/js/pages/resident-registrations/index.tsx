@@ -5,7 +5,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { dashboard } from '@/routes';
 
 type Registration = {
@@ -32,11 +39,11 @@ export default function ResidentRegistrations({
                 return;
             }
 
-            router.get(
-                '/resident-registrations',
-                search ? { search } : {},
-                { preserveState: true, preserveScroll: true, replace: true },
-            );
+            router.get('/resident-registrations', search ? { search } : {}, {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            });
         }, 350);
 
         return () => clearTimeout(handler);
@@ -47,9 +54,13 @@ export default function ResidentRegistrations({
             <Head title="Pending Resident Accounts" />
             <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-4">
                 <div>
-                    <h1 className="text-xl font-semibold tracking-tight">Pending Resident Accounts</h1>
+                    <h1 className="text-xl font-semibold tracking-tight">
+                        Pending Resident Accounts
+                    </h1>
                     <p className="text-sm text-muted-foreground">
-                        Search for the resident who created an online account, verify their identity in person at the Barangay Hall, then complete official profiling.
+                        Search for the resident who created an online account,
+                        verify their identity in person at the Barangay Hall,
+                        then complete official profiling.
                     </p>
                 </div>
 
@@ -67,7 +78,10 @@ export default function ResidentRegistrations({
                     <Card>
                         <CardContent className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
                             <ClipboardCheck className="size-8" />
-                            <p>No pending resident accounts are waiting for verification.</p>
+                            <p>
+                                No pending resident accounts are waiting for
+                                verification.
+                            </p>
                         </CardContent>
                     </Card>
                 ) : (
@@ -78,27 +92,52 @@ export default function ResidentRegistrations({
                                     <TableHead>Resident</TableHead>
                                     <TableHead>Email</TableHead>
                                     <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Action</TableHead>
+                                    <TableHead className="text-right">
+                                        Action
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {registrations.map((registration) => (
                                     <TableRow key={registration.id}>
-                                        <TableCell className="font-medium">{registration.name}</TableCell>
-                                        <TableCell className="text-muted-foreground">{registration.email ?? '-'}</TableCell>
+                                        <TableCell className="font-medium">
+                                            {registration.name}
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                            {registration.email ?? 'None'}
+                                        </TableCell>
                                         <TableCell>
                                             <div className="flex flex-wrap gap-1.5">
-                                                <Badge variant="outline">Pending Profiling</Badge>
-                                                {registration.email_verified_at === null && <Badge variant="secondary">Not verified</Badge>}
+                                                <Badge variant="outline">
+                                                    Pending Profiling
+                                                </Badge>
+                                                {registration.email_verified_at ===
+                                                    null && (
+                                                    <Badge variant="secondary">
+                                                        Not verified
+                                                    </Badge>
+                                                )}
                                             </div>
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex justify-end gap-2">
-                                                <Button asChild size="sm" variant="outline">
-                                                    <Link href={`/resident-registrations/${registration.id}`}>View</Link>
+                                                <Button
+                                                    asChild
+                                                    size="sm"
+                                                    variant="outline"
+                                                >
+                                                    <Link
+                                                        href={`/resident-registrations/${registration.id}`}
+                                                    >
+                                                        View
+                                                    </Link>
                                                 </Button>
                                                 <Button asChild size="sm">
-                                                    <Link href={`/residents/create?linked_user=${registration.id}`}>Profile</Link>
+                                                    <Link
+                                                        href={`/residents/create?linked_user=${registration.id}`}
+                                                    >
+                                                        Profile
+                                                    </Link>
                                                 </Button>
                                             </div>
                                         </TableCell>

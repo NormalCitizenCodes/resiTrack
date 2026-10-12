@@ -85,10 +85,10 @@ class DashboardStatsService
     public function ageDistribution(?int $barangayId = null): array
     {
         $brackets = [
-            ['label' => '0–12', 'min' => 0, 'max' => 12],
-            ['label' => '13–17', 'min' => 13, 'max' => 17],
-            ['label' => '18–35', 'min' => 18, 'max' => 35],
-            ['label' => '36–59', 'min' => 36, 'max' => 59],
+            ['label' => '0 to 12', 'min' => 0, 'max' => 12],
+            ['label' => '13 to 17', 'min' => 13, 'max' => 17],
+            ['label' => '18 to 35', 'min' => 18, 'max' => 35],
+            ['label' => '36 to 59', 'min' => 36, 'max' => 59],
             ['label' => '60+', 'min' => 60, 'max' => 200],
         ];
 

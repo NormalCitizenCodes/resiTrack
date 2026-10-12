@@ -1,6 +1,14 @@
 import { usePage } from '@inertiajs/react';
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { translate, type Language } from '@/lib/translations';
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useMemo,
+    useState,
+} from 'react';
+import type { ReactNode } from 'react';
+import { translate } from '@/lib/translations';
+import type { Language } from '@/lib/translations';
 
 const COOKIE_NAME = 'app_lang';
 
@@ -21,7 +29,8 @@ const TranslationContext = createContext<TranslationContextValue | null>(null);
  * officials share the same persisted language preference.
  */
 export function LanguageProvider({ children }: { children: ReactNode }) {
-    const initialLanguage = (usePage().props.language as Language | undefined) ?? 'en';
+    const initialLanguage =
+        (usePage().props.language as Language | undefined) ?? 'en';
     const [language, setLanguageState] = useState<Language>(initialLanguage);
 
     const setLanguage = useCallback((next: Language) => {
@@ -30,20 +39,30 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }, []);
 
     const t = useCallback(
-        (key: string, vars?: Record<string, string | number>) => translate(language, key, vars),
+        (key: string, vars?: Record<string, string | number>) =>
+            translate(language, key, vars),
         [language],
     );
 
-    const value = useMemo(() => ({ language, setLanguage, t }), [language, setLanguage, t]);
+    const value = useMemo(
+        () => ({ language, setLanguage, t }),
+        [language, setLanguage, t],
+    );
 
-    return <TranslationContext.Provider value={value}>{children}</TranslationContext.Provider>;
+    return (
+        <TranslationContext.Provider value={value}>
+            {children}
+        </TranslationContext.Provider>
+    );
 }
 
 export function useTranslation(): TranslationContextValue {
     const ctx = useContext(TranslationContext);
 
     if (!ctx) {
-        throw new Error('useTranslation must be used within a LanguageProvider');
+        throw new Error(
+            'useTranslation must be used within a LanguageProvider',
+        );
     }
 
     return ctx;

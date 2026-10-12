@@ -40,6 +40,17 @@ class SectorClassificationService
         'employment_status' => 'Employment status',
     ];
 
+    /** How a "yes" reads to the resident, instead of "PWD status is marked yes". */
+    private const YES_PHRASES = [
+        'is_pwd' => 'Registered as a person with disability',
+        'is_solo_parent' => 'Registered as a solo parent',
+    ];
+
+    /** How a stored value reads, instead of the code saved in the database. */
+    private const VALUE_PHRASES = [
+        'education_status' => ['not_enrolled' => 'Not enrolled in school', 'enrolled' => 'Enrolled in school'],
+    ];
+
     /**
      * Classify a resident, sync the resident_sectors pivot and boolean flags.
      *
@@ -121,12 +132,12 @@ class SectorClassificationService
         }
 
         return match ($criterion->criteria_operator) {
-            'age_gte' => "Age {$this->age($resident)} (must be {$value} or older)",
-            'age_lte' => "Age {$this->age($resident)} (must be {$value} or younger)",
-            'is_true' => ucfirst($label).' is marked yes',
+            'age_gte' => "Age {$this->age($resident)} ({$value} or older)",
+            'age_lte' => "Age {$this->age($resident)} ({$value} or younger)",
+            'is_true' => self::YES_PHRASES[$field] ?? ucfirst($label).' is marked yes',
             'is_false' => ucfirst($label).' is marked no',
-            'equals', 'in' => ucfirst($label)." is \"{$resident->{$field}}\"",
-            'not_equals' => ucfirst($label)." is not \"{$value}\"",
+            'equals', 'in' => self::VALUE_PHRASES[$field][(string) $resident->{$field}] ?? ucfirst($label).': '.str_replace('_', ' ', (string) $resident->{$field}),
+            'not_equals' => ucfirst($label).' is not '.str_replace('_', ' ', (string) $value),
             default => null,
         };
     }

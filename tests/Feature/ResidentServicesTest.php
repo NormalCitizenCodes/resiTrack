@@ -237,6 +237,9 @@ it('lets residents cancel only their own pending requests', function () {
 it('files a concern to the resident\'s own barangay, with a daily cap', function () {
     foreach (range(1, 5) as $i) {
         $this->actingAs($this->account)->post('/concerns', ['category' => 'streetlight', 'description' => "Streetlight {$i} is out at night."])->assertSessionHasNoErrors();
+
+        // Spaced out past the per-minute limit, so the daily cap is what stops the sixth.
+        $this->travel(61)->seconds();
     }
 
     $this->actingAs($this->account)->post('/concerns', ['category' => 'garbage', 'description' => 'Garbage was not collected.'])->assertSessionHasErrors('description');

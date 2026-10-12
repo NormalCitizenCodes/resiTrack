@@ -4,9 +4,22 @@ import { useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { formatDay } from '@/lib/humanize';
 import { dashboard } from '@/routes';
 
@@ -25,15 +38,27 @@ type AvailablePlace = { code: string; name: string };
  * of its own), distinct from the PSGC reference list every address picker already
  * draws from. Super admin only, since this is a city-wide decision.
  */
-export default function BarangaysIndex({ barangays, available }: { barangays: BarangayRow[]; available: AvailablePlace[] }) {
+export default function BarangaysIndex({
+    barangays,
+    available,
+}: {
+    barangays: BarangayRow[];
+    available: AvailablePlace[];
+}) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
     const [selected, setSelected] = useState<AvailablePlace | null>(null);
-    const { setData, post, processing, errors, reset, clearErrors } = useForm({ psgc_code: '' });
+    const { setData, post, processing, errors, reset, clearErrors } = useForm({
+        psgc_code: '',
+    });
 
     const matches = useMemo(() => {
         const term = query.trim().toLowerCase();
-        const list = term ? available.filter((place) => place.name.toLowerCase().includes(term)) : available;
+        const list = term
+            ? available.filter((place) =>
+                  place.name.toLowerCase().includes(term),
+              )
+            : available;
 
         return list.slice(0, 30);
     }, [available, query]);
@@ -53,7 +78,10 @@ export default function BarangaysIndex({ barangays, available }: { barangays: Ba
 
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
-        post('/barangays', { preserveScroll: true, onSuccess: () => setOpen(false) });
+        post('/barangays', {
+            preserveScroll: true,
+            onSuccess: () => setOpen(false),
+        });
     };
 
     return (
@@ -62,9 +90,13 @@ export default function BarangaysIndex({ barangays, available }: { barangays: Ba
             <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h1 className="text-xl font-semibold tracking-tight">Barangays</h1>
+                        <h1 className="text-xl font-semibold tracking-tight">
+                            Barangays
+                        </h1>
                         <p className="text-sm text-muted-foreground">
-                            Which real barangays of Cagayan de Oro resiTrack is deployed to. Onboarding one lets staff be assigned there.
+                            Which real barangays of Cagayan de Oro resiTrack is
+                            deployed to. Onboarding one lets staff be assigned
+                            there.
                         </p>
                     </div>
                     <Button onClick={openDialog}>
@@ -93,10 +125,18 @@ export default function BarangaysIndex({ barangays, available }: { barangays: Ba
                             <TableBody>
                                 {barangays.map((barangay) => (
                                     <TableRow key={barangay.id}>
-                                        <TableCell className="font-medium">{barangay.name}</TableCell>
-                                        <TableCell className="font-mono text-xs text-muted-foreground">{barangay.psgc_code}</TableCell>
-                                        <TableCell>{barangay.household_count}</TableCell>
-                                        <TableCell className="text-muted-foreground">{formatDay(barangay.created_at)}</TableCell>
+                                        <TableCell className="font-medium">
+                                            {barangay.name}
+                                        </TableCell>
+                                        <TableCell className="font-mono text-xs text-muted-foreground">
+                                            {barangay.psgc_code}
+                                        </TableCell>
+                                        <TableCell>
+                                            {barangay.household_count}
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                            {formatDay(barangay.created_at)}
+                                        </TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -105,7 +145,8 @@ export default function BarangaysIndex({ barangays, available }: { barangays: Ba
                 )}
 
                 <p className="text-xs text-muted-foreground">
-                    {available.length} more real Cagayan de Oro barangay{available.length === 1 ? '' : 's'} not onboarded yet.
+                    {available.length} more real Cagayan de Oro barangay
+                    {available.length === 1 ? '' : 's'} not onboarded yet.
                 </p>
             </div>
 
@@ -114,13 +155,18 @@ export default function BarangaysIndex({ barangays, available }: { barangays: Ba
                     <DialogHeader>
                         <DialogTitle>Add a barangay</DialogTitle>
                         <DialogDescription>
-                            Pick from Cagayan de Oro's real barangays. Its name and PSGC code are filled in for you; nothing is typed by hand.
+                            Pick from Cagayan de Oro's real barangays. Its name
+                            and PSGC code are filled in for you; nothing is
+                            typed by hand.
                         </DialogDescription>
                     </DialogHeader>
 
                     <form onSubmit={submit} className="space-y-3">
                         <div className="relative">
-                            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                            <Search
+                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                aria-hidden="true"
+                            />
                             <Input
                                 autoFocus
                                 value={query}
@@ -134,27 +180,49 @@ export default function BarangaysIndex({ barangays, available }: { barangays: Ba
                             />
                         </div>
 
-                        <ul className="max-h-64 divide-y overflow-y-auto rounded-lg border" aria-label="Available barangays">
-                            {matches.length === 0 && <li className="px-3 py-4 text-sm text-muted-foreground">No match, or every real barangay is already onboarded.</li>}
+                        <ul
+                            className="max-h-64 divide-y overflow-y-auto rounded-lg border"
+                            aria-label="Available barangays"
+                        >
+                            {matches.length === 0 && (
+                                <li className="px-3 py-4 text-sm text-muted-foreground">
+                                    No match, or every real barangay is already
+                                    onboarded.
+                                </li>
+                            )}
                             {matches.map((place) => (
                                 <li key={place.code}>
                                     <button
                                         type="button"
                                         onClick={() => choose(place)}
                                         className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-accent ${
-                                            selected?.code === place.code ? 'bg-accent' : ''
+                                            selected?.code === place.code
+                                                ? 'bg-accent'
+                                                : ''
                                         }`}
                                     >
                                         <span className="flex items-center gap-2">
-                                            <Building2 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                                            <Building2
+                                                className="size-3.5 shrink-0 text-muted-foreground"
+                                                aria-hidden="true"
+                                            />
                                             {place.name}
                                         </span>
-                                        {selected?.code === place.code && <Check className="size-4 shrink-0 text-primary" aria-hidden="true" />}
+                                        {selected?.code === place.code && (
+                                            <Check
+                                                className="size-4 shrink-0 text-primary"
+                                                aria-hidden="true"
+                                            />
+                                        )}
                                     </button>
                                 </li>
                             ))}
                         </ul>
-                        {errors.psgc_code && <p className="text-sm text-destructive">{errors.psgc_code}</p>}
+                        {errors.psgc_code && (
+                            <p className="text-sm text-destructive">
+                                {errors.psgc_code}
+                            </p>
+                        )}
 
                         {selected && (
                             <Badge variant="secondary" className="w-fit">
@@ -163,10 +231,18 @@ export default function BarangaysIndex({ barangays, available }: { barangays: Ba
                         )}
 
                         <div className="flex justify-end gap-2">
-                            <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={processing}>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setOpen(false)}
+                                disabled={processing}
+                            >
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={!selected || processing}>
+                            <Button
+                                type="submit"
+                                disabled={!selected || processing}
+                            >
                                 Add barangay
                             </Button>
                         </div>

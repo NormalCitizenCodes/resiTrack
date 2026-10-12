@@ -8,11 +8,22 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 
 type Zone = { id: number; zone_name: string };
 
-export type AddressDefaults = { region: string | null; province: string | null; city: string | null; barangay: string | null };
+export type AddressDefaults = {
+    region: string | null;
+    province: string | null;
+    city: string | null;
+    barangay: string | null;
+};
 
 /** The household fields the form edits. Everything is optional so the same form serves "register" and "edit". */
 export type HouseholdRecord = {
@@ -55,7 +66,8 @@ type HouseholdFormData = {
 
 const NONE = '__none__';
 
-const text = (value: string | number | null | undefined) => (value === null || value === undefined ? '' : String(value));
+const text = (value: string | number | null | undefined) =>
+    value === null || value === undefined ? '' : String(value);
 
 export function HouseholdForm({
     household,
@@ -90,26 +102,27 @@ export function HouseholdForm({
               barangay: addressDefaults?.barangay ?? '',
           };
 
-    const { data, setData, post, put, processing, errors } = useForm<HouseholdFormData>({
-        household_number: text(household?.household_number),
-        address: text(household?.address),
-        address_region_code: start.region,
-        address_province_code: start.province,
-        address_city_code: start.city,
-        address_barangay_code: start.barangay,
-        address_street: text(household?.address_street),
-        address_zip: text(household?.address_zip),
-        zone_id: text(household?.zone_id),
-        house_materials: text(household?.house_materials),
-        house_ownership: text(household?.house_ownership),
-        water_source: text(household?.water_source),
-        electricity_source: text(household?.electricity_source),
-        waste_management: text(household?.waste_management),
-        toilet_facility: text(household?.toilet_facility),
-        member_count: text(household?.member_count),
-        monthly_income: text(household?.monthly_income),
-        is_4ps_beneficiary: household?.is_4ps_beneficiary ?? false,
-    });
+    const { data, setData, post, put, processing, errors } =
+        useForm<HouseholdFormData>({
+            household_number: text(household?.household_number),
+            address: text(household?.address),
+            address_region_code: start.region,
+            address_province_code: start.province,
+            address_city_code: start.city,
+            address_barangay_code: start.barangay,
+            address_street: text(household?.address_street),
+            address_zip: text(household?.address_zip),
+            zone_id: text(household?.zone_id),
+            house_materials: text(household?.house_materials),
+            house_ownership: text(household?.house_ownership),
+            water_source: text(household?.water_source),
+            electricity_source: text(household?.electricity_source),
+            waste_management: text(household?.waste_management),
+            toilet_facility: text(household?.toilet_facility),
+            member_count: text(household?.member_count),
+            monthly_income: text(household?.monthly_income),
+            is_4ps_beneficiary: household?.is_4ps_beneficiary ?? false,
+        });
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -121,10 +134,17 @@ export function HouseholdForm({
         }
     };
 
-    const select = (label: string, key: keyof HouseholdFormData & string, options: { value: string; label: string }[]) => (
+    const select = (
+        label: string,
+        key: keyof HouseholdFormData & string,
+        options: { value: string; label: string }[],
+    ) => (
         <div className="min-w-0">
             <Label className="mb-1.5 block">{label}</Label>
-            <Select value={(data[key] as string) || undefined} onValueChange={(v) => setData(key, v)}>
+            <Select
+                value={(data[key] as string) || undefined}
+                onValueChange={(v) => setData(key, v)}
+            >
                 <SelectTrigger className="w-full min-w-0">
                     <SelectValue placeholder="Select…" />
                 </SelectTrigger>
@@ -140,10 +160,14 @@ export function HouseholdForm({
         </div>
     );
 
-    const legacyAddress = editing && !household?.address_barangay_code && household?.address;
+    const legacyAddress =
+        editing && !household?.address_barangay_code && household?.address;
 
     return (
-        <form onSubmit={submit} className="mx-auto w-full max-w-4xl flex-1 space-y-4 p-4">
+        <form
+            onSubmit={submit}
+            className="mx-auto w-full max-w-4xl flex-1 space-y-4 p-4"
+        >
             <Card>
                 <CardHeader>
                     <CardTitle>Household Information</CardTitle>
@@ -151,12 +175,25 @@ export function HouseholdForm({
                 <CardContent className="grid gap-4 md:grid-cols-3">
                     <div className="min-w-0">
                         <Label className="mb-1.5 block">Household Number</Label>
-                        <Input value={data.household_number} onChange={(e) => setData('household_number', e.target.value)} />
-                        <InputError message={errors.household_number} className="mt-1" />
+                        <Input
+                            value={data.household_number}
+                            onChange={(e) =>
+                                setData('household_number', e.target.value)
+                            }
+                        />
+                        <InputError
+                            message={errors.household_number}
+                            className="mt-1"
+                        />
                     </div>
                     <div className="min-w-0">
                         <Label className="mb-1.5 block">Zone / Purok</Label>
-                        <Select value={data.zone_id || NONE} onValueChange={(v) => setData('zone_id', v === NONE ? '' : v)}>
+                        <Select
+                            value={data.zone_id || NONE}
+                            onValueChange={(v) =>
+                                setData('zone_id', v === NONE ? '' : v)
+                            }
+                        >
                             <SelectTrigger className="w-full min-w-0">
                                 <SelectValue placeholder="Unassigned" />
                             </SelectTrigger>
@@ -173,16 +210,29 @@ export function HouseholdForm({
                     </div>
                     <div className="min-w-0">
                         <Label className="mb-1.5 block">Members</Label>
-                        <Input type="number" min="0" value={data.member_count} onChange={(e) => setData('member_count', e.target.value)} />
-                        <InputError message={errors.member_count} className="mt-1" />
+                        <Input
+                            type="number"
+                            min="0"
+                            value={data.member_count}
+                            onChange={(e) =>
+                                setData('member_count', e.target.value)
+                            }
+                        />
+                        <InputError
+                            message={errors.member_count}
+                            className="mt-1"
+                        />
                     </div>
                     <div className="md:col-span-3">
                         <Label className="mb-1.5 block">
-                            Household Address <span className="text-red-500">*</span>
+                            Household Address{' '}
+                            <span className="text-red-500">*</span>
                         </Label>
                         {legacyAddress && (
                             <p className="mb-2 text-xs text-muted-foreground">
-                                Saved as &quot;{household?.address}&quot;. It stays as it is unless you pick a new address from the lists.
+                                Saved as &quot;{household?.address}&quot;. It
+                                stays as it is unless you pick a new address
+                                from the lists.
                             </p>
                         )}
                         <AddressPicker
@@ -206,7 +256,12 @@ export function HouseholdForm({
                                     address_zip: next.zip,
                                 }))
                             }
-                            error={errors.address || errors.address_city_code}
+                            error={
+                                errors.address ||
+                                errors.address_city_code ||
+                                errors.address_street ||
+                                errors.address_zip
+                            }
                         />
                     </div>
                 </CardContent>
@@ -219,7 +274,12 @@ export function HouseholdForm({
                 <CardContent className="grid gap-4 md:grid-cols-3">
                     <div className="min-w-0">
                         <Label className="mb-1.5 block">House Materials</Label>
-                        <Input value={data.house_materials} onChange={(e) => setData('house_materials', e.target.value)} />
+                        <Input
+                            value={data.house_materials}
+                            onChange={(e) =>
+                                setData('house_materials', e.target.value)
+                            }
+                        />
                     </div>
                     {select('House Ownership', 'house_ownership', [
                         { value: 'owned', label: 'Owned' },
@@ -247,12 +307,30 @@ export function HouseholdForm({
                         { value: 'none', label: 'None' },
                     ])}
                     <div className="min-w-0">
-                        <Label className="mb-1.5 block">Monthly Income (₱)</Label>
-                        <Input type="number" min="0" step="0.01" value={data.monthly_income} onChange={(e) => setData('monthly_income', e.target.value)} />
-                        <InputError message={errors.monthly_income} className="mt-1" />
+                        <Label className="mb-1.5 block">
+                            Monthly Income (₱)
+                        </Label>
+                        <Input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={data.monthly_income}
+                            onChange={(e) =>
+                                setData('monthly_income', e.target.value)
+                            }
+                        />
+                        <InputError
+                            message={errors.monthly_income}
+                            className="mt-1"
+                        />
                     </div>
                     <label className="flex items-center gap-2 self-end text-sm">
-                        <Checkbox checked={data.is_4ps_beneficiary} onCheckedChange={(v) => setData('is_4ps_beneficiary', v === true)} />
+                        <Checkbox
+                            checked={data.is_4ps_beneficiary}
+                            onCheckedChange={(v) =>
+                                setData('is_4ps_beneficiary', v === true)
+                            }
+                        />
                         4Ps Beneficiary Household
                     </label>
                 </CardContent>

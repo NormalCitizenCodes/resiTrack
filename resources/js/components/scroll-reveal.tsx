@@ -51,8 +51,10 @@ export function ScrollReveal({ children, className, delay = 0 }: Props) {
         <div
             ref={ref}
             className={cn(
-                'transition-all duration-700 ease-out motion-reduce:transition-none motion-reduce:transform-none',
-                visible ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0 motion-reduce:opacity-100',
+                'transition-all duration-700 ease-out motion-reduce:transform-none motion-reduce:transition-none',
+                visible
+                    ? 'translate-y-0 opacity-100'
+                    : 'translate-y-6 opacity-0 motion-reduce:opacity-100',
                 className,
             )}
             style={delay ? { transitionDelay: `${delay}ms` } : undefined}

@@ -42,10 +42,17 @@ const faqs: { id?: string; question: string; answer: string }[] = [
 
 export default function Faq() {
     return (
-        <PublicPage title="Frequently Asked Questions" intro="Quick answers for residents, barangay staff and partner agencies.">
+        <PublicPage
+            title="Frequently Asked Questions"
+            intro="Quick answers for residents, barangay staff and partner agencies."
+        >
             <div className="divide-y divide-border rounded-lg border border-border bg-card">
                 {faqs.map((item) => (
-                    <details key={item.question} id={item.id} className="group scroll-mt-6 p-5 open:bg-muted/40">
+                    <details
+                        key={item.question}
+                        id={item.id}
+                        className="group scroll-mt-6 p-5 open:bg-muted/40"
+                    >
                         <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
                             {item.question}
                             <span
@@ -55,7 +62,9 @@ export default function Faq() {
                                 +
                             </span>
                         </summary>
-                        <p className="mt-3 leading-7 text-muted-foreground">{item.answer}</p>
+                        <p className="mt-3 leading-7 text-muted-foreground">
+                            {item.answer}
+                        </p>
                     </details>
                 ))}
             </div>

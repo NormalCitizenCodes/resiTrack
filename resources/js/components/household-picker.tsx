@@ -10,8 +10,12 @@ export type HouseholdOption = {
     family_name?: string | null;
 };
 
-const title = (option: HouseholdOption) => (option.family_name ? `${option.family_name} household` : `Household #${option.id}`);
-const detail = (option: HouseholdOption) => [option.household_number, option.address].filter(Boolean).join(' · ');
+const title = (option: HouseholdOption) =>
+    option.family_name
+        ? `${option.family_name} household`
+        : `Household #${option.id}`;
+const detail = (option: HouseholdOption) =>
+    [option.household_number, option.address].filter(Boolean).join(' · ');
 
 /**
  * Type-ahead for choosing a household. A barangay can have thousands, so the list is never
@@ -40,7 +44,8 @@ export function HouseholdPicker({
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const latest = useRef(0);
 
-    const selected = known.find((option) => String(option.id) === value) ?? null;
+    const selected =
+        known.find((option) => String(option.id) === value) ?? null;
 
     const load = async (term: string) => {
         const ticket = ++latest.current;
@@ -48,10 +53,16 @@ export function HouseholdPicker({
         setFailed(false);
 
         try {
-            const response = await fetch(`/households/search?q=${encodeURIComponent(term)}`, {
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                credentials: 'same-origin',
-            });
+            const response = await fetch(
+                `/households/search?q=${encodeURIComponent(term)}`,
+                {
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    credentials: 'same-origin',
+                },
+            );
 
             if (!response.ok) {
                 throw new Error(String(response.status));
@@ -85,12 +96,22 @@ export function HouseholdPicker({
     const type = (term: string) => {
         setQuery(term);
         setOpen(true);
+        // The rows on show belong to the old words, so Enter (or a scanner's Enter) must not pick one.
+        latest.current++;
+        setOptions([]);
+        setActive(0);
+        setFailed(false);
+        setLoading(true);
         clearTimeout(timer.current);
         timer.current = setTimeout(() => void load(term.trim()), 250);
     };
 
     const choose = (option: HouseholdOption) => {
-        setKnown((current) => (current.some((item) => item.id === option.id) ? current : [...current, option]));
+        setKnown((current) =>
+            current.some((item) => item.id === option.id)
+                ? current
+                : [...current, option],
+        );
         onChange(String(option.id));
         setOpen(false);
     };
@@ -108,9 +129,14 @@ export function HouseholdPicker({
         } else if (event.key === 'ArrowUp') {
             event.preventDefault();
             setActive((index) => Math.max(index - 1, 0));
-        } else if (event.key === 'Enter' && open && options[active]) {
+        } else if (event.key === 'Enter' && open) {
+            // While the list is open, Enter belongs to it and never submits
+            // the form, even when a scanner presses it mid search.
             event.preventDefault();
-            choose(options[active]);
+
+            if (options[active]) {
+                choose(options[active]);
+            }
         } else if (event.key === 'Escape') {
             setOpen(false);
         }
@@ -118,13 +144,20 @@ export function HouseholdPicker({
 
     return (
         <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+            />
             <Input
                 role="combobox"
                 aria-expanded={open}
                 aria-controls={listId}
                 aria-autocomplete="list"
-                aria-activedescendant={open && options[active] ? `${listId}-${options[active].id}` : undefined}
+                aria-activedescendant={
+                    open && options[active]
+                        ? `${listId}-${options[active].id}`
+                        : undefined
+                }
                 autoComplete="off"
                 value={open ? query : selected ? title(selected) : ''}
                 placeholder="Unassigned. Search by family name, number or address"
@@ -151,12 +184,24 @@ export function HouseholdPicker({
                     role="listbox"
                     // Picking must land before the input's blur closes the list.
                     onMouseDown={(event) => event.preventDefault()}
-                    className="absolute right-0 z-30 mt-1 max-h-72 w-full overflow-y-auto sm:w-[28rem] sm:max-w-[80vw] rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+                    className="absolute right-0 z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md sm:w-[28rem] sm:max-w-[80vw]"
                 >
-                    {loading && options.length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">Searching...</li>}
-                    {failed && <li className="px-3 py-2 text-sm text-destructive">Could not load households. Try again.</li>}
+                    {loading && options.length === 0 && (
+                        <li className="px-3 py-2 text-sm text-muted-foreground">
+                            Searching...
+                        </li>
+                    )}
+                    {failed && (
+                        <li className="px-3 py-2 text-sm text-destructive">
+                            Could not load households. Try again.
+                        </li>
+                    )}
                     {!loading && !failed && options.length === 0 && (
-                        <li className="px-3 py-2 text-sm text-muted-foreground">{query.trim() ? 'No household matches that.' : 'No households in this barangay yet.'}</li>
+                        <li className="px-3 py-2 text-sm text-muted-foreground">
+                            {query.trim()
+                                ? 'No household matches that.'
+                                : 'No households in this barangay yet.'}
+                        </li>
                     )}
                     {options.map((option, index) => (
                         <li
@@ -166,13 +211,27 @@ export function HouseholdPicker({
                             aria-selected={String(option.id) === value}
                             onClick={() => choose(option)}
                             onMouseMove={() => setActive(index)}
-                            className={cn('cursor-pointer rounded-sm px-3 py-2', index === active && 'bg-accent text-accent-foreground')}
+                            className={cn(
+                                'cursor-pointer rounded-sm px-3 py-2',
+                                index === active &&
+                                    'bg-accent text-accent-foreground',
+                            )}
                         >
-                            <p className="truncate text-sm font-medium">{title(option)}</p>
-                            {detail(option) && <p className="truncate text-xs text-muted-foreground">{detail(option)}</p>}
+                            <p className="truncate text-sm font-medium">
+                                {title(option)}
+                            </p>
+                            {detail(option) && (
+                                <p className="truncate text-xs text-muted-foreground">
+                                    {detail(option)}
+                                </p>
+                            )}
                         </li>
                     ))}
-                    {options.length >= 15 && <li className="px-3 py-1.5 text-xs text-muted-foreground">Showing the first 15. Type more to narrow it down.</li>}
+                    {options.length >= 15 && (
+                        <li className="px-3 py-1.5 text-xs text-muted-foreground">
+                            Showing the first 15. Type more to narrow it down.
+                        </li>
+                    )}
                 </ul>
             )}
         </div>

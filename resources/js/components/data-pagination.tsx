@@ -27,18 +27,28 @@ export function DataPagination({ meta }: { meta: PaginationMeta }) {
     return (
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 py-2">
             <p className="text-sm text-muted-foreground">
-                Showing <span className="font-medium">{meta.from ?? 0}</span>–
+                Showing <span className="font-medium">{meta.from ?? 0}</span> to{' '}
                 <span className="font-medium">{meta.to ?? 0}</span> of{' '}
                 <span className="font-medium">{meta.total}</span>
             </p>
             <div className="flex gap-2">
-                <Button variant="outline" size="sm" disabled={!prev.url} onClick={() => go(prev.url)}>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!prev.url}
+                    onClick={() => go(prev.url)}
+                >
                     Previous
                 </Button>
                 <span className="flex items-center px-2 text-sm text-muted-foreground">
                     Page {meta.current_page} of {meta.last_page}
                 </span>
-                <Button variant="outline" size="sm" disabled={!next.url} onClick={() => go(next.url)}>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!next.url}
+                    onClick={() => go(next.url)}
+                >
                     Next
                 </Button>
             </div>

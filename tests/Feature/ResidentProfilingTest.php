@@ -517,8 +517,9 @@ it('shows the super admin a per-barangay summary on the dashboard', function () 
     $this->actingAs($superAdmin)->get('/dashboard')
         ->assertInertia(fn ($page) => $page
             ->component('dashboard')
-            ->has('barangays', Barangay::count())
-            ->where('barangays', fn ($rows) => collect($rows)->firstWhere('id', $this->barangay->id)['residents'] === 2));
+            ->loadDeferredProps(fn ($reload) => $reload
+                ->has('barangays', Barangay::count())
+                ->where('barangays', fn ($rows) => collect($rows)->firstWhere('id', $this->barangay->id)['residents'] === 2)));
 
     $this->actingAs($this->staff)->get('/dashboard')
         ->assertInertia(fn ($page) => $page->where('barangays', []));

@@ -32,13 +32,7 @@ class HouseholdMemberController extends Controller
             ->where('is_active', true)
             ->where(fn ($q) => $q->whereNull('household_id')->orWhere('household_id', '!=', $household->id))
             ->when(! $request->boolean('include_assigned'), fn ($q) => $q->whereNull('household_id'))
-            ->when($term !== '', function ($q) use ($term) {
-                $q->where(function ($inner) use ($term) {
-                    $inner->where('first_name', 'like', "%{$term}%")
-                        ->orWhere('last_name', 'like', "%{$term}%")
-                        ->orWhere('resident_id', 'like', '%'.(Resident::normalizeOfficialId($term) ?: $term).'%');
-                });
-            })
+            ->when($term !== '', fn ($q) => $q->matching($term, contact: false))
             ->orderBy('last_name')
             ->orderBy('first_name')
             ->limit(15)

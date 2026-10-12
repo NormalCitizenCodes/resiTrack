@@ -12,7 +12,7 @@ import SettingsLayout from '@/layouts/settings/layout';
 const appName = import.meta.env.VITE_APP_NAME || 'resiTrack';
 
 createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    title: (title) => (title ? `${title} | ${appName}` : appName),
     layout: (name) => {
         switch (true) {
             case name === 'welcome':
@@ -43,8 +43,9 @@ createInertiaApp({
             </TooltipProvider>
         );
     },
+    // The bar across the top while a page loads: brand blue, so it reads as "working" in both themes.
     progress: {
-        color: '#4B5563',
+        color: '#1E88E5',
     },
 });
 

@@ -20,7 +20,12 @@ type Meta = {
 };
 
 type SummaryReport = {
-    totals: { residents: number; households: number; fourps_households: number; active_beneficiaries: number };
+    totals: {
+        residents: number;
+        households: number;
+        fourps_households: number;
+        active_beneficiaries: number;
+    };
     sex: Count[];
     sectors: { code: string; name: string; count: number }[];
     ages: Count[];
@@ -33,7 +38,15 @@ type ResidentsReport = {
     show_names: boolean;
     total: number;
     truncated: boolean;
-    rows: { name: string; sex: string; age: number | null; sectors: string; purok: string | null; household: string | null; active: boolean }[];
+    rows: {
+        name: string;
+        sex: string;
+        age: number | null;
+        sectors: string;
+        purok: string | null;
+        household: string | null;
+        active: boolean;
+    }[];
     sex: Count[];
     ages: Count[];
     sectors: NamedCount[];
@@ -59,11 +72,25 @@ type ProgramsReport = {
         not_applied: number;
         reach: number | null;
     }[];
-    totals: { programs: number; eligible_places: number; beneficiaries: number; applicants: number };
+    totals: {
+        programs: number;
+        eligible_places: number;
+        beneficiaries: number;
+        applicants: number;
+    };
 };
 
 type LeadersReport = {
-    groups: { purok: string; rows: { family: string; leader: string; contact: string | null; members: number; household: string | null }[] }[];
+    groups: {
+        purok: string;
+        rows: {
+            family: string;
+            leader: string;
+            contact: string | null;
+            members: number;
+            household: string | null;
+        }[];
+    }[];
     total: number;
     without_leader: number;
 };
@@ -77,7 +104,13 @@ type Props = { embed: boolean } & (
 
 const n = (value: number) => value.toLocaleString('en-US');
 
-function Bars({ items, unit = '' }: { items: { label: string; count: number }[]; unit?: string }) {
+function Bars({
+    items,
+    unit = '',
+}: {
+    items: { label: string; count: number }[];
+    unit?: string;
+}) {
     const max = Math.max(1, ...items.map((item) => item.count));
 
     return (
@@ -87,7 +120,11 @@ function Bars({ items, unit = '' }: { items: { label: string; count: number }[];
                     <tr key={item.label}>
                         <td className="rp-bars-label">{item.label}</td>
                         <td className="rp-bars-track">
-                            <span style={{ width: `${(item.count / max) * 100}%` }} />
+                            <span
+                                style={{
+                                    width: `${(item.count / max) * 100}%`,
+                                }}
+                            />
                         </td>
                         <td className="rp-num">
                             {n(item.count)}
@@ -100,12 +137,20 @@ function Bars({ items, unit = '' }: { items: { label: string; count: number }[];
     );
 }
 
-function Kpis({ items }: { items: { label: string; value: number | string }[] }) {
+function Kpis({
+    items,
+}: {
+    items: { label: string; value: number | string }[];
+}) {
     return (
         <div className="rp-kpis">
             {items.map((item) => (
                 <div key={item.label} className="rp-kpi">
-                    <strong>{typeof item.value === 'number' ? n(item.value) : item.value}</strong>
+                    <strong>
+                        {typeof item.value === 'number'
+                            ? n(item.value)
+                            : item.value}
+                    </strong>
                     <span>{item.label}</span>
                 </div>
             ))}
@@ -113,9 +158,15 @@ function Kpis({ items }: { items: { label: string; value: number | string }[] })
     );
 }
 
-function Change({ current, previous }: { current: number; previous: number | null }) {
+function Change({
+    current,
+    previous,
+}: {
+    current: number;
+    previous: number | null;
+}) {
     if (previous === null) {
-        return <span>-</span>;
+        return <span>N/A</span>;
     }
 
     const diff = current - previous;
@@ -124,7 +175,10 @@ function Change({ current, previous }: { current: number; previous: number | nul
         return <span>No change</span>;
     }
 
-    const pct = previous > 0 ? ` (${Math.round((Math.abs(diff) / previous) * 100)}%)` : '';
+    const pct =
+        previous > 0
+            ? ` (${Math.round((Math.abs(diff) / previous) * 100)}%)`
+            : '';
 
     return (
         <span>
@@ -141,21 +195,36 @@ function SummaryBody({ report, meta }: { report: SummaryReport; meta: Meta }) {
             <h2 className="rp-h2">At a glance</h2>
             <Kpis
                 items={[
-                    { label: 'Active residents', value: report.totals.residents },
+                    {
+                        label: 'Active residents',
+                        value: report.totals.residents,
+                    },
                     { label: 'Households', value: report.totals.households },
-                    { label: '4Ps households', value: report.totals.fourps_households },
-                    { label: 'Active program beneficiaries', value: report.totals.active_beneficiaries },
+                    {
+                        label: '4Ps households',
+                        value: report.totals.fourps_households,
+                    },
+                    {
+                        label: 'Active program beneficiaries',
+                        value: report.totals.active_beneficiaries,
+                    },
                 ]}
             />
 
-            <h2 className="rp-h2">Activity{meta.period ? `, ${meta.period}` : ''}</h2>
+            <h2 className="rp-h2">
+                Activity{meta.period ? `, ${meta.period}` : ''}
+            </h2>
             <table className="rp-table">
                 <thead>
                     <tr>
                         <th>Measure</th>
                         <th className="rp-num">This period</th>
-                        {report.compared_with && <th className="rp-num">Previous period</th>}
-                        {report.compared_with && <th className="rp-num">Change</th>}
+                        {report.compared_with && (
+                            <th className="rp-num">Previous period</th>
+                        )}
+                        {report.compared_with && (
+                            <th className="rp-num">Change</th>
+                        )}
                     </tr>
                 </thead>
                 <tbody>
@@ -163,10 +232,19 @@ function SummaryBody({ report, meta }: { report: SummaryReport; meta: Meta }) {
                         <tr key={row.label}>
                             <td>{row.label}</td>
                             <td className="rp-num">{n(row.current)}</td>
-                            {report.compared_with && <td className="rp-num">{row.previous === null ? '-' : n(row.previous)}</td>}
                             {report.compared_with && (
                                 <td className="rp-num">
-                                    <Change current={row.current} previous={row.previous} />
+                                    {row.previous === null
+                                        ? 'N/A'
+                                        : n(row.previous)}
+                                </td>
+                            )}
+                            {report.compared_with && (
+                                <td className="rp-num">
+                                    <Change
+                                        current={row.current}
+                                        previous={row.previous}
+                                    />
                                 </td>
                             )}
                         </tr>
@@ -175,15 +253,24 @@ function SummaryBody({ report, meta }: { report: SummaryReport; meta: Meta }) {
             </table>
             {report.compared_with && (
                 <p className="rp-note">
-                    Previous period: {report.compared_with.from} to {report.compared_with.to}, the same number of days just before this one.
+                    Previous period: {report.compared_with.from} to{' '}
+                    {report.compared_with.to}, the same number of days just
+                    before this one.
                 </p>
             )}
 
             <div className="rp-cols">
                 <section>
                     <h2 className="rp-h2">Vulnerable sectors</h2>
-                    <Bars items={report.sectors.map((s) => ({ label: s.name, count: s.count }))} />
-                    <p className="rp-note">A resident can belong to more than one sector.</p>
+                    <Bars
+                        items={report.sectors.map((s) => ({
+                            label: s.name,
+                            count: s.count,
+                        }))}
+                    />
+                    <p className="rp-note">
+                        A resident can belong to more than one sector.
+                    </p>
                 </section>
                 <section>
                     <h2 className="rp-h2">Age groups</h2>
@@ -196,7 +283,12 @@ function SummaryBody({ report, meta }: { report: SummaryReport; meta: Meta }) {
             {report.puroks.length > 0 && (
                 <>
                     <h2 className="rp-h2">Residents by purok</h2>
-                    <Bars items={report.puroks.map((p) => ({ label: p.name, count: p.count }))} />
+                    <Bars
+                        items={report.puroks.map((p) => ({
+                            label: p.name,
+                            count: p.count,
+                        }))}
+                    />
                 </>
             )}
         </>
@@ -221,7 +313,16 @@ function ResidentsBody({ report }: { report: ResidentsReport }) {
                 </section>
                 <section>
                     <h2 className="rp-h2">Sectors</h2>
-                    {report.sectors.length === 0 ? <p className="rp-note">No sector recorded.</p> : <Bars items={report.sectors.map((s) => ({ label: s.name, count: s.count }))} />}
+                    {report.sectors.length === 0 ? (
+                        <p className="rp-note">No sector recorded.</p>
+                    ) : (
+                        <Bars
+                            items={report.sectors.map((s) => ({
+                                label: s.name,
+                                count: s.count,
+                            }))}
+                        />
+                    )}
                 </section>
             </div>
 
@@ -249,10 +350,16 @@ function ResidentsBody({ report }: { report: ResidentsReport }) {
                                         {!row.active && <em> (inactive)</em>}
                                     </td>
                                     <td>{row.sex}</td>
-                                    <td className="rp-num">{row.age ?? '-'}</td>
-                                    <td>{row.sectors || '-'}</td>
-                                    <td className="rp-nowrap">{row.purok ?? '-'}</td>
-                                    <td className="rp-nowrap">{row.household ?? '-'}</td>
+                                    <td className="rp-num">
+                                        {row.age ?? 'Unknown'}
+                                    </td>
+                                    <td>{row.sectors || 'None'}</td>
+                                    <td className="rp-nowrap">
+                                        {row.purok ?? 'None'}
+                                    </td>
+                                    <td className="rp-nowrap">
+                                        {row.household ?? 'None'}
+                                    </td>
                                 </tr>
                             ))}
                             {report.rows.length === 0 && (
@@ -266,15 +373,24 @@ function ResidentsBody({ report }: { report: ResidentsReport }) {
                     </table>
                     {report.truncated && (
                         <p className="rp-note">
-                            Only the first {n(report.rows.length)} of {n(report.total)} residents are listed. Add a filter to narrow the list.
+                            Only the first {n(report.rows.length)} of{' '}
+                            {n(report.total)} residents are listed. Add a filter
+                            to narrow the list.
                         </p>
                     )}
                 </>
             ) : (
                 <>
                     <h2 className="rp-h2">Residents by purok</h2>
-                    <Bars items={report.puroks.map((p) => ({ label: p.name, count: p.count }))} />
-                    <p className="rp-note">This copy shows counts only. No names are printed.</p>
+                    <Bars
+                        items={report.puroks.map((p) => ({
+                            label: p.name,
+                            count: p.count,
+                        }))}
+                    />
+                    <p className="rp-note">
+                        This copy shows counts only. No names are printed.
+                    </p>
                 </>
             )}
         </>
@@ -288,7 +404,10 @@ function ProgramsBody({ report }: { report: ProgramsReport }) {
                 items={[
                     { label: 'Programs', value: report.totals.programs },
                     { label: 'Applications', value: report.totals.applicants },
-                    { label: 'Active beneficiaries', value: report.totals.beneficiaries },
+                    {
+                        label: 'Active beneficiaries',
+                        value: report.totals.beneficiaries,
+                    },
                 ]}
             />
             <table className="rp-table rp-list">
@@ -310,7 +429,15 @@ function ProgramsBody({ report }: { report: ProgramsReport }) {
                             <td>
                                 <strong>{row.title}</strong>
                                 <div className="rp-sub">
-                                    {[row.agency, row.city_wide ? 'City-wide' : 'This barangay', row.status].filter(Boolean).join(' · ')}
+                                    {[
+                                        row.agency,
+                                        row.city_wide
+                                            ? 'City-wide'
+                                            : 'This barangay',
+                                        row.status,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
                                 </div>
                             </td>
                             <td className="rp-num">{n(row.eligible)}</td>
@@ -318,7 +445,9 @@ function ProgramsBody({ report }: { report: ProgramsReport }) {
                             <td className="rp-num">{n(row.approved)}</td>
                             <td className="rp-num">{n(row.beneficiaries)}</td>
                             <td className="rp-num">{n(row.claimed)}</td>
-                            <td className="rp-num">{row.reach === null ? '-' : `${row.reach}%`}</td>
+                            <td className="rp-num">
+                                {row.reach === null ? 'N/A' : `${row.reach}%`}
+                            </td>
                             <td className="rp-num">{n(row.not_applied)}</td>
                         </tr>
                     ))}
@@ -332,8 +461,11 @@ function ProgramsBody({ report }: { report: ProgramsReport }) {
                 </tbody>
             </table>
             <p className="rp-note">
-                &quot;Could qualify&quot; counts active residents whose sector matches the program (all residents if it targets none). &quot;Reached&quot; is active beneficiaries
-                as a share of those who could qualify. &quot;Claimed&quot; is beneficiaries who came to claim at least once. &quot;Not yet applied&quot; is the gap.
+                &quot;Could qualify&quot; counts active residents whose sector
+                matches the program (all residents if it targets none).
+                &quot;Reached&quot; is active beneficiaries as a share of those
+                who could qualify. &quot;Claimed&quot; is beneficiaries who came
+                to claim at least once. &quot;Not yet applied&quot; is the gap.
             </p>
         </>
     );
@@ -342,28 +474,38 @@ function ProgramsBody({ report }: { report: ProgramsReport }) {
 /** An attendance or claim sheet: one line per household leader, a blank to sign. */
 function LeadersBody({ report }: { report: LeadersReport }) {
     // Rows are numbered straight through the sheet, not per purok, so each line has one number.
-    const offsets = report.groups.map((_, index) => report.groups.slice(0, index).reduce((sum, group) => sum + group.rows.length, 0));
+    const offsets = report.groups.map((_, index) =>
+        report.groups
+            .slice(0, index)
+            .reduce((sum, group) => sum + group.rows.length, 0),
+    );
 
     return (
         <>
             <Kpis
                 items={[
-                    { label: 'Households with a leader', value: report.total },
-                    { label: 'Without a leader yet', value: report.without_leader },
+                    { label: 'Households with a head', value: report.total },
+                    {
+                        label: 'Without a head yet',
+                        value: report.without_leader,
+                    },
                 ]}
             />
-            {report.groups.length === 0 && <p className="rp-note">No household has a leader recorded yet.</p>}
+            {report.groups.length === 0 && (
+                <p className="rp-note">No household has a head recorded yet.</p>
+            )}
             {report.groups.map((group, groupIndex) => (
                 <section key={group.purok}>
                     <h2 className="rp-h2">
-                        {group.purok} <span className="rp-sub">({group.rows.length})</span>
+                        {group.purok}{' '}
+                        <span className="rp-sub">({group.rows.length})</span>
                     </h2>
                     <table className="rp-table rp-list">
                         <thead>
                             <tr>
                                 <th className="rp-idx">#</th>
                                 <th>Household</th>
-                                <th>Leader</th>
+                                <th>Head</th>
                                 <th>Contact</th>
                                 <th className="rp-sign-col">Signature</th>
                             </tr>
@@ -371,10 +513,14 @@ function LeadersBody({ report }: { report: LeadersReport }) {
                         <tbody>
                             {group.rows.map((row, index) => (
                                 <tr key={index}>
-                                    <td className="rp-idx">{offsets[groupIndex] + index + 1}</td>
+                                    <td className="rp-idx">
+                                        {offsets[groupIndex] + index + 1}
+                                    </td>
                                     <td>{row.family} household</td>
                                     <td>{row.leader}</td>
-                                    <td className="rp-nowrap">{row.contact ?? '-'}</td>
+                                    <td className="rp-nowrap">
+                                        {row.contact ?? 'None'}
+                                    </td>
                                     <td className="rp-sign-col" />
                                 </tr>
                             ))}
@@ -395,9 +541,19 @@ export default function ReportPrint(props: Props) {
         if (embed) {
             let cancelled = false;
 
-            Promise.all([document.fonts.ready, ...Array.from(document.images).map((image) => image.decode().catch(() => undefined))]).then(() => {
+            Promise.all([
+                document.fonts.ready,
+                ...Array.from(document.images).map((image) =>
+                    image.decode().catch(() => undefined),
+                ),
+            ]).then(() => {
                 if (!cancelled) {
-                    window.requestAnimationFrame(() => window.parent.postMessage({ type: 'resitrack-report-ready' }, window.location.origin));
+                    window.requestAnimationFrame(() =>
+                        window.parent.postMessage(
+                            { type: 'resitrack-report-ready' },
+                            window.location.origin,
+                        ),
+                    );
                 }
             });
 
@@ -417,15 +573,22 @@ export default function ReportPrint(props: Props) {
 
     return (
         <>
-            <Head title={`${meta.title} - ${meta.scope}`} />
+            <Head title={`${meta.title} (${meta.scope})`} />
             <div className="report-screen">
                 {!embed && (
                     <div className="report-toolbar">
                         <Link href="/reports" className="report-toolbar-btn">
                             <ArrowLeft className="size-4" /> Back to Reports
                         </Link>
-                        <span className="report-toolbar-hint">In the print window, choose &quot;Save as PDF&quot; as the destination to get a file.</span>
-                        <button type="button" className="report-toolbar-btn report-toolbar-primary" onClick={() => window.print()}>
+                        <span className="report-toolbar-hint">
+                            In the print window, choose &quot;Save as PDF&quot;
+                            as the destination to get a file.
+                        </span>
+                        <button
+                            type="button"
+                            className="report-toolbar-btn report-toolbar-primary"
+                            onClick={() => window.print()}
+                        >
                             <Printer className="size-4" /> Print / Save as PDF
                         </button>
                     </div>
@@ -439,9 +602,12 @@ export default function ReportPrint(props: Props) {
                                     <div className="report-running-head">
                                         <AppLogoIcon className="size-7" />
                                         <span>
-                                            <strong>resiTrack</strong> · {meta.scope}
+                                            <strong>resiTrack</strong> ·{' '}
+                                            {meta.scope}
                                         </span>
-                                        <span className="report-running-title">{meta.title}</span>
+                                        <span className="report-running-title">
+                                            {meta.title}
+                                        </span>
                                     </div>
                                 </td>
                             </tr>
@@ -452,9 +618,14 @@ export default function ReportPrint(props: Props) {
                                     <header className="rp-title-block">
                                         <p className="rp-eyebrow">
                                             {meta.scope}
-                                            {meta.city && meta.scope !== meta.city ? ` · ${meta.city}` : ''}
+                                            {meta.city &&
+                                            meta.scope !== meta.city
+                                                ? ` · ${meta.city}`
+                                                : ''}
                                         </p>
-                                        <h1 className="rp-title">{meta.title}</h1>
+                                        <h1 className="rp-title">
+                                            {meta.title}
+                                        </h1>
                                         <dl className="rp-meta">
                                             {meta.period && (
                                                 <div>
@@ -475,19 +646,39 @@ export default function ReportPrint(props: Props) {
                                         </dl>
                                     </header>
 
-                                    {props.type === 'summary' && <SummaryBody report={props.report} meta={meta} />}
-                                    {props.type === 'residents' && <ResidentsBody report={props.report} />}
-                                    {props.type === 'programs' && <ProgramsBody report={props.report} />}
-                                    {props.type === 'leaders' && <LeadersBody report={props.report} />}
+                                    {props.type === 'summary' && (
+                                        <SummaryBody
+                                            report={props.report}
+                                            meta={meta}
+                                        />
+                                    )}
+                                    {props.type === 'residents' && (
+                                        <ResidentsBody report={props.report} />
+                                    )}
+                                    {props.type === 'programs' && (
+                                        <ProgramsBody report={props.report} />
+                                    )}
+                                    {props.type === 'leaders' && (
+                                        <LeadersBody report={props.report} />
+                                    )}
 
                                     <div className="rp-signatures">
                                         <div>
-                                            <div className="rp-sign-line">{meta.generated_by}</div>
-                                            <span>Prepared by, {meta.generated_by_role}</span>
+                                            <div className="rp-sign-line">
+                                                {meta.generated_by}
+                                            </div>
+                                            <span>
+                                                Prepared by,{' '}
+                                                {meta.generated_by_role}
+                                            </span>
                                         </div>
                                         <div>
-                                            <div className="rp-sign-line">{meta.noted_by ?? ''}</div>
-                                            <span>Noted by, Punong Barangay</span>
+                                            <div className="rp-sign-line">
+                                                {meta.noted_by ?? ''}
+                                            </div>
+                                            <span>
+                                                Noted by, Punong Barangay
+                                            </span>
                                         </div>
                                     </div>
                                 </td>

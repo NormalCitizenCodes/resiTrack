@@ -49,28 +49,52 @@ const en: Dictionary = {
     'common.stopReading': 'Stop reading',
     'time.justNow': 'Just now',
     'common.notLinked':
-        "Your account is not yet linked to a resident record. Please visit your barangay hall to complete your profile.",
+        'Your account is not yet linked to a resident record. Please visit your barangay hall to complete your profile.',
 
     'dashboard.welcome': 'Welcome, {name}',
     'dashboard.welcomeGeneric': 'Welcome',
     'dashboard.subtitle': 'Programs, announcements, and updates for you.',
     'dashboard.profile.title': 'Your Profile',
     'dashboard.profile.percentComplete': '{percent}% complete',
-    'dashboard.profile.addField': 'Add your {field} to help us match you to more programs.',
+    'dashboard.profile.addField': 'Add your {field} to finish your profile.',
     'dashboard.profile.addFieldMore':
-        'Add your {field} and {count} other detail(s) to help us match you to more programs.',
+        'Add your {field} and {count} more detail(s) to finish your profile.',
     'dashboard.profile.complete': 'Your profile is complete. Nice work.',
     'dashboard.profile.update': 'Update Profile',
     'dashboard.sectors.title': 'You Qualify As',
-    'dashboard.sectors.empty': "None yet - you'll still see programs open to everyone in your feed.",
-    'dashboard.feed.title': 'Feed',
-    'dashboard.feed.empty': 'Nothing yet - programs and barangay announcements will show up here.',
+    'dashboard.sectors.empty':
+        "None yet. You'll still see programs open to everyone in your feed.",
+    'dashboard.feed.title': 'Latest updates',
+    'dashboard.feed.empty':
+        'Nothing yet. Programs and barangay announcements will show up here.',
     'dashboard.feed.markRead': 'Mark read',
     'dashboard.feed.viewAll': 'View all notifications',
     'dashboard.applications.title': 'My Applications',
     'dashboard.applications.empty': "You haven't applied to any programs yet.",
     'dashboard.applications.browse': 'Browse programs',
     'dashboard.applications.viewAll': 'View all',
+    'dashboard.verified': 'Verified resident',
+    'dashboard.greeting.morning': 'Good morning,',
+    'dashboard.greeting.afternoon': 'Good afternoon,',
+    'dashboard.greeting.evening': 'Good evening,',
+    'dashboard.services.documentsHint':
+        'Barangay clearance, indigency, and more',
+    'dashboard.services.concernsHint': 'Send a concern or incident',
+    'dashboard.services.householdHint': 'See who lives in your home',
+    'dashboard.services.hotlinesHint': 'Police, fire, health, and more',
+    'dashboard.profile.part.verified': 'Verified by the barangay',
+    'dashboard.profile.part.household': 'Household',
+    'dashboard.profile.part.contact': 'Contact details',
+    'dashboard.profile.part.work': 'Work and income',
+    'dashboard.profile.part.school': 'Education and civil status',
+    'dashboard.profile.done': 'done',
+    'dashboard.profile.todo': 'not yet',
+    'sidebar.upcoming': 'Coming up',
+    'sidebar.viewDetails': 'View details',
+    'dashboard.applications.applied': 'Applied {date}',
+    'dashboard.applications.next': 'Next: {title}, {date}',
+    'dashboard.residentId': 'Resident ID',
+    'dashboard.pendingProfiling': 'Waiting for profiling',
 
     'field.contact_number': 'Contact number',
     'field.email': 'Email address',
@@ -83,12 +107,14 @@ const en: Dictionary = {
     'field.monthly_income': 'Monthly income',
 
     'profile.title': 'My Profile',
-    'profile.subtitle': "Keep this up to date - it's what we use to match you to programs you may qualify for.",
+    'profile.subtitle':
+        "Keep this up to date. It's what we use to match you to programs you may qualify for.",
     'profile.save': 'Save Changes',
     'profile.pregnancyTitle': 'Pregnancy',
     'profile.pregnantLabel': 'I am pregnant',
     'profile.expectedMonth': 'Expected month of delivery',
-    'profile.pregnancyHint': 'This is removed by itself 30 days after that month. Untick it any time if it no longer applies.',
+    'profile.pregnancyHint':
+        'This is removed by itself 30 days after that month. Untick it any time if it no longer applies.',
 
     'option.single': 'Single',
     'option.married': 'Married',
@@ -109,6 +135,23 @@ const en: Dictionary = {
     'announcements.title': 'Announcements',
     'announcements.subtitleResident': 'Updates from your barangay.',
     'announcements.empty': 'No announcements yet.',
+    'announcements.subtitleBarangay':
+        'Updates and important information from {barangay}.',
+    'announcements.search': 'Search announcements',
+    'announcements.filterLabel': 'Show announcements of one type',
+    'announcements.type.all': 'All',
+    'announcements.type.emergency': 'Emergency',
+    'announcements.type.program': 'Programs',
+    'announcements.type.event': 'Events',
+    'announcements.type.health': 'Health',
+    'announcements.type.general': 'General',
+    'announcements.readMore': 'Read more',
+    'announcements.edited': 'Edited',
+    'announcements.showLess': 'Show less',
+    'announcements.noMatch':
+        'No announcements match. Try another type or search.',
+    'dashboard.emergency.open': 'See the full announcement',
+    'notifications.type.emergency': 'Emergency',
     'announcements.allResidents': 'All residents',
     'announcements.expires': 'Expires {date}',
 
@@ -126,6 +169,7 @@ const en: Dictionary = {
     'notifications.type.profiling_completed': 'Profiling Completed',
     'notifications.type.account_deletion': 'Account Deletion',
     'notifications.type.account_reactivation': 'Account Reactivation',
+    'notifications.type.password_recovery': 'Account Recovery',
 
     'programs.available': 'Available Programs',
     'programs.search': 'Search programs...',
@@ -134,7 +178,8 @@ const en: Dictionary = {
     'programs.closed': 'Closed',
     'programs.deadline': 'Application deadline: {date}',
     'programs.notSpecified': 'Not specified',
-    'programs.subtitle': 'Government social services delivered through partner agencies.',
+    'programs.subtitle':
+        'Government social services delivered through partner agencies.',
     'programs.emptyResident': 'No active programs available right now.',
     'programs.slotsOpen': 'open',
     'programs.slots': 'slots',
@@ -150,9 +195,19 @@ const en: Dictionary = {
     'programs.step.approved': 'Approved',
     'programs.step.rejected': 'Not approved',
     'programs.openPage': 'Open full page',
+    'programs.eligibility': 'Eligibility',
+    'programs.slotsFilled': 'slots filled',
+    'programs.noLimit': 'No limit',
+    'programs.dates.range': '{start} to {end}',
+    'programs.dates.from': 'From {date}',
+    'programs.dates.until': 'Until {date}',
+    'programs.rejectedHelp':
+        'You can ask at the Barangay Hall about this decision.',
+    'programs.rejectedBrowse': 'See other programs for you',
     'programs.loadFailed': 'Could not load this program. Try again.',
     'programs.myApplications.title': 'My Applications',
-    'programs.myApplications.subtitle': 'Track the status of the programs you applied to.',
+    'programs.myApplications.subtitle':
+        'Track the status of the programs you applied to.',
     'programs.myApplications.empty': "You haven't applied to any programs yet.",
     'programs.myApplications.browse': 'Browse programs',
     'programs.myApplications.program': 'Program',
@@ -163,32 +218,45 @@ const en: Dictionary = {
     'help.subtitle': 'Answers to common questions about using resiTrack.',
     'help.common': 'Common questions',
     'help.stillStuck': 'Still need help?',
-    'help.stillStuckBody': 'Ask a Barangay Health Worker or visit your Barangay Hall. More answers are in the FAQ.',
+    'help.stillStuckBody':
+        'Ask a Barangay Health Worker or visit your Barangay Hall. More answers are in the FAQ.',
     'help.openFaq': 'Open the FAQ',
     'help.r.verify.q': 'How do I finish my registration?',
-    'help.r.verify.a': 'Visit your Barangay Hall with a valid ID. A Barangay Health Worker will check it and complete your resident profile. After that you get your Resident ID.',
+    'help.r.verify.a':
+        'Visit your Barangay Hall with a valid ID. A Barangay Health Worker will check it and complete your resident profile. After that you get your Resident ID.',
     'help.r.profile.q': 'How do I update my information?',
-    'help.r.profile.a': 'Open My Profile. Keeping your contact, work and school details up to date helps match you with the right programs.',
+    'help.r.profile.a':
+        'Open My Profile. Keeping your contact, work and school details up to date helps match you with the right programs.',
     'help.r.programs.q': 'How do I apply for a program?',
-    'help.r.programs.a': 'Open Programs. Programs you qualify for show an Apply button. You can follow your application under My Applications.',
-    'help.r.language.q': 'Can I use Filipino or Bisaya, or have the text read aloud?',
-    'help.r.language.a': 'Yes. Choose your language at the top of the page. Tap the speaker button next to announcements and programs to hear them.',
+    'help.r.programs.a':
+        'Open Programs. Programs you qualify for show an Apply button. You can follow your application under My Applications.',
+    'help.r.language.q':
+        'Can I use Filipino or Bisaya, or have the text read aloud?',
+    'help.r.language.a':
+        'Yes. Choose your language at the top of the page. Tap the speaker button next to announcements and programs to hear them.',
     'help.r.password.q': 'What if I forget my password?',
-    'help.r.password.a': 'Use Forgot Password on the login page. If you have no email, a Barangay Health Worker can help you recover your account.',
+    'help.r.password.a':
+        'Use Forgot Password on the login page. If you have no email, a Barangay Health Worker can help you recover your account.',
     'help.r.myId.q': 'Where is my Resident ID card?',
-    'help.r.myId.a': 'Tap Show my ID on the dashboard, or open My ID. Show it at the Barangay Hall or when you claim a program benefit. Staff scan the code to check it.',
+    'help.r.myId.a':
+        'Tap Show my ID on the dashboard, or open My ID. Show it at the Barangay Hall or when you claim a program benefit. Staff scan the code to check it.',
     'help.r.claim.q': 'I was approved for a program. When do I claim it?',
-    'help.r.claim.a': 'When the agency posts a date, you get a notification and it appears under Coming up for you on your dashboard, with the place and what to bring.',
+    'help.r.claim.a':
+        'When the agency posts a date, you get a notification and it appears under Coming up for you on your dashboard, with the place and what to bring.',
     'help.r.documents.q': 'How do I get a barangay certificate?',
-    'help.r.documents.a': 'Open Certificates, choose the certificate and say what it is for. You are notified when it is ready. Pick it up at the Barangay Hall with a valid ID.',
-    'help.r.concerns.q': 'How do I report a problem, or a mistake in my record?',
-    'help.r.concerns.a': 'Open Report a Concern, choose what it is about and describe it. The barangay replies through your notifications. For emergencies, call 911.',
+    'help.r.documents.a':
+        'Open Certificates, choose the certificate and say what it is for. You are notified when it is ready. Pick it up at the Barangay Hall with a valid ID.',
+    'help.r.concerns.q':
+        'How do I report a problem, or a mistake in my record?',
+    'help.r.concerns.a':
+        'Open Report a Concern, choose what it is about and describe it. The barangay replies through your notifications. For emergencies, call 911.',
     'dashboard.programs.title': 'Programs for you',
     'dashboard.programs.slotsLeft': '{count} slots left',
     'dashboard.programs.until': 'Until {date}',
     'dashboard.programs.view': 'View and apply',
     'dashboard.programs.more': 'See all {count} programs for you',
-    'dashboard.programs.empty': 'No matching programs right now. Keep your profile up to date and you will be matched when one opens.',
+    'dashboard.programs.empty':
+        'No matching programs right now. Keep your profile up to date and you will be matched when one opens.',
     'dashboard.feed.new': 'New',
 
     // Resident services (ID, household, certificates, reports, hotlines, claim schedules).
@@ -215,7 +283,8 @@ const en: Dictionary = {
     'dashboard.schedules.tomorrow': 'Tomorrow',
     'dashboard.schedules.bring': 'Bring',
     'id.title': 'My Resident ID',
-    'id.subtitle': 'Show this at the Barangay Hall or when you claim a program benefit. Staff scan the code to check it.',
+    'id.subtitle':
+        'Show this at the Barangay Hall or when you claim a program benefit. Staff scan the code to check it.',
     'id.cardLabel': 'Resident ID Card',
     'id.residentId': 'Resident ID',
     'id.barangay': 'Barangay',
@@ -223,11 +292,27 @@ const en: Dictionary = {
     'id.sex': 'Sex',
     'id.since': 'Registered',
     'id.qualifiesAs': 'Qualifies as',
-    'id.inactive': 'This record is marked inactive. Please visit the Barangay Hall.',
+    'id.inactive':
+        'This record is marked inactive. Please visit the Barangay Hall.',
     'id.notOfficial': 'A resiTrack resident card. Not a government-issued ID.',
-    'id.none': 'Your ID card appears here once a Barangay Health Worker has verified your profile at the Barangay Hall.',
+    'id.none':
+        'Your ID card appears here once a Barangay Health Worker has verified your profile at the Barangay Hall.',
     'id.brightness': 'Turn your screen brightness up so the code scans easily.',
     'id.scanHint': 'Scan to verify',
+    'id.save': 'Save ID as picture',
+    'id.saveHint': "Keep a copy in your phone's photos.",
+    'id.print': 'Print ID',
+    'id.printHint': 'Print a copy for your records.',
+    'id.notOfficialTitle':
+        'This is a resiTrack resident card, not a government-issued ID.',
+    'id.notOfficialText':
+        'Use it for barangay services and program claims in resiTrack.',
+    'id.useTitle': 'Where to use it',
+    'id.useText':
+        'Show it at {barangay} for certificates, program claims and payouts.',
+    'id.safeTitle': 'Keep it safe',
+    'id.safeText':
+        'Do not post your ID or its code online. It shows your name, birth date and ID number.',
     'household.title': 'My Household',
     'household.subtitle': 'Your household as the barangay has it on record.',
     'household.number': 'Household number',
@@ -237,22 +322,26 @@ const en: Dictionary = {
     'household.members': 'Members ({count})',
     'household.you': 'You',
     'household.age': '{age} years old',
-    'household.wrong': 'Something wrong or missing? Ask the barangay to fix it.',
+    'household.wrong':
+        'Something wrong or missing? Ask the barangay to fix it.',
     'household.requestFix': 'Request a correction',
-    'household.leader': 'Household leader',
+    'household.leader': 'Household head',
     'household.leaderIsYou': 'That is you',
-    'household.leaderTag': 'Leader',
-    'household.noLeaderTitle': 'Your household has no leader yet',
-    'household.noLeaderText': 'Each household has one adult who represents the family.',
+    'household.leaderTag': 'Head',
+    'household.noLeaderTitle': 'Your household has no head yet',
+    'household.noLeaderText':
+        'Each household has one adult who represents the family.',
     'household.noLeaderKid': 'Ask an adult in your family to choose one.',
-    'household.chooseLeader': 'Choose leader',
+    'household.chooseLeader': 'Choose head',
     'household.changeLeader': 'Change',
     'household.leaderDialogTitle': 'Who represents your household?',
     'household.leaderDialogText': 'Pick an adult member, 18 or older.',
     'household.leaderSave': 'Save',
-    'household.none': 'You are not linked to a household yet. The barangay adds you to one during profiling.',
+    'household.none':
+        'You are not linked to a household yet. The barangay adds you to one during profiling.',
     'documents.title': 'Certificates',
-    'documents.subtitle': 'Request a barangay certificate here, then pick it up at the Barangay Hall once it is ready.',
+    'documents.subtitle':
+        'Request a barangay certificate here, then pick it up at the Barangay Hall once it is ready.',
     'documents.new': 'New request',
     'documents.type': 'Which certificate?',
     'documents.type.residency': 'Certificate of Residency',
@@ -260,11 +349,14 @@ const en: Dictionary = {
     'documents.type.clearance': 'Barangay Clearance',
     'documents.typeHint.residency': 'Shows that you live in this barangay.',
     'documents.typeHint.indigency': 'For medical, burial or school assistance.',
-    'documents.typeHint.clearance': 'For work, business, or other requirements.',
+    'documents.typeHint.clearance':
+        'For work, business, or other requirements.',
     'documents.purpose': 'What is it for?',
-    'documents.purposePlaceholder': 'e.g. Job application, scholarship, hospital bill',
+    'documents.purposePlaceholder':
+        'e.g. Job application, scholarship, hospital bill',
     'documents.submit': 'Send request',
-    'documents.pickupNote': 'Bring a valid ID when you pick it up. Any fees are paid at the Barangay Hall.',
+    'documents.pickupNote':
+        'Bring a valid ID when you pick it up. Any fees are paid at the Barangay Hall.',
     'documents.history': 'Your requests',
     'documents.empty': 'You have not requested any certificates yet.',
     'documents.status.pending': 'Being prepared',
@@ -279,7 +371,8 @@ const en: Dictionary = {
     'documents.requestedOn': 'Requested {date}',
     'documents.readyHint': 'Pick it up at the Barangay Hall. Bring a valid ID.',
     'concerns.title': 'Report a Concern',
-    'concerns.subtitle': 'Tell your barangay about a problem in your area, or a mistake in your record. You will be notified when they respond.',
+    'concerns.subtitle':
+        'Tell your barangay about a problem in your area, or a mistake in your record. You will be notified when they respond.',
     'concerns.category': 'What is it about?',
     'concerns.category.streetlight': 'Streetlight',
     'concerns.category.garbage': 'Garbage collection',
@@ -290,7 +383,8 @@ const en: Dictionary = {
     'concerns.category.record_correction': 'Correction to my record',
     'concerns.category.other': 'Other',
     'concerns.description': 'What happened?',
-    'concerns.descriptionPlaceholder': 'Describe the problem. For a correction, say what is wrong and what it should be.',
+    'concerns.descriptionPlaceholder':
+        'Describe the problem. For a correction, say what is wrong and what it should be.',
     'concerns.location': 'Where? (optional)',
     'concerns.locationPlaceholder': 'e.g. Purok 3, near the chapel',
     'concerns.submit': 'Send report',
@@ -304,12 +398,32 @@ const en: Dictionary = {
     'concerns.response': 'Barangay response',
     'concerns.sentOn': 'Sent {date}',
     'hotlines.title': 'Hotlines',
-    'hotlines.subtitle': 'Tap a number to call it.',
+    'hotlines.subtitle': 'Get help when you need it. Tap a number to call it.',
     'hotlines.national': 'National',
     'hotlines.barangay': 'Your barangay',
     'hotlines.city': 'City-wide',
-    'hotlines.emptyBarangay': 'Your barangay has not added its local numbers yet.',
+    'hotlines.emptyBarangay':
+        'Your barangay has not added its local numbers yet.',
     'hotlines.call': 'Call',
+    'hotlines.nationalHint':
+        'Official numbers for emergencies and medical help, open to everyone.',
+    'hotlines.barangayTitle': '{barangay} hotlines',
+    'hotlines.barangayHint': 'Numbers your barangay has added for local help.',
+    'hotlines.cityHint': 'Numbers for the whole city.',
+    'hotlines.emptyTitle': 'No local numbers yet',
+    'hotlines.emptyText': 'Check back later, or ask at the Barangay Hall.',
+    'hotlines.help.title': 'Need help now?',
+    'hotlines.help.text': 'Call the number that fits what is happening.',
+    'hotlines.help.emergency': 'Life-threatening emergency',
+    'hotlines.help.medical': 'Medical help',
+    'hotlines.help.fire': 'Fire',
+    'hotlines.help.police': 'Police',
+    'hotlines.help.callNumber': 'Call {number}',
+    'hotlines.help.concern': 'Barangay concerns',
+    'hotlines.help.concernText': 'Not urgent? Report it to your barangay.',
+    'hotlines.help.tip':
+        'When you call, give your name, barangay and purok, and say what happened.',
+    'concerns.pickTopic': 'Choose a topic',
     'hotlines.category.emergency': 'Emergency',
     'hotlines.category.police': 'Police',
     'hotlines.category.fire': 'Fire',
@@ -319,7 +433,8 @@ const en: Dictionary = {
     'hotlines.category.other': 'Other',
     'programs.schedule.title': 'When and where to claim',
     'programs.schedule.bring': 'Bring',
-    'programs.schedule.none': 'No date yet. You will be notified as soon as one is posted.',
+    'programs.schedule.none':
+        'No date yet. You will be notified as soon as one is posted.',
 };
 
 const fil: Dictionary = {
@@ -339,7 +454,8 @@ const fil: Dictionary = {
     'nav.staff': 'Mga Kawani',
     'nav.accountRecovery': 'Pag-recover sa Account',
     'nav.accountDeletionRequests': 'Mga Request sa Pag-delete sa Account',
-    'nav.accountReactivationRequests': 'Mga Request sa Pag-reactivate sa Account',
+    'nav.accountReactivationRequests':
+        'Mga Request sa Pag-reactivate sa Account',
     'nav.partnerAgencies': 'Mga Partner Agency',
 
     'common.viewAll': 'Tingnan lahat',
@@ -357,21 +473,47 @@ const fil: Dictionary = {
     'dashboard.subtitle': 'Mga programa, anunsyo, at balita para sa iyo.',
     'dashboard.profile.title': 'Iyong Impormasyon',
     'dashboard.profile.percentComplete': '{percent}% kumpleto',
-    'dashboard.profile.addField': 'Idagdag ang iyong {field} para matulungan kang mahanap ang mga programang angkop sa iyo.',
+    'dashboard.profile.addField':
+        'Idagdag ang iyong {field} para makumpleto ang iyong impormasyon.',
     'dashboard.profile.addFieldMore':
-        'Idagdag ang iyong {field} at {count} pang detalye para matulungan kang mahanap ang mga programang angkop sa iyo.',
-    'dashboard.profile.complete': 'Kumpleto na ang iyong impormasyon. Magaling!',
+        'Idagdag ang iyong {field} at {count} pang detalye para makumpleto ang iyong impormasyon.',
+    'dashboard.profile.complete':
+        'Kumpleto na ang iyong impormasyon. Magaling!',
     'dashboard.profile.update': 'I-update ang Impormasyon',
     'dashboard.sectors.title': 'Kwalipikado Ka Bilang',
-    'dashboard.sectors.empty': 'Wala pa sa ngayon - makikita mo pa rin ang mga programang bukas sa lahat sa iyong feed.',
+    'dashboard.sectors.empty':
+        'Wala pa sa ngayon. Makikita mo pa rin ang mga programang bukas sa lahat sa iyong feed.',
     'dashboard.feed.title': 'Mga Balita',
-    'dashboard.feed.empty': 'Wala pang laman - dito lalabas ang mga programa at anunsyo mula sa barangay.',
+    'dashboard.feed.empty':
+        'Wala pang laman. Dito lalabas ang mga programa at anunsyo mula sa barangay.',
     'dashboard.feed.markRead': 'Nabasa na',
     'dashboard.feed.viewAll': 'Tingnan lahat ng abiso',
     'dashboard.applications.title': 'Aking mga Aplikasyon',
     'dashboard.applications.empty': 'Wala ka pang na-apply na programa.',
     'dashboard.applications.browse': 'Tingnan ang mga programa',
     'dashboard.applications.viewAll': 'Tingnan lahat',
+    'dashboard.verified': 'Beripikadong residente',
+    'dashboard.greeting.morning': 'Magandang umaga,',
+    'dashboard.greeting.afternoon': 'Magandang hapon,',
+    'dashboard.greeting.evening': 'Magandang gabi,',
+    'dashboard.services.documentsHint':
+        'Barangay clearance, indigency, at iba pa',
+    'dashboard.services.concernsHint': 'Magpadala ng reklamo o insidente',
+    'dashboard.services.householdHint': 'Tingnan ang mga kasama mo sa bahay',
+    'dashboard.services.hotlinesHint': 'Pulis, bumbero, kalusugan, at iba pa',
+    'dashboard.profile.part.verified': 'Beripikado ng barangay',
+    'dashboard.profile.part.household': 'Sambahayan',
+    'dashboard.profile.part.contact': 'Paraan ng pakikipag-ugnayan',
+    'dashboard.profile.part.work': 'Trabaho at kita',
+    'dashboard.profile.part.school': 'Edukasyon at civil status',
+    'dashboard.profile.done': 'tapos na',
+    'dashboard.profile.todo': 'hindi pa',
+    'sidebar.upcoming': 'Paparating',
+    'sidebar.viewDetails': 'Tingnan ang detalye',
+    'dashboard.applications.applied': 'Nag-apply noong {date}',
+    'dashboard.applications.next': 'Susunod: {title}, {date}',
+    'dashboard.residentId': 'Resident ID',
+    'dashboard.pendingProfiling': 'Hinihintay ang profiling',
 
     'field.contact_number': 'Numero ng Telepono',
     'field.email': 'Email',
@@ -384,12 +526,14 @@ const fil: Dictionary = {
     'field.monthly_income': 'Buwanang Kita',
 
     'profile.title': 'Aking Impormasyon',
-    'profile.subtitle': 'Panatilihing updated ito - ito ang ginagamit namin para itugma ka sa mga programang maaaring makatulong sa iyo.',
+    'profile.subtitle':
+        'Panatilihing updated ito. Ito ang ginagamit namin para itugma ka sa mga programang maaaring makatulong sa iyo.',
     'profile.save': 'I-save ang mga Pagbabago',
     'profile.pregnancyTitle': 'Pagbubuntis',
     'profile.pregnantLabel': 'Ako ay buntis',
     'profile.expectedMonth': 'Inaasahang buwan ng panganganak',
-    'profile.pregnancyHint': 'Kusa itong aalisin 30 araw pagkatapos ng buwang iyon. Alisan ng tsek anumang oras kung hindi na ito naaangkop.',
+    'profile.pregnancyHint':
+        'Kusa itong aalisin 30 araw pagkatapos ng buwang iyon. Alisan ng tsek anumang oras kung hindi na ito naaangkop.',
 
     'option.single': 'Walang Asawa',
     'option.married': 'Kasal',
@@ -410,6 +554,23 @@ const fil: Dictionary = {
     'announcements.title': 'Mga Anunsyo',
     'announcements.subtitleResident': 'Mga balita mula sa iyong barangay.',
     'announcements.empty': 'Wala pang anunsyo.',
+    'announcements.subtitleBarangay':
+        'Mga balita at mahalagang impormasyon mula sa {barangay}.',
+    'announcements.search': 'Maghanap ng anunsyo',
+    'announcements.filterLabel': 'Ipakita ang isang uri ng anunsyo',
+    'announcements.type.all': 'Lahat',
+    'announcements.type.emergency': 'Emergency',
+    'announcements.type.program': 'Mga programa',
+    'announcements.type.event': 'Mga kaganapan',
+    'announcements.type.health': 'Kalusugan',
+    'announcements.type.general': 'Pangkalahatan',
+    'announcements.readMore': 'Basahin pa',
+    'announcements.edited': 'Na-edit',
+    'announcements.showLess': 'Itago',
+    'announcements.noMatch':
+        'Walang tugmang anunsyo. Subukan ang ibang uri o hanapin muli.',
+    'dashboard.emergency.open': 'Basahin ang buong anunsyo',
+    'notifications.type.emergency': 'Emergency',
     'announcements.allResidents': 'Lahat ng residente',
     'announcements.expires': 'Mag-e-expire sa {date}',
 
@@ -424,6 +585,10 @@ const fil: Dictionary = {
     'notifications.type.duplicate_alert': 'Duplicate',
     'notifications.type.system': 'Sistema',
     'notifications.type.account_reactivation': 'Pag-reactivate sa Account',
+    'notifications.type.profiling_required': 'Kailangan ng Profiling',
+    'notifications.type.profiling_completed': 'Tapos na ang Profiling',
+    'notifications.type.account_deletion': 'Pagbura ng Account',
+    'notifications.type.password_recovery': 'Pagbawi ng Account',
 
     'programs.available': 'Mga Bukas na Programa',
     'programs.search': 'Maghanap ng mga programa...',
@@ -432,7 +597,8 @@ const fil: Dictionary = {
     'programs.closed': 'Sarado',
     'programs.deadline': 'Huling araw ng aplikasyon: {date}',
     'programs.notSpecified': 'Hindi tinukoy',
-    'programs.subtitle': 'Mga serbisyong panlipunan mula sa gobyerno sa pamamagitan ng mga kasosyong ahensya.',
+    'programs.subtitle':
+        'Mga serbisyong panlipunan mula sa gobyerno sa pamamagitan ng mga kasosyong ahensya.',
     'programs.emptyResident': 'Walang aktibong programa sa ngayon.',
     'programs.slotsOpen': 'bakante',
     'programs.slots': 'puwang',
@@ -448,9 +614,19 @@ const fil: Dictionary = {
     'programs.step.approved': 'Naaprubahan',
     'programs.step.rejected': 'Hindi naaprubahan',
     'programs.openPage': 'Buksan ang buong pahina',
+    'programs.eligibility': 'Sino ang puwede',
+    'programs.slotsFilled': 'puwang na napuno',
+    'programs.noLimit': 'Walang limitasyon',
+    'programs.dates.range': '{start} hanggang {end}',
+    'programs.dates.from': 'Mula {date}',
+    'programs.dates.until': 'Hanggang {date}',
+    'programs.rejectedHelp':
+        'Maaari kang magtanong sa Barangay Hall tungkol sa desisyong ito.',
+    'programs.rejectedBrowse': 'Tingnan ang ibang programa para sa iyo',
     'programs.loadFailed': 'Hindi ma-load ang programang ito. Subukan muli.',
     'programs.myApplications.title': 'Aking mga Aplikasyon',
-    'programs.myApplications.subtitle': 'Subaybayan ang katayuan ng mga programang na-applyan mo.',
+    'programs.myApplications.subtitle':
+        'Subaybayan ang katayuan ng mga programang na-applyan mo.',
     'programs.myApplications.empty': 'Wala ka pang na-apply na programa.',
     'programs.myApplications.browse': 'Tingnan ang mga programa',
     'programs.myApplications.program': 'Programa',
@@ -458,35 +634,51 @@ const fil: Dictionary = {
     'programs.myApplications.applied': 'Petsa ng Aplikasyon',
     'nav.help': 'Tulong',
     'help.title': 'Tulong',
-    'help.subtitle': 'Mga sagot sa karaniwang tanong tungkol sa paggamit ng resiTrack.',
+    'help.subtitle':
+        'Mga sagot sa karaniwang tanong tungkol sa paggamit ng resiTrack.',
     'help.common': 'Mga karaniwang tanong',
     'help.stillStuck': 'Kailangan pa ng tulong?',
-    'help.stillStuckBody': 'Magtanong sa isang Barangay Health Worker o pumunta sa inyong Barangay Hall. May iba pang sagot sa FAQ.',
+    'help.stillStuckBody':
+        'Magtanong sa isang Barangay Health Worker o pumunta sa inyong Barangay Hall. May iba pang sagot sa FAQ.',
     'help.openFaq': 'Buksan ang FAQ',
     'help.r.verify.q': 'Paano ko tatapusin ang aking pagpaparehistro?',
-    'help.r.verify.a': 'Pumunta sa inyong Barangay Hall dala ang isang valid ID. Susuriin ito ng isang Barangay Health Worker at kukumpletuhin ang iyong resident profile. Pagkatapos nito, makukuha mo ang iyong Resident ID.',
+    'help.r.verify.a':
+        'Pumunta sa inyong Barangay Hall dala ang isang valid ID. Susuriin ito ng isang Barangay Health Worker at kukumpletuhin ang iyong resident profile. Pagkatapos nito, makukuha mo ang iyong Resident ID.',
     'help.r.profile.q': 'Paano ko ia-update ang aking impormasyon?',
-    'help.r.profile.a': 'Buksan ang Aking Impormasyon. Ang pagpapanatiling tama ng iyong contact, trabaho at pag-aaral ay nakatutulong para maitugma ka sa tamang mga programa.',
+    'help.r.profile.a':
+        'Buksan ang Aking Impormasyon. Ang pagpapanatiling tama ng iyong contact, trabaho at pag-aaral ay nakatutulong para maitugma ka sa tamang mga programa.',
     'help.r.programs.q': 'Paano ako mag-a-apply sa isang programa?',
-    'help.r.programs.a': 'Buksan ang Mga Programa. Ang mga programang kwalipikado ka ay may button na Apply. Masusubaybayan mo ang iyong aplikasyon sa Aking mga Aplikasyon.',
-    'help.r.language.q': 'Puwede ba akong gumamit ng Filipino o Bisaya, o ipabasa nang malakas ang teksto?',
-    'help.r.language.a': 'Oo. Piliin ang iyong wika sa itaas ng pahina. Pindutin ang button ng speaker sa tabi ng mga anunsyo at programa para marinig ang mga ito.',
+    'help.r.programs.a':
+        'Buksan ang Mga Programa. Ang mga programang kwalipikado ka ay may button na Apply. Masusubaybayan mo ang iyong aplikasyon sa Aking mga Aplikasyon.',
+    'help.r.language.q':
+        'Puwede ba akong gumamit ng Filipino o Bisaya, o ipabasa nang malakas ang teksto?',
+    'help.r.language.a':
+        'Oo. Piliin ang iyong wika sa itaas ng pahina. Pindutin ang button ng speaker sa tabi ng mga anunsyo at programa para marinig ang mga ito.',
     'help.r.password.q': 'Paano kung makalimutan ko ang aking password?',
-    'help.r.password.a': 'Gamitin ang Forgot Password sa login page. Kung wala kang email, matutulungan ka ng isang Barangay Health Worker na mabawi ang iyong account.',
+    'help.r.password.a':
+        'Gamitin ang Forgot Password sa login page. Kung wala kang email, matutulungan ka ng isang Barangay Health Worker na mabawi ang iyong account.',
     'help.r.myId.q': 'Nasaan ang aking Resident ID card?',
-    'help.r.myId.a': 'Pindutin ang Ipakita ang aking ID sa dashboard, o buksan ang Aking ID. Ipakita ito sa Barangay Hall o kapag kukunin mo ang benepisyo ng programa. Isa-scan ng kawani ang code para suriin ito.',
-    'help.r.claim.q': 'Naaprubahan ako sa isang programa. Kailan ko ito kukunin?',
-    'help.r.claim.a': 'Kapag nag-post ng petsa ang ahensya, makakatanggap ka ng abiso at lalabas ito sa Paparating para sa iyo sa iyong dashboard, kasama ang lugar at kung ano ang dadalhin.',
+    'help.r.myId.a':
+        'Pindutin ang Ipakita ang aking ID sa dashboard, o buksan ang Aking ID. Ipakita ito sa Barangay Hall o kapag kukunin mo ang benepisyo ng programa. Isa-scan ng kawani ang code para suriin ito.',
+    'help.r.claim.q':
+        'Naaprubahan ako sa isang programa. Kailan ko ito kukunin?',
+    'help.r.claim.a':
+        'Kapag nag-post ng petsa ang ahensya, makakatanggap ka ng abiso at lalabas ito sa Paparating para sa iyo sa iyong dashboard, kasama ang lugar at kung ano ang dadalhin.',
     'help.r.documents.q': 'Paano ako kukuha ng sertipiko ng barangay?',
-    'help.r.documents.a': 'Buksan ang Mga Sertipiko, piliin ang sertipiko at sabihin kung para saan ito. Aabisuhan ka kapag handa na. Kunin ito sa Barangay Hall dala ang valid ID.',
-    'help.r.concerns.q': 'Paano ako mag-uulat ng problema, o ng mali sa aking rekord?',
-    'help.r.concerns.a': 'Buksan ang Mag-ulat ng Problema, piliin kung tungkol saan ito at ilarawan. Sasagot ang barangay sa pamamagitan ng iyong mga abiso. Kung emergency, tumawag sa 911.',
+    'help.r.documents.a':
+        'Buksan ang Mga Sertipiko, piliin ang sertipiko at sabihin kung para saan ito. Aabisuhan ka kapag handa na. Kunin ito sa Barangay Hall dala ang valid ID.',
+    'help.r.concerns.q':
+        'Paano ako mag-uulat ng problema, o ng mali sa aking rekord?',
+    'help.r.concerns.a':
+        'Buksan ang Mag-ulat ng Problema, piliin kung tungkol saan ito at ilarawan. Sasagot ang barangay sa pamamagitan ng iyong mga abiso. Kung emergency, tumawag sa 911.',
     'dashboard.programs.title': 'Mga programa para sa iyo',
     'dashboard.programs.slotsLeft': '{count} na slot ang natitira',
     'dashboard.programs.until': 'Hanggang {date}',
     'dashboard.programs.view': 'Tingnan at mag-apply',
-    'dashboard.programs.more': 'Tingnan ang lahat ng {count} programa para sa iyo',
-    'dashboard.programs.empty': 'Wala pang angkop na programa ngayon. Panatilihing updated ang iyong impormasyon at maitutugma ka kapag may bumukas.',
+    'dashboard.programs.more':
+        'Tingnan ang lahat ng {count} programa para sa iyo',
+    'dashboard.programs.empty':
+        'Wala pang angkop na programa ngayon. Panatilihing updated ang iyong impormasyon at maitutugma ka kapag may bumukas.',
     'dashboard.feed.new': 'Bago',
 
     // Resident services (ID, household, certificates, reports, hotlines, claim schedules).
@@ -513,7 +705,8 @@ const fil: Dictionary = {
     'dashboard.schedules.tomorrow': 'Bukas',
     'dashboard.schedules.bring': 'Dalhin',
     'id.title': 'Aking Resident ID',
-    'id.subtitle': 'Ipakita ito sa Barangay Hall o kapag kukunin mo ang benepisyo ng programa. Isa-scan ng kawani ang code para suriin ito.',
+    'id.subtitle':
+        'Ipakita ito sa Barangay Hall o kapag kukunin mo ang benepisyo ng programa. Isa-scan ng kawani ang code para suriin ito.',
     'id.cardLabel': 'Resident ID Card',
     'id.residentId': 'Resident ID',
     'id.barangay': 'Barangay',
@@ -521,11 +714,29 @@ const fil: Dictionary = {
     'id.sex': 'Kasarian',
     'id.since': 'Nakarehistro',
     'id.qualifiesAs': 'Kwalipikado bilang',
-    'id.inactive': 'Hindi aktibo ang rekord na ito. Mangyaring pumunta sa Barangay Hall.',
-    'id.notOfficial': 'Resident card ng resiTrack. Hindi ito ID na inisyu ng gobyerno.',
-    'id.none': 'Lalabas dito ang iyong ID kapag na-verify na ng Barangay Health Worker ang iyong profile sa Barangay Hall.',
-    'id.brightness': 'Lakasan ang liwanag ng screen para madaling ma-scan ang code.',
+    'id.inactive':
+        'Hindi aktibo ang rekord na ito. Mangyaring pumunta sa Barangay Hall.',
+    'id.notOfficial':
+        'Resident card ng resiTrack. Hindi ito ID na inisyu ng gobyerno.',
+    'id.none':
+        'Lalabas dito ang iyong ID kapag na-verify na ng Barangay Health Worker ang iyong profile sa Barangay Hall.',
+    'id.brightness':
+        'Lakasan ang liwanag ng screen para madaling ma-scan ang code.',
     'id.scanHint': 'I-scan para ma-verify',
+    'id.save': 'I-save ang ID bilang larawan',
+    'id.saveHint': 'Magtabi ng kopya sa mga larawan ng iyong phone.',
+    'id.print': 'I-print ang ID',
+    'id.printHint': 'Mag-print ng kopya para sa iyong rekord.',
+    'id.notOfficialTitle':
+        'Ito ay resident card ng resiTrack, hindi ID na inisyu ng gobyerno.',
+    'id.notOfficialText':
+        'Gamitin ito sa mga serbisyo ng barangay at pagkuha ng benepisyo ng programa sa resiTrack.',
+    'id.useTitle': 'Saan ito gagamitin',
+    'id.useText':
+        'Ipakita ito sa {barangay} para sa sertipiko, pagkuha ng benepisyo, at payout.',
+    'id.safeTitle': 'Ingatan ito',
+    'id.safeText':
+        'Huwag i-post online ang iyong ID o ang code nito. Makikita rito ang iyong pangalan, kaarawan, at ID number.',
     'household.title': 'Aking Sambahayan',
     'household.subtitle': 'Ang iyong sambahayan ayon sa rekord ng barangay.',
     'household.number': 'Numero ng sambahayan',
@@ -537,32 +748,42 @@ const fil: Dictionary = {
     'household.age': '{age} taong gulang',
     'household.wrong': 'May mali o kulang? Hilingin sa barangay na itama ito.',
     'household.requestFix': 'Humiling ng pagtatama',
-    'household.leader': 'Lider ng sambahayan',
+    'household.leader': 'Puno ng sambahayan',
     'household.leaderIsYou': 'Ikaw ito',
-    'household.leaderTag': 'Lider',
-    'household.noLeaderTitle': 'Wala pang lider ang inyong sambahayan',
-    'household.noLeaderText': 'Bawat sambahayan ay may isang nasa hustong gulang na kumakatawan sa pamilya.',
-    'household.noLeaderKid': 'Hilingin sa isang nasa hustong gulang sa inyong pamilya na pumili.',
-    'household.chooseLeader': 'Pumili ng lider',
+    'household.leaderTag': 'Puno',
+    'household.noLeaderTitle': 'Wala pang puno ang inyong sambahayan',
+    'household.noLeaderText':
+        'Bawat sambahayan ay may isang nasa hustong gulang na kumakatawan sa pamilya.',
+    'household.noLeaderKid':
+        'Hilingin sa isang nasa hustong gulang sa inyong pamilya na pumili.',
+    'household.chooseLeader': 'Pumili ng puno',
     'household.changeLeader': 'Palitan',
     'household.leaderDialogTitle': 'Sino ang kumakatawan sa inyong sambahayan?',
-    'household.leaderDialogText': 'Pumili ng miyembrong 18 taong gulang pataas.',
+    'household.leaderDialogText':
+        'Pumili ng miyembrong 18 taong gulang pataas.',
     'household.leaderSave': 'I-save',
-    'household.none': 'Hindi ka pa naka-link sa isang sambahayan. Idinadagdag ka ng barangay sa isa habang nagpo-profile.',
+    'household.none':
+        'Hindi ka pa naka-link sa isang sambahayan. Idinadagdag ka ng barangay sa isa habang nagpo-profile.',
     'documents.title': 'Mga Sertipiko',
-    'documents.subtitle': 'Humiling ng sertipiko ng barangay dito, at kunin ito sa Barangay Hall kapag handa na.',
+    'documents.subtitle':
+        'Humiling ng sertipiko ng barangay dito, at kunin ito sa Barangay Hall kapag handa na.',
     'documents.new': 'Bagong kahilingan',
     'documents.type': 'Anong sertipiko?',
     'documents.type.residency': 'Certificate of Residency',
     'documents.type.indigency': 'Certificate of Indigency',
     'documents.type.clearance': 'Barangay Clearance',
-    'documents.typeHint.residency': 'Nagpapatunay na nakatira ka sa barangay na ito.',
-    'documents.typeHint.indigency': 'Para sa tulong medikal, pampalibing, o pang-eskwela.',
-    'documents.typeHint.clearance': 'Para sa trabaho, negosyo, o iba pang kailangan.',
+    'documents.typeHint.residency':
+        'Nagpapatunay na nakatira ka sa barangay na ito.',
+    'documents.typeHint.indigency':
+        'Para sa tulong medikal, pampalibing, o pang-eskwela.',
+    'documents.typeHint.clearance':
+        'Para sa trabaho, negosyo, o iba pang kailangan.',
     'documents.purpose': 'Para saan ito?',
-    'documents.purposePlaceholder': 'hal. Pag-aaplay ng trabaho, scholarship, bayarin sa ospital',
+    'documents.purposePlaceholder':
+        'hal. Pag-aaplay ng trabaho, scholarship, bayarin sa ospital',
     'documents.submit': 'Ipadala ang kahilingan',
-    'documents.pickupNote': 'Magdala ng valid ID kapag kukunin. Ang bayad, kung mayroon, ay sa Barangay Hall.',
+    'documents.pickupNote':
+        'Magdala ng valid ID kapag kukunin. Ang bayad, kung mayroon, ay sa Barangay Hall.',
     'documents.history': 'Iyong mga kahilingan',
     'documents.empty': 'Wala ka pang hiniling na sertipiko.',
     'documents.status.pending': 'Inihahanda',
@@ -577,7 +798,8 @@ const fil: Dictionary = {
     'documents.requestedOn': 'Hiniling noong {date}',
     'documents.readyHint': 'Kunin sa Barangay Hall. Magdala ng valid ID.',
     'concerns.title': 'Mag-ulat ng Problema',
-    'concerns.subtitle': 'Sabihin sa barangay ang problema sa inyong lugar, o mali sa iyong rekord. Aabisuhan ka kapag tumugon sila.',
+    'concerns.subtitle':
+        'Sabihin sa barangay ang problema sa inyong lugar, o mali sa iyong rekord. Aabisuhan ka kapag tumugon sila.',
     'concerns.category': 'Tungkol saan ito?',
     'concerns.category.streetlight': 'Ilaw sa kalye',
     'concerns.category.garbage': 'Koleksyon ng basura',
@@ -588,7 +810,8 @@ const fil: Dictionary = {
     'concerns.category.record_correction': 'Pagtatama sa aking rekord',
     'concerns.category.other': 'Iba pa',
     'concerns.description': 'Ano ang nangyari?',
-    'concerns.descriptionPlaceholder': 'Ilarawan ang problema. Para sa pagtatama, sabihin kung ano ang mali at ano dapat.',
+    'concerns.descriptionPlaceholder':
+        'Ilarawan ang problema. Para sa pagtatama, sabihin kung ano ang mali at ano dapat.',
     'concerns.location': 'Saan? (opsyonal)',
     'concerns.locationPlaceholder': 'hal. Purok 3, malapit sa kapilya',
     'concerns.submit': 'Ipadala ang ulat',
@@ -602,12 +825,34 @@ const fil: Dictionary = {
     'concerns.response': 'Tugon ng barangay',
     'concerns.sentOn': 'Ipinadala noong {date}',
     'hotlines.title': 'Mga Hotline',
-    'hotlines.subtitle': 'Pindutin ang numero para tumawag.',
+    'hotlines.subtitle':
+        'Humingi ng tulong kapag kailangan. Pindutin ang numero para tumawag.',
     'hotlines.national': 'Pambansa',
     'hotlines.barangay': 'Iyong barangay',
     'hotlines.city': 'Buong lungsod',
-    'hotlines.emptyBarangay': 'Hindi pa naidadagdag ng iyong barangay ang mga lokal na numero.',
+    'hotlines.emptyBarangay':
+        'Hindi pa naidadagdag ng iyong barangay ang mga lokal na numero.',
     'hotlines.call': 'Tumawag',
+    'hotlines.nationalHint':
+        'Mga opisyal na numero para sa emergency at tulong medikal, bukas sa lahat.',
+    'hotlines.barangayTitle': 'Mga hotline ng {barangay}',
+    'hotlines.barangayHint':
+        'Mga numerong idinagdag ng iyong barangay para sa lokal na tulong.',
+    'hotlines.cityHint': 'Mga numero para sa buong lungsod.',
+    'hotlines.emptyTitle': 'Wala pang lokal na numero',
+    'hotlines.emptyText': 'Bumalik mamaya, o magtanong sa Barangay Hall.',
+    'hotlines.help.title': 'Kailangan ng tulong ngayon?',
+    'hotlines.help.text': 'Tawagan ang numerong angkop sa nangyayari.',
+    'hotlines.help.emergency': 'Emergency na buhay ang nakataya',
+    'hotlines.help.medical': 'Tulong medikal',
+    'hotlines.help.fire': 'Sunog',
+    'hotlines.help.police': 'Pulis',
+    'hotlines.help.callNumber': 'Tumawag sa {number}',
+    'hotlines.help.concern': 'Mga problema sa barangay',
+    'hotlines.help.concernText': 'Hindi apurahan? I-report sa iyong barangay.',
+    'hotlines.help.tip':
+        'Pagtawag mo, sabihin ang iyong pangalan, barangay at purok, at kung ano ang nangyari.',
+    'concerns.pickTopic': 'Pumili ng paksa',
     'hotlines.category.emergency': 'Emergency',
     'hotlines.category.police': 'Pulis',
     'hotlines.category.fire': 'Bumbero',
@@ -617,7 +862,8 @@ const fil: Dictionary = {
     'hotlines.category.other': 'Iba pa',
     'programs.schedule.title': 'Kailan at saan kukunin',
     'programs.schedule.bring': 'Dalhin',
-    'programs.schedule.none': 'Wala pang petsa. Aabisuhan ka kapag may nai-post na.',
+    'programs.schedule.none':
+        'Wala pang petsa. Aabisuhan ka kapag may nai-post na.',
 };
 
 const ceb: Dictionary = {
@@ -629,7 +875,8 @@ const ceb: Dictionary = {
     'nav.myProfile': 'Impormasyon',
     'nav.darkMode': 'Ngitngit nga tema',
     'nav.lightMode': 'Hayag nga tema',
-    'nav.accountReactivationRequests': 'Mga Request sa Pag-reactivate sa Account',
+    'nav.accountReactivationRequests':
+        'Mga Request sa Pag-reactivate sa Account',
     'nav.partnerAgencies': 'Mga Partner Agency',
     'nav.residents': 'Mga Residente',
     'nav.pendingResidentAccounts': 'Mga Pending nga Account sa Residente',
@@ -655,21 +902,48 @@ const ceb: Dictionary = {
     'dashboard.subtitle': 'Mga programa, pahibalo, ug balita alang kanimo.',
     'dashboard.profile.title': 'Imong Impormasyon',
     'dashboard.profile.percentComplete': '{percent}% kompleto',
-    'dashboard.profile.addField': 'Idugang ang imong {field} aron matabangan ka nga makit-an ang mga programa nga angay kanimo.',
+    'dashboard.profile.addField':
+        'Idugang ang imong {field} aron makompleto ang imong impormasyon.',
     'dashboard.profile.addFieldMore':
-        'Idugang ang imong {field} ug {count} pa ka detalye aron matabangan ka nga makit-an ang mga programa nga angay kanimo.',
-    'dashboard.profile.complete': 'Kompleto na ang imong impormasyon. Maayo kaayo!',
+        'Idugang ang imong {field} ug {count} pa ka detalye aron makompleto ang imong impormasyon.',
+    'dashboard.profile.complete':
+        'Kompleto na ang imong impormasyon. Maayo kaayo!',
     'dashboard.profile.update': 'I-update ang Impormasyon',
     'dashboard.sectors.title': 'Kwalipikado Ka Isip',
-    'dashboard.sectors.empty': 'Wala pa sa pagkakaron - makita gihapon nimo ang mga programa nga bukas sa tanan sa imong feed.',
+    'dashboard.sectors.empty':
+        'Wala pa sa pagkakaron. Makita gihapon nimo ang mga programa nga bukas sa tanan sa imong feed.',
     'dashboard.feed.title': 'Mga Balita',
-    'dashboard.feed.empty': 'Wala pay sulod - dinhi mogawas ang mga programa ug pahibalo gikan sa barangay.',
+    'dashboard.feed.empty':
+        'Wala pay sulod. Dinhi mogawas ang mga programa ug pahibalo gikan sa barangay.',
     'dashboard.feed.markRead': 'Nabasa na',
     'dashboard.feed.viewAll': 'Tan-awa ang tanang pahibalo',
     'dashboard.applications.title': 'Akong mga Aplikasyon',
     'dashboard.applications.empty': 'Wala ka pay gi-apply nga programa.',
     'dashboard.applications.browse': 'Tan-awa ang mga programa',
     'dashboard.applications.viewAll': 'Tan-awa tanan',
+    'dashboard.verified': 'Beripikado nga residente',
+    'dashboard.greeting.morning': 'Maayong buntag,',
+    'dashboard.greeting.afternoon': 'Maayong hapon,',
+    'dashboard.greeting.evening': 'Maayong gabii,',
+    'dashboard.services.documentsHint':
+        'Barangay clearance, indigency, ug uban pa',
+    'dashboard.services.concernsHint': 'Ipadala ang reklamo o insidente',
+    'dashboard.services.householdHint':
+        'Tan-awa kinsa ang nagpuyo sa imong balay',
+    'dashboard.services.hotlinesHint': 'Pulis, bombero, panglawas, ug uban pa',
+    'dashboard.profile.part.verified': 'Beripikado sa barangay',
+    'dashboard.profile.part.household': 'Panimalay',
+    'dashboard.profile.part.contact': 'Paagi sa pagkontak',
+    'dashboard.profile.part.work': 'Trabaho ug kita',
+    'dashboard.profile.part.school': 'Edukasyon ug civil status',
+    'dashboard.profile.done': 'nahuman na',
+    'dashboard.profile.todo': 'wala pa',
+    'sidebar.upcoming': 'Umaabot',
+    'sidebar.viewDetails': 'Tan-awa ang detalye',
+    'dashboard.applications.applied': 'Nag-apply niadtong {date}',
+    'dashboard.applications.next': 'Sunod: {title}, {date}',
+    'dashboard.residentId': 'Resident ID',
+    'dashboard.pendingProfiling': 'Naghulat sa profiling',
 
     'field.contact_number': 'Numero sa Telepono',
     'field.email': 'Email',
@@ -682,12 +956,14 @@ const ceb: Dictionary = {
     'field.monthly_income': 'Buwanang Kita',
 
     'profile.title': 'Akong Impormasyon',
-    'profile.subtitle': 'Ipabag-o kanunay kini - gigamit namo kini aron itugma ka sa mga programa nga mahimo kang makatabang.',
+    'profile.subtitle':
+        'Ipabag-o kanunay kini. Gigamit namo kini aron itugma ka sa mga programa nga mahimo kang makatabang.',
     'profile.save': 'I-save ang mga Kausaban',
     'profile.pregnancyTitle': 'Pagburos',
     'profile.pregnantLabel': 'Nagburos ako',
     'profile.expectedMonth': 'Gilaomang bulan sa pagkatawo',
-    'profile.pregnancyHint': 'Kini kusa nga tangtangon 30 ka adlaw human sa maong bulan. Kuhaa ang tsek bisan kanus-a kung dili na kini magamit.',
+    'profile.pregnancyHint':
+        'Kini kusa nga tangtangon 30 ka adlaw human sa maong bulan. Kuhaa ang tsek bisan kanus-a kung dili na kini magamit.',
 
     'option.single': 'Walay Kapikas',
     'option.married': 'Minyo',
@@ -708,6 +984,23 @@ const ceb: Dictionary = {
     'announcements.title': 'Mga Pahibalo',
     'announcements.subtitleResident': 'Mga balita gikan sa imong barangay.',
     'announcements.empty': 'Wala pay pahibalo.',
+    'announcements.subtitleBarangay':
+        'Mga balita ug importanteng impormasyon gikan sa {barangay}.',
+    'announcements.search': 'Pangita og pahibalo',
+    'announcements.filterLabel': 'Ipakita ang usa ka matang sa pahibalo',
+    'announcements.type.all': 'Tanan',
+    'announcements.type.emergency': 'Emerhensya',
+    'announcements.type.program': 'Mga programa',
+    'announcements.type.event': 'Mga kalihokan',
+    'announcements.type.health': 'Panglawas',
+    'announcements.type.general': 'Kinatibuk-an',
+    'announcements.readMore': 'Basaha pa',
+    'announcements.edited': 'Gi-edit',
+    'announcements.showLess': 'Itago',
+    'announcements.noMatch':
+        'Walay mohaum nga pahibalo. Sulayi ang laing matang o pangita pag-usab.',
+    'dashboard.emergency.open': 'Basaha ang tibuok pahibalo',
+    'notifications.type.emergency': 'Emerhensya',
     'announcements.allResidents': 'Tanang residente',
     'announcements.expires': 'Mahuman sa {date}',
 
@@ -722,6 +1015,10 @@ const ceb: Dictionary = {
     'notifications.type.duplicate_alert': 'Duplicate',
     'notifications.type.system': 'Sistema',
     'notifications.type.account_reactivation': 'Pag-reactivate sa Account',
+    'notifications.type.profiling_required': 'Kinahanglan og Profiling',
+    'notifications.type.profiling_completed': 'Nahuman na ang Profiling',
+    'notifications.type.account_deletion': 'Pagtangtang sa Account',
+    'notifications.type.password_recovery': 'Pagbawi sa Account',
 
     'programs.available': 'Mga Bukas nga Programa',
     'programs.search': 'Pangitaa ang mga programa...',
@@ -730,7 +1027,8 @@ const ceb: Dictionary = {
     'programs.closed': 'Sirado',
     'programs.deadline': 'Katapusan sa aplikasyon: {date}',
     'programs.notSpecified': 'Wala gitino',
-    'programs.subtitle': 'Mga serbisyo sosyal gikan sa gobyerno pinaagi sa mga kasosyo nga ahensya.',
+    'programs.subtitle':
+        'Mga serbisyo sosyal gikan sa gobyerno pinaagi sa mga kasosyo nga ahensya.',
     'programs.emptyResident': 'Walay aktibo nga programa sa pagkakaron.',
     'programs.slotsOpen': 'bakante',
     'programs.slots': 'luna',
@@ -746,9 +1044,19 @@ const ceb: Dictionary = {
     'programs.step.approved': 'Giaprobahan',
     'programs.step.rejected': 'Wala giaprobahan',
     'programs.openPage': 'Ablihi ang tibuok panid',
+    'programs.eligibility': 'Kinsa ang puwede',
+    'programs.slotsFilled': 'slot nga napuno na',
+    'programs.noLimit': 'Walay limitasyon',
+    'programs.dates.range': '{start} hangtod {end}',
+    'programs.dates.from': 'Sugod {date}',
+    'programs.dates.until': 'Hangtod {date}',
+    'programs.rejectedHelp':
+        'Mahimo kang mangutana sa Barangay Hall bahin niini nga desisyon.',
+    'programs.rejectedBrowse': 'Tan-awa ang ubang programa para nimo',
     'programs.loadFailed': 'Dili ma-load kini nga programa. Sulayi pag-usab.',
     'programs.myApplications.title': 'Akong mga Aplikasyon',
-    'programs.myApplications.subtitle': 'Subaya ang kahimtang sa mga programa nga imong gi-applyan.',
+    'programs.myApplications.subtitle':
+        'Subaya ang kahimtang sa mga programa nga imong gi-applyan.',
     'programs.myApplications.empty': 'Wala ka pay gi-apply nga programa.',
     'programs.myApplications.browse': 'Tan-awa ang mga programa',
     'programs.myApplications.program': 'Programa',
@@ -756,35 +1064,51 @@ const ceb: Dictionary = {
     'programs.myApplications.applied': 'Petsa sa Aplikasyon',
     'nav.help': 'Tabang',
     'help.title': 'Tabang',
-    'help.subtitle': 'Mga tubag sa kasagarang pangutana bahin sa paggamit sa resiTrack.',
+    'help.subtitle':
+        'Mga tubag sa kasagarang pangutana bahin sa paggamit sa resiTrack.',
     'help.common': 'Kasagarang mga pangutana',
     'help.stillStuck': 'Nagkinahanglan pa og tabang?',
-    'help.stillStuckBody': 'Pangutana sa usa ka Barangay Health Worker o adto sa inyong Barangay Hall. Naa pay laing mga tubag sa FAQ.',
+    'help.stillStuckBody':
+        'Pangutana sa usa ka Barangay Health Worker o adto sa inyong Barangay Hall. Naa pay laing mga tubag sa FAQ.',
     'help.openFaq': 'Ablihi ang FAQ',
     'help.r.verify.q': 'Unsaon nako pagtapos sa akong pagparehistro?',
-    'help.r.verify.a': 'Adto sa inyong Barangay Hall nga dala ang usa ka valid ID. Susihon kini sa usa ka Barangay Health Worker ug kompletohon ang imong resident profile. Human niana, makuha nimo ang imong Resident ID.',
+    'help.r.verify.a':
+        'Adto sa inyong Barangay Hall nga dala ang usa ka valid ID. Susihon kini sa usa ka Barangay Health Worker ug kompletohon ang imong resident profile. Human niana, makuha nimo ang imong Resident ID.',
     'help.r.profile.q': 'Unsaon nako pag-update sa akong impormasyon?',
-    'help.r.profile.a': 'Ablihi ang Akong Impormasyon. Ang pagpadayon nga husto sa imong contact, trabaho ug pag-eskwela makatabang aron mahiangay ka sa hustong mga programa.',
+    'help.r.profile.a':
+        'Ablihi ang Akong Impormasyon. Ang pagpadayon nga husto sa imong contact, trabaho ug pag-eskwela makatabang aron mahiangay ka sa hustong mga programa.',
     'help.r.programs.q': 'Unsaon nako pag-apply sa usa ka programa?',
-    'help.r.programs.a': 'Ablihi ang Mga Programa. Ang mga programa nga kwalipikado ka adunay button nga Apply. Masubay nimo ang imong aplikasyon sa Akong mga Aplikasyon.',
-    'help.r.language.q': 'Mahimo ba nako gamiton ang Filipino o Bisaya, o ipabasa og kusog ang teksto?',
-    'help.r.language.a': 'Oo. Pilia ang imong pinulongan sa ibabaw sa panid. Pinduta ang button sa speaker tupad sa mga pahibalo ug programa aron madungog kini.',
+    'help.r.programs.a':
+        'Ablihi ang Mga Programa. Ang mga programa nga kwalipikado ka adunay button nga Apply. Masubay nimo ang imong aplikasyon sa Akong mga Aplikasyon.',
+    'help.r.language.q':
+        'Mahimo ba nako gamiton ang Filipino o Bisaya, o ipabasa og kusog ang teksto?',
+    'help.r.language.a':
+        'Oo. Pilia ang imong pinulongan sa ibabaw sa panid. Pinduta ang button sa speaker tupad sa mga pahibalo ug programa aron madungog kini.',
     'help.r.password.q': 'Unsa kon makalimtan nako ang akong password?',
-    'help.r.password.a': 'Gamita ang Forgot Password sa login page. Kon wala kay email, matabangan ka sa usa ka Barangay Health Worker nga mabawi ang imong account.',
+    'help.r.password.a':
+        'Gamita ang Forgot Password sa login page. Kon wala kay email, matabangan ka sa usa ka Barangay Health Worker nga mabawi ang imong account.',
     'help.r.myId.q': 'Asa ang akong Resident ID card?',
-    'help.r.myId.a': 'Pinduta ang Ipakita akong ID sa dashboard, o ablihi ang Akong ID. Ipakita kini sa Barangay Hall o kon mokuha ka sa benepisyo sa programa. I-scan sa kawani ang code aron susihon.',
-    'help.r.claim.q': 'Naaprobahan ko sa usa ka programa. Kanus-a nako kini kuhaon?',
-    'help.r.claim.a': 'Kon mag-post og petsa ang ahensya, makadawat ka og pahibalo ug makita kini sa Umaabot para nimo sa imong dashboard, uban ang lugar ug unsay dad-on.',
+    'help.r.myId.a':
+        'Pinduta ang Ipakita akong ID sa dashboard, o ablihi ang Akong ID. Ipakita kini sa Barangay Hall o kon mokuha ka sa benepisyo sa programa. I-scan sa kawani ang code aron susihon.',
+    'help.r.claim.q':
+        'Naaprobahan ko sa usa ka programa. Kanus-a nako kini kuhaon?',
+    'help.r.claim.a':
+        'Kon mag-post og petsa ang ahensya, makadawat ka og pahibalo ug makita kini sa Umaabot para nimo sa imong dashboard, uban ang lugar ug unsay dad-on.',
     'help.r.documents.q': 'Unsaon nako pagkuha og sertipiko sa barangay?',
-    'help.r.documents.a': 'Ablihi ang Mga Sertipiko, pilia ang sertipiko ug isulti kon para asa kini. Pahibaw-an ka kon andam na. Kuhaa kini sa Barangay Hall uban ang valid ID.',
-    'help.r.concerns.q': 'Unsaon nako pagreport og problema, o sayop sa akong rekord?',
-    'help.r.concerns.a': 'Ablihi ang Pagreport og Problema, pilia kon mahitungod asa ug ihulagway kini. Motubag ang barangay pinaagi sa imong mga pahibalo. Kon emerhensya, tawag sa 911.',
+    'help.r.documents.a':
+        'Ablihi ang Mga Sertipiko, pilia ang sertipiko ug isulti kon para asa kini. Pahibaw-an ka kon andam na. Kuhaa kini sa Barangay Hall uban ang valid ID.',
+    'help.r.concerns.q':
+        'Unsaon nako pagreport og problema, o sayop sa akong rekord?',
+    'help.r.concerns.a':
+        'Ablihi ang Pagreport og Problema, pilia kon mahitungod asa ug ihulagway kini. Motubag ang barangay pinaagi sa imong mga pahibalo. Kon emerhensya, tawag sa 911.',
     'dashboard.programs.title': 'Mga programa para nimo',
     'dashboard.programs.slotsLeft': '{count} ka slot ang nahabilin',
     'dashboard.programs.until': 'Hangtod {date}',
     'dashboard.programs.view': 'Tan-awa ug mag-apply',
-    'dashboard.programs.more': 'Tan-awa ang tanang {count} ka programa para nimo',
-    'dashboard.programs.empty': 'Wala pay hustong programa karon. Padayona ang pag-update sa imong impormasyon aron mahiangay ka kon naay maablihan.',
+    'dashboard.programs.more':
+        'Tan-awa ang tanang {count} ka programa para nimo',
+    'dashboard.programs.empty':
+        'Wala pay hustong programa karon. Padayona ang pag-update sa imong impormasyon aron mahiangay ka kon naay maablihan.',
     'dashboard.feed.new': 'Bag-o',
 
     // Resident services (ID, household, certificates, reports, hotlines, claim schedules).
@@ -811,7 +1135,8 @@ const ceb: Dictionary = {
     'dashboard.schedules.tomorrow': 'Ugma',
     'dashboard.schedules.bring': 'Dad-a',
     'id.title': 'Akong Resident ID',
-    'id.subtitle': 'Ipakita kini sa Barangay Hall o kon mokuha ka sa benepisyo sa programa. I-scan sa kawani ang code aron susihon.',
+    'id.subtitle':
+        'Ipakita kini sa Barangay Hall o kon mokuha ka sa benepisyo sa programa. I-scan sa kawani ang code aron susihon.',
     'id.cardLabel': 'Resident ID Card',
     'id.residentId': 'Resident ID',
     'id.barangay': 'Barangay',
@@ -819,11 +1144,28 @@ const ceb: Dictionary = {
     'id.sex': 'Sekso',
     'id.since': 'Narehistro',
     'id.qualifiesAs': 'Kwalipikado isip',
-    'id.inactive': 'Dili aktibo kini nga rekord. Palihug adto sa Barangay Hall.',
-    'id.notOfficial': 'Resident card sa resiTrack. Dili kini ID nga gi-isyu sa gobyerno.',
-    'id.none': 'Makita dinhi imong ID kon ma-verify na sa Barangay Health Worker imong profile sa Barangay Hall.',
+    'id.inactive':
+        'Dili aktibo kini nga rekord. Palihug adto sa Barangay Hall.',
+    'id.notOfficial':
+        'Resident card sa resiTrack. Dili kini ID nga gi-isyu sa gobyerno.',
+    'id.none':
+        'Makita dinhi imong ID kon ma-verify na sa Barangay Health Worker imong profile sa Barangay Hall.',
     'id.brightness': 'Pasigaa ang screen aron dali ma-scan ang code.',
     'id.scanHint': 'I-scan aron ma-verify',
+    'id.save': 'I-save ang ID isip litrato',
+    'id.saveHint': 'Pagtipig og kopya sa mga litrato sa imong phone.',
+    'id.print': 'I-print ang ID',
+    'id.printHint': 'Pag-print og kopya para sa imong rekord.',
+    'id.notOfficialTitle':
+        'Kini usa ka resident card sa resiTrack, dili ID nga gi-isyu sa gobyerno.',
+    'id.notOfficialText':
+        'Gamita kini sa mga serbisyo sa barangay ug pagkuha sa benepisyo sa programa sa resiTrack.',
+    'id.useTitle': 'Asa kini gamiton',
+    'id.useText':
+        'Ipakita kini sa {barangay} para sa sertipiko, pagkuha sa benepisyo, ug payout.',
+    'id.safeTitle': 'Amping kini',
+    'id.safeText':
+        'Ayaw i-post online ang imong ID o ang code niini. Makita dinhi imong ngalan, adlaw nga natawo, ug ID number.',
     'household.title': 'Akong Panimalay',
     'household.subtitle': 'Imong panimalay sumala sa rekord sa barangay.',
     'household.number': 'Numero sa panimalay',
@@ -833,34 +1175,45 @@ const ceb: Dictionary = {
     'household.members': 'Mga miyembro ({count})',
     'household.you': 'Ikaw',
     'household.age': '{age} ka tuig',
-    'household.wrong': 'Naay sayop o kulang? Hangyoa ang barangay nga ayohon kini.',
+    'household.wrong':
+        'Naay sayop o kulang? Hangyoa ang barangay nga ayohon kini.',
     'household.requestFix': 'Pangayo og pagtul-id',
-    'household.leader': 'Lider sa panimalay',
+    'household.leader': 'Pangulo sa panimalay',
     'household.leaderIsYou': 'Ikaw kini',
-    'household.leaderTag': 'Lider',
-    'household.noLeaderTitle': 'Wala pay lider ang inyong panimalay',
-    'household.noLeaderText': 'Ang matag panimalay adunay usa ka hamtong nga mo-representar sa pamilya.',
-    'household.noLeaderKid': 'Hangyoa ang usa ka hamtong sa inyong pamilya nga mopili.',
-    'household.chooseLeader': 'Pagpili og lider',
+    'household.leaderTag': 'Pangulo',
+    'household.noLeaderTitle': 'Wala pay pangulo ang inyong panimalay',
+    'household.noLeaderText':
+        'Ang matag panimalay adunay usa ka hamtong nga mo-representar sa pamilya.',
+    'household.noLeaderKid':
+        'Hangyoa ang usa ka hamtong sa inyong pamilya nga mopili.',
+    'household.chooseLeader': 'Pagpili og pangulo',
     'household.changeLeader': 'Usba',
-    'household.leaderDialogTitle': 'Kinsa ang mo-representar sa inyong panimalay?',
+    'household.leaderDialogTitle':
+        'Kinsa ang mo-representar sa inyong panimalay?',
     'household.leaderDialogText': 'Pagpili og miyembro nga 18 anyos pataas.',
     'household.leaderSave': 'I-save',
-    'household.none': 'Wala pa ka ma-link sa usa ka panimalay. Idugang ka sa barangay samtang nag-profile.',
+    'household.none':
+        'Wala pa ka ma-link sa usa ka panimalay. Idugang ka sa barangay samtang nag-profile.',
     'documents.title': 'Mga Sertipiko',
-    'documents.subtitle': 'Pangayo og sertipiko sa barangay dinhi, dayon kuhaa sa Barangay Hall kon andam na.',
+    'documents.subtitle':
+        'Pangayo og sertipiko sa barangay dinhi, dayon kuhaa sa Barangay Hall kon andam na.',
     'documents.new': 'Bag-ong hangyo',
     'documents.type': 'Unsang sertipiko?',
     'documents.type.residency': 'Certificate of Residency',
     'documents.type.indigency': 'Certificate of Indigency',
     'documents.type.clearance': 'Barangay Clearance',
-    'documents.typeHint.residency': 'Nagpamatuod nga nagpuyo ka niining barangay.',
-    'documents.typeHint.indigency': 'Para sa tabang medikal, sa lubong, o sa eskwelahan.',
-    'documents.typeHint.clearance': 'Para sa trabaho, negosyo, o uban pang kinahanglanon.',
+    'documents.typeHint.residency':
+        'Nagpamatuod nga nagpuyo ka niining barangay.',
+    'documents.typeHint.indigency':
+        'Para sa tabang medikal, sa lubong, o sa eskwelahan.',
+    'documents.typeHint.clearance':
+        'Para sa trabaho, negosyo, o uban pang kinahanglanon.',
     'documents.purpose': 'Para asa kini?',
-    'documents.purposePlaceholder': 'pananglitan: Pag-aplay og trabaho, scholarship, bayranan sa ospital',
+    'documents.purposePlaceholder':
+        'pananglitan: Pag-aplay og trabaho, scholarship, bayranan sa ospital',
     'documents.submit': 'Ipadala ang hangyo',
-    'documents.pickupNote': 'Pagdala og valid ID kon kuhaon na. Ang bayad, kon naa, sa Barangay Hall bayran.',
+    'documents.pickupNote':
+        'Pagdala og valid ID kon kuhaon na. Ang bayad, kon naa, sa Barangay Hall bayran.',
     'documents.history': 'Imong mga hangyo',
     'documents.empty': 'Wala pa kay gipangayo nga sertipiko.',
     'documents.status.pending': 'Giandam pa',
@@ -875,7 +1228,8 @@ const ceb: Dictionary = {
     'documents.requestedOn': 'Gipangayo niadtong {date}',
     'documents.readyHint': 'Kuhaa sa Barangay Hall. Pagdala og valid ID.',
     'concerns.title': 'Pagreport og Problema',
-    'concerns.subtitle': 'Isulti sa barangay ang problema sa inyong lugar, o sayop sa imong rekord. Pahibaw-an ka kon motubag sila.',
+    'concerns.subtitle':
+        'Isulti sa barangay ang problema sa inyong lugar, o sayop sa imong rekord. Pahibaw-an ka kon motubag sila.',
     'concerns.category': 'Mahitungod asa kini?',
     'concerns.category.streetlight': 'Suga sa dalan',
     'concerns.category.garbage': 'Pagkolekta sa basura',
@@ -886,7 +1240,8 @@ const ceb: Dictionary = {
     'concerns.category.record_correction': 'Pagtul-id sa akong rekord',
     'concerns.category.other': 'Uban pa',
     'concerns.description': 'Unsay nahitabo?',
-    'concerns.descriptionPlaceholder': 'Ihulagway ang problema. Para sa pagtul-id, isulti kon unsay sayop ug unsa unta.',
+    'concerns.descriptionPlaceholder':
+        'Ihulagway ang problema. Para sa pagtul-id, isulti kon unsay sayop ug unsa unta.',
     'concerns.location': 'Asa? (kon gusto)',
     'concerns.locationPlaceholder': 'pananglitan: Purok 3, duol sa kapilya',
     'concerns.submit': 'Ipadala ang report',
@@ -900,12 +1255,34 @@ const ceb: Dictionary = {
     'concerns.response': 'Tubag sa barangay',
     'concerns.sentOn': 'Gipadala niadtong {date}',
     'hotlines.title': 'Mga Hotline',
-    'hotlines.subtitle': 'Pinduta ang numero aron motawag.',
+    'hotlines.subtitle':
+        'Pangayo og tabang kon kinahanglan. Pinduta ang numero aron motawag.',
     'hotlines.national': 'Nasyonal',
     'hotlines.barangay': 'Imong barangay',
     'hotlines.city': 'Tibuok siyudad',
-    'hotlines.emptyBarangay': 'Wala pa madugang sa imong barangay ang mga lokal nga numero.',
+    'hotlines.emptyBarangay':
+        'Wala pa madugang sa imong barangay ang mga lokal nga numero.',
     'hotlines.call': 'Tawag',
+    'hotlines.nationalHint':
+        'Mga opisyal nga numero para sa emerhensya ug tabang medikal, bukas sa tanan.',
+    'hotlines.barangayTitle': 'Mga hotline sa {barangay}',
+    'hotlines.barangayHint':
+        'Mga numero nga gidugang sa imong barangay para sa lokal nga tabang.',
+    'hotlines.cityHint': 'Mga numero para sa tibuok siyudad.',
+    'hotlines.emptyTitle': 'Wala pay lokal nga numero',
+    'hotlines.emptyText': 'Balik unya, o pangutana sa Barangay Hall.',
+    'hotlines.help.title': 'Kinahanglan og tabang karon?',
+    'hotlines.help.text': 'Tawagi ang numero nga angay sa nahitabo.',
+    'hotlines.help.emergency': 'Emerhensya nga delikado ang kinabuhi',
+    'hotlines.help.medical': 'Tabang medikal',
+    'hotlines.help.fire': 'Sunog',
+    'hotlines.help.police': 'Pulis',
+    'hotlines.help.callNumber': 'Tawag sa {number}',
+    'hotlines.help.concern': 'Mga problema sa barangay',
+    'hotlines.help.concernText': 'Dili dinalian? I-report sa imong barangay.',
+    'hotlines.help.tip':
+        'Inig tawag nimo, isulti ang imong ngalan, barangay ug purok, ug unsa ang nahitabo.',
+    'concerns.pickTopic': 'Pagpili og hilisgutan',
     'hotlines.category.emergency': 'Emerhensya',
     'hotlines.category.police': 'Pulis',
     'hotlines.category.fire': 'Bombero',
@@ -915,12 +1292,17 @@ const ceb: Dictionary = {
     'hotlines.category.other': 'Uban pa',
     'programs.schedule.title': 'Kanus-a ug asa kuhaon',
     'programs.schedule.bring': 'Dad-a',
-    'programs.schedule.none': 'Wala pay petsa. Pahibaw-an ka dayon kon naay ma-post.',
+    'programs.schedule.none':
+        'Wala pay petsa. Pahibaw-an ka dayon kon naay ma-post.',
 };
 
 export const TRANSLATIONS: Record<Language, Dictionary> = { en, fil, ceb };
 
-export function translate(language: Language, key: string, vars?: Record<string, string | number>): string {
+export function translate(
+    language: Language,
+    key: string,
+    vars?: Record<string, string | number>,
+): string {
     let text = TRANSLATIONS[language]?.[key] ?? TRANSLATIONS.en[key] ?? key;
 
     if (vars) {

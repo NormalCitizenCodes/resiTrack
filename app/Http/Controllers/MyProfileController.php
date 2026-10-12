@@ -61,15 +61,25 @@ class MyProfileController extends Controller
         // needs no certificate. It is marked self-reported so staff and programs can tell.
         $pregnancyNote = $this->applyPregnancy($request, $resident);
 
+        // Saving an unchanged form must not re-run classification or add an Activity Log entry,
+        // or repeated saves would bury the barangay's real entries.
+        $changed = array_keys($resident->getDirty());
+
+        if ($changed === []) {
+            return redirect()->route('my-profile.edit')->with('success', 'Your profile was updated.');
+        }
+
         $resident->save();
 
         // Socio-economic edits (education/employment status) and a pregnancy can change which
         // sectors this resident belongs to, e.g. OSY - same as staff updates.
         $this->classifier->classify($resident);
 
+        // Field names only: the values (income, contact details) stay out of the log.
         AuditLogger::record('update', 'residents', $resident->id, null, array_filter([
             'name' => $resident->full_name,
             'source' => 'self_service',
+            'fields' => $changed,
             'pregnancy' => $pregnancyNote,
         ]));
 

@@ -40,7 +40,12 @@ export function IntroSplash() {
             // Private mode: the splash simply plays again next visit.
         }
 
-        const finish = () => root.classList.remove('intro-pending', 'intro-glide', 'intro-hide-logo');
+        const finish = () =>
+            root.classList.remove(
+                'intro-pending',
+                'intro-glide',
+                'intro-hide-logo',
+            );
 
         const fillTimer = window.setTimeout(() => setFilled(true), FILL_AT);
 
@@ -67,7 +72,10 @@ export function IntroSplash() {
             setLanded(true);
         }, GLIDE_AT + GLIDE_MS);
 
-        const doneTimer = window.setTimeout(finish, GLIDE_AT + GLIDE_MS + SWAP_MS + 60);
+        const doneTimer = window.setTimeout(
+            finish,
+            GLIDE_AT + GLIDE_MS + SWAP_MS + 60,
+        );
         const failsafe = window.setTimeout(finish, FAILSAFE_MS);
 
         return () => {
@@ -81,21 +89,30 @@ export function IntroSplash() {
     }, []);
 
     return (
-        <div data-intro-overlay aria-hidden="true" className="fixed inset-0 z-[100] items-center justify-center">
+        <div
+            data-intro-overlay
+            aria-hidden="true"
+            className="fixed inset-0 z-[100] items-center justify-center"
+        >
             <div
                 className="absolute inset-0 bg-background transition-opacity ease-out"
-                style={{ opacity: glide ? 0 : 1, transitionDuration: `${GLIDE_MS * 0.7}ms` }}
+                style={{
+                    opacity: glide ? 0 : 1,
+                    transitionDuration: `${GLIDE_MS * 0.7}ms`,
+                }}
             />
             <div
                 ref={groupRef}
                 className="relative flex items-center gap-2 ease-[cubic-bezier(0.76,0,0.24,1)]"
                 style={{
-                    transform: glide ? `translate(${glide.x}px, ${glide.y}px) scale(1)` : 'translate(0px, 0px) scale(1.9)',
+                    transform: glide
+                        ? `translate(${glide.x}px, ${glide.y}px) scale(1)`
+                        : 'translate(0px, 0px) scale(1.9)',
                     opacity: landed ? 0 : 1,
                     transition: `transform ${GLIDE_MS}ms cubic-bezier(0.76, 0, 0.24, 1), opacity ${SWAP_MS}ms ease-out`,
                 }}
             >
-                <AppLogoIcon className="animate-in fade-in-0 zoom-in-75 size-9 duration-700 fill-mode-both" />
+                <AppLogoIcon className="size-9 animate-in duration-700 fade-in-0 fill-mode-both zoom-in-75" />
                 <span className="relative text-lg font-semibold tracking-tight">
                     {/* Fades out once the solid copy has fully covered it: its stroke would otherwise leave the wordmark looking bolder than the header's. */}
                     <span
@@ -103,7 +120,9 @@ export function IntroSplash() {
                         style={{
                             WebkitTextStroke: '0.6px var(--foreground)',
                             opacity: filled ? 0 : 1,
-                            transition: filled ? `opacity 200ms ease-out ${FILL_MS}ms` : undefined,
+                            transition: filled
+                                ? `opacity 200ms ease-out ${FILL_MS}ms`
+                                : undefined,
                         }}
                     >
                         resiTrack
@@ -112,7 +131,9 @@ export function IntroSplash() {
                     <span
                         className="absolute inset-0 text-foreground"
                         style={{
-                            clipPath: filled ? 'inset(0 0 0 0)' : 'inset(0 100% 0 0)',
+                            clipPath: filled
+                                ? 'inset(0 0 0 0)'
+                                : 'inset(0 100% 0 0)',
                             transition: `clip-path ${FILL_MS}ms cubic-bezier(0.65, 0, 0.35, 1)`,
                         }}
                     >

@@ -129,25 +129,25 @@ class DemoStorySeeder extends Seeder
 
         return [
             ['barangay' => 'Barangay 22', 'purok' => 'Purok 3', 'address' => '128 Tiano Brothers Street', 'fourps' => true, 'members' => [
-                $m('Nena', 'Baguio', 'Ramirez', 'female', 68, 'widowed', 'Sari-sari store owner', 3500, 'elementary', 'graduated', ['solo' => true, 'key' => 'nena', 'philsys' => '4421-7788-1203']),
-                $m('Ramon', 'Baguio', 'Ramirez', 'male', 44, 'married', 'Tricycle driver', 12000, 'highschool', 'graduated'),
+                $m('Nena', 'Baguio', 'Ramirez', 'female', 68, 'widowed', 'Sari-sari store owner', 3500, 'elementary', 'graduated', ['solo' => true, 'key' => 'nena', 'philsys' => '4421-7788-1203', 'leader' => true]),
+                $m('Ramon', 'Baguio', 'Ramirez', 'male', 44, 'married', 'Tricycle driver', 12000, 'highschool', 'graduated', ['mother' => 'Nena']),
                 $m('Elena', 'Cabalfin', 'Ramirez', 'female', 41, 'married', 'Market vendor', 5000, 'highschool', 'graduated'),
-                $m('Jhun', 'Cabalfin', 'Ramirez', 'male', 19, 'single', null, null, 'highschool', 'not_enrolled'),
-                $m('Mika', 'Cabalfin', 'Ramirez', 'female', 10, 'single', null, null, 'elementary', 'enrolled'),
+                $m('Jhun', 'Cabalfin', 'Ramirez', 'male', 19, 'single', null, null, 'highschool', 'not_enrolled', ['mother' => 'Elena', 'father' => 'Ramon']),
+                $m('Mika', 'Cabalfin', 'Ramirez', 'female', 10, 'single', null, null, 'elementary', 'enrolled', ['mother' => 'Elena', 'father' => 'Ramon']),
             ]],
             ['barangay' => 'Barangay 22', 'purok' => 'Purok 3', 'address' => '131 Tiano Brothers Street', 'members' => [
                 $m('Ernesto', 'Lagahit', 'Cabahug', 'male', 71, 'married', null, 0, 'elementary', 'graduated', ['key' => 'ernesto']),
                 $m('Maribel', 'Sabellano', 'Cabahug', 'female', 66, 'married', 'Laundry worker', 2000, 'elementary', 'graduated', ['philsys' => '5530-2211-9087']),
             ]],
             ['barangay' => 'Barangay 22', 'purok' => 'Purok 1', 'address' => '42 Velez Street', 'members' => [
-                $m('Teresita', 'Nacua', 'Dela Pena', 'female', 34, 'separated', 'Cashier', 9000, 'college', 'graduated', ['solo' => true, 'key' => 'teresita']),
-                $m('Angelo', 'Nacua', 'Dela Pena', 'male', 12, 'single', null, null, 'elementary', 'enrolled'),
-                $m('Bea', 'Nacua', 'Dela Pena', 'female', 8, 'single', null, null, 'elementary', 'enrolled'),
+                $m('Teresita', 'Nacua', 'Dela Pena', 'female', 34, 'separated', 'Cashier', 9000, 'college', 'graduated', ['solo' => true, 'key' => 'teresita', 'leader' => true]),
+                $m('Angelo', 'Nacua', 'Dela Pena', 'male', 12, 'single', null, null, 'elementary', 'enrolled', ['mother' => 'Teresita']),
+                $m('Bea', 'Nacua', 'Dela Pena', 'female', 8, 'single', null, null, 'elementary', 'enrolled', ['mother' => 'Teresita']),
             ]],
             ['barangay' => 'Barangay 22', 'purok' => 'Purok 2', 'address' => '17 Yacapin Street', 'fourps' => true, 'members' => [
                 $m('Bernardo', 'Uy', 'Ocampo', 'male', 47, 'married', 'Watch repairer', 6000, 'vocational', 'graduated', ['pwd' => true]),
                 $m('Liza', 'Ramos', 'Ocampo', 'female', 45, 'married', 'Seamstress', 4500, 'highschool', 'graduated'),
-                $m('Carl', 'Ramos', 'Ocampo', 'male', 22, 'single', null, null, 'highschool', 'not_enrolled'),
+                $m('Carl', 'Ramos', 'Ocampo', 'male', 22, 'single', null, null, 'highschool', 'not_enrolled', ['mother' => 'Liza', 'father' => 'Bernardo']),
             ]],
             ['barangay' => 'Barangay 22', 'purok' => 'Purok 4', 'address' => '9 Hayes Street', 'members' => [
                 $m('Dennis', 'Arcilla', 'Tumulak', 'male', 30, 'married', 'Construction worker', 11000, 'highschool', 'graduated'),
@@ -155,8 +155,8 @@ class DemoStorySeeder extends Seeder
             ]],
             ['barangay' => 'Barangay 22', 'purok' => 'Purok 4', 'address' => '11 Hayes Street', 'members' => [
                 $m('Mildred', 'Gorgonio', 'Abella', 'female', 42, 'widowed', 'Housekeeper', 7000, 'highschool', 'graduated', ['solo' => true]),
-                $m('Kristine', 'Gorgonio', 'Abella', 'female', 18, 'single', null, null, 'highschool', 'not_enrolled'),
-                $m('Paolo', 'Gorgonio', 'Abella', 'male', 15, 'single', null, null, 'highschool', 'enrolled'),
+                $m('Kristine', 'Gorgonio', 'Abella', 'female', 18, 'single', null, null, 'highschool', 'not_enrolled', ['mother' => 'Mildred']),
+                $m('Paolo', 'Gorgonio', 'Abella', 'male', 15, 'single', null, null, 'highschool', 'enrolled', ['mother' => 'Mildred']),
             ]],
             ['barangay' => 'Barangay 22', 'purok' => 'Purok 2', 'address' => '25 Chavez Street', 'members' => [
                 $m('Rodolfo', 'Encabo', 'Silva', 'male', 62, 'widowed', 'Security guard', 8000, 'highschool', 'graduated'),
@@ -166,7 +166,7 @@ class DemoStorySeeder extends Seeder
             ]],
             ['barangay' => 'Barangay 21', 'purok' => 'Purok 2', 'address' => '14 Pabayo Street', 'members' => [
                 $m('Marites', 'Lagos', 'Villarin', 'female', 29, 'single', 'Call center agent', 15000, 'college', 'graduated', ['solo' => true]),
-                $m('Zion', 'Lagos', 'Villarin', 'male', 5, 'single', null, null, 'none', 'not_enrolled'),
+                $m('Zion', 'Lagos', 'Villarin', 'male', 5, 'single', null, null, 'none', 'not_enrolled', ['mother' => 'Marites']),
             ]],
             ['barangay' => 'Barangay 23', 'purok' => 'Purok 1', 'address' => '20 Osmena Street', 'members' => [
                 $m('Lorna', 'Gaviola', 'Mabini', 'female', 35, 'married', 'Nurse aide', 10000, 'vocational', 'graduated', ['philsys' => '7723-1120-5544']),
@@ -179,7 +179,8 @@ class DemoStorySeeder extends Seeder
             ['barangay' => 'Barangay 24', 'purok' => 'Purok 1', 'address' => '3 Mabini Street', 'members' => [
                 $m('Rodrigo', 'Miranda', 'Uy', 'male', 74, 'married', null, 0, 'elementary', 'graduated'),
                 $m('Consolacion', 'Pepito', 'Uy', 'female', 72, 'married', null, 0, 'elementary', 'graduated'),
-                $m('Kevin', 'Pepito', 'Uy', 'male', 16, 'single', null, null, 'highschool', 'enrolled'),
+                // His parents work away; his grandmother raises him.
+                $m('Kevin', 'Pepito', 'Uy', 'male', 16, 'single', null, null, 'highschool', 'enrolled', ['guardian' => 'Consolacion']),
             ]],
         ];
     }
@@ -233,6 +234,22 @@ class DemoStorySeeder extends Seeder
             }
 
             AuditLog::create(['user_id' => $bhw->id, 'action' => 'create', 'table_affected' => 'residents', 'record_id' => $resident->id, 'new_value' => json_encode(['name' => $resident->full_name]), 'performed_at' => $registered, 'created_at' => $registered, 'updated_at' => $registered]);
+        }
+
+        // Family links name another member of the same household by first name.
+        $byName = collect($created)->keyBy('first_name');
+        foreach ($spec['members'] as $i => $member) {
+            $links = array_filter([
+                'mother_resident_id' => isset($member['mother']) ? $byName[$member['mother']]->id : null,
+                'father_resident_id' => isset($member['father']) ? $byName[$member['father']]->id : null,
+                'guardian_resident_id' => isset($member['guardian']) ? $byName[$member['guardian']]->id : null,
+            ]);
+            if ($links !== []) {
+                $created[$i]->forceFill($links)->saveQuietly();
+            }
+            if ($member['leader'] ?? false) {
+                $household->forceFill(['leader_resident_id' => $created[$i]->id])->saveQuietly();
+            }
         }
 
         HouseholdWellbeingAssessment::create([

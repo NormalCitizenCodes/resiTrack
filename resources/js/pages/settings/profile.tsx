@@ -15,7 +15,11 @@ type PageProps = {
     auth: Auth;
 };
 
-export default function Profile({ mustVerifyEmail }: { mustVerifyEmail: boolean }) {
+export default function Profile({
+    mustVerifyEmail,
+}: {
+    mustVerifyEmail: boolean;
+}) {
     const { auth } = usePage<PageProps>().props;
 
     return (
@@ -86,7 +90,8 @@ export default function Profile({ mustVerifyEmail }: { mustVerifyEmail: boolean 
                                         href={notice()}
                                         className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
                                     >
-                                        Verify it with Google or at your Barangay Hall.
+                                        Verify it with Google or at your
+                                        Barangay Hall.
                                     </Link>
                                 </p>
                             )}

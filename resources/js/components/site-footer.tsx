@@ -21,21 +21,35 @@ const legal = [
     { label: 'Terms of Use', href: '/terms' },
 ];
 
-function Column({ title, links, delay }: { title: string; links: { label: string; href: string }[]; delay: number }) {
+function Column({
+    title,
+    links,
+    delay,
+}: {
+    title: string;
+    links: { label: string; href: string }[];
+    delay: number;
+}) {
     return (
         <ScrollReveal delay={delay}>
-            <h2 className="border-b border-white/20 pb-2 text-xs font-semibold uppercase tracking-[0.15em] text-white">
+            <h2 className="border-b border-white/20 pb-2 text-xs font-semibold tracking-[0.15em] text-white uppercase">
                 {title}
             </h2>
             <ul className="mt-4 space-y-2.5 text-sm">
                 {links.map((link) => (
                     <li key={link.label}>
                         {link.href.includes('#') ? (
-                            <a href={link.href} className="inline-block text-white/75 transition duration-200 hover:translate-x-1 hover:text-white motion-reduce:transition-none motion-reduce:hover:translate-x-0">
+                            <a
+                                href={link.href}
+                                className="inline-block text-white/75 transition duration-200 hover:translate-x-1 hover:text-white motion-reduce:transition-none motion-reduce:hover:translate-x-0"
+                            >
                                 {link.label}
                             </a>
                         ) : (
-                            <Link href={link.href} className="inline-block text-white/75 transition duration-200 hover:translate-x-1 hover:text-white motion-reduce:transition-none motion-reduce:hover:translate-x-0">
+                            <Link
+                                href={link.href}
+                                className="inline-block text-white/75 transition duration-200 hover:translate-x-1 hover:text-white motion-reduce:transition-none motion-reduce:hover:translate-x-0"
+                            >
                                 {link.label}
                             </Link>
                         )}
@@ -58,13 +72,16 @@ export function SiteFooter() {
                 <ScrollReveal>
                     <div className="flex items-center gap-2">
                         <AppLogoIcon className="size-9 rounded-md bg-white/95 p-1" />
-                        <span className="text-lg font-semibold tracking-tight">resiTrack</span>
+                        <span className="text-lg font-semibold tracking-tight">
+                            resiTrack
+                        </span>
                     </div>
                     <p className="mt-4 max-w-xs text-sm leading-6 text-white/75">
-                        A resident profiling and social services system for barangays in Cagayan de Oro City,
-                        built so programs reach the residents who need them.
+                        A resident profiling and social services system for
+                        barangays in Cagayan de Oro City, built so programs
+                        reach the residents who need them.
                     </p>
-                    <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-brand-cyan">
+                    <p className="mt-4 text-xs font-semibold tracking-[0.2em] text-brand-cyan uppercase">
                         Track today. Brighter tomorrows.
                     </p>
                 </ScrollReveal>
@@ -74,7 +91,8 @@ export function SiteFooter() {
             </div>
             <div className="border-t border-white/15">
                 <p className="mx-auto w-full max-w-6xl px-4 py-5 text-xs text-white/60 sm:px-6">
-                    &copy; {new Date().getFullYear()} resiTrack. A capstone project for Cagayan de Oro City.
+                    &copy; {new Date().getFullYear()} resiTrack. A capstone
+                    project for Cagayan de Oro City.
                 </p>
             </div>
         </footer>

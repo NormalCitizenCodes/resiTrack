@@ -171,7 +171,7 @@ class PrintableReportService
         $sex = ['female' => 0, 'male' => 0];
         $sectors = [];
         $puroks = [];
-        $ages = ['0–12' => 0, '13–17' => 0, '18–35' => 0, '36–59' => 0, '60+' => 0];
+        $ages = ['0 to 12' => 0, '13 to 17' => 0, '18 to 35' => 0, '36 to 59' => 0, '60+' => 0];
 
         foreach ($people as $person) {
             $key = $person->sex === 'male' ? 'male' : 'female';
@@ -181,10 +181,10 @@ class PrintableReportService
 
             if ($age !== null) {
                 $ages[match (true) {
-                    $age <= 12 => '0–12',
-                    $age <= 17 => '13–17',
-                    $age <= 35 => '18–35',
-                    $age <= 59 => '36–59',
+                    $age <= 12 => '0 to 12',
+                    $age <= 17 => '13 to 17',
+                    $age <= 35 => '18 to 35',
+                    $age <= 59 => '36 to 59',
                     default => '60+',
                 }]++;
             }
@@ -257,7 +257,7 @@ class PrintableReportService
             $purok = is_string($purok) ? $purok : 'No purok recorded';
 
             $groups[$purok][] = [
-                'family' => $household->familyName() ?? '-',
+                'family' => $household->familyName() ?? 'Unnamed',
                 'leader' => $household->leader->full_name,
                 'contact' => $household->leader->contact_number,
                 'members' => (int) $household->getAttribute('active_members'),

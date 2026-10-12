@@ -91,7 +91,8 @@ class PasswordResetTest extends TestCase
                 'password' => 'new-password-123',
                 'password_confirmation' => 'new-password-123',
             ])
-            ->assertRedirect(route('login'));
+            ->assertRedirect(route('account-recovery.index', ['highlight' => $recoveryRequest->id]))
+            ->assertSessionHas('success');
 
         expect(Hash::check('new-password-123', $resident->refresh()->password))->toBeTrue();
         expect($recoveryRequest->refresh()->recovery_token_hash)->toBeNull();

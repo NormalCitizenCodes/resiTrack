@@ -1,7 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Bell, FileHeart, HandHeart, Home, UserCircle } from 'lucide-react';
-import { useEffect, useState   } from 'react';
-import type {ComponentType, SVGProps} from 'react';
+import { useEffect, useState } from 'react';
+import type { ComponentType, SVGProps } from 'react';
 import { useTranslation } from '@/hooks/use-translation';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
@@ -16,7 +16,8 @@ import type { Role } from '@/types';
  */
 let lastPillIndex = 0;
 
-type TabKey = 'home' | 'programs' | 'applications' | 'notifications' | 'profile';
+type TabKey =
+    'home' | 'programs' | 'applications' | 'notifications' | 'profile';
 
 type Tab = {
     key: TabKey;
@@ -51,9 +52,27 @@ export function ResidentTabBar() {
     const { t } = useTranslation();
 
     const tabs: Tab[] = [
-        { key: 'home', href: dashboard().url, label: t('nav.dashboard'), icon: Home, matchPrefixes: ['/dashboard'] },
-        { key: 'programs', href: '/programs', label: t('nav.programs'), icon: HandHeart, matchPrefixes: ['/programs'] },
-        { key: 'applications', href: '/my-applications', label: t('nav.myApplications'), icon: FileHeart, matchPrefixes: ['/my-applications'] },
+        {
+            key: 'home',
+            href: dashboard().url,
+            label: t('nav.dashboard'),
+            icon: Home,
+            matchPrefixes: ['/dashboard'],
+        },
+        {
+            key: 'programs',
+            href: '/programs',
+            label: t('nav.programs'),
+            icon: HandHeart,
+            matchPrefixes: ['/programs'],
+        },
+        {
+            key: 'applications',
+            href: '/my-applications',
+            label: t('nav.myApplications'),
+            icon: FileHeart,
+            matchPrefixes: ['/my-applications'],
+        },
         {
             key: 'notifications',
             href: '/notifications',
@@ -62,11 +81,24 @@ export function ResidentTabBar() {
             matchPrefixes: ['/notifications', '/announcements'],
             badge: unreadNotifications ?? 0,
         },
-        { key: 'profile', href: '/my-profile', label: t('nav.myProfile'), icon: UserCircle, matchPrefixes: ['/my-profile', '/my-id', '/my-household', '/settings'] },
+        {
+            key: 'profile',
+            href: '/my-profile',
+            label: t('nav.myProfile'),
+            icon: UserCircle,
+            matchPrefixes: [
+                '/my-profile',
+                '/my-id',
+                '/my-household',
+                '/settings',
+            ],
+        },
     ];
 
     const activeIndex = tabs.findIndex((tab) =>
-        tab.matchPrefixes.some((p) => currentPath === p || currentPath.startsWith(p + '/')),
+        tab.matchPrefixes.some(
+            (p) => currentPath === p || currentPath.startsWith(p + '/'),
+        ),
     );
     // On a page that is no tab's (Certificates, Hotlines), nothing is selected:
     // the pill fades out where it was, and slides on from there next time.
@@ -107,7 +139,7 @@ export function ResidentTabBar() {
                 it lands beside the content in the sidebar's flex row, not below.) */}
             <nav
                 aria-label="Primary"
-                className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-card/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_2px_rgba(0,0,0,0.04)] lg:hidden"
+                className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_2px_rgba(0,0,0,0.04)] backdrop-blur-md lg:hidden"
                 style={{ ['--tab-count' as string]: tabs.length }}
             >
                 <div className="relative mx-auto max-w-lg">
@@ -139,10 +171,14 @@ export function ResidentTabBar() {
                                     <Link
                                         href={tab.href}
                                         prefetch
-                                        aria-current={isActive ? 'page' : undefined}
+                                        aria-current={
+                                            isActive ? 'page' : undefined
+                                        }
                                         className={cn(
-                                            'group relative flex h-16 flex-col items-center justify-center gap-1 px-1 outline-none transition-colors duration-300 ease-out',
-                                            isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
+                                            'group relative flex h-16 flex-col items-center justify-center gap-1 px-1 transition-colors duration-300 ease-out outline-none',
+                                            isActive
+                                                ? 'text-primary'
+                                                : 'text-muted-foreground hover:text-foreground',
                                         )}
                                     >
                                         <span className="relative flex h-8 w-8 items-center justify-center">
@@ -150,22 +186,28 @@ export function ResidentTabBar() {
                                                 aria-hidden="true"
                                                 className={cn(
                                                     'size-5 transition-transform duration-300 ease-out motion-reduce:transition-none',
-                                                    isActive ? '-translate-y-0.5 scale-110' : 'scale-100',
+                                                    isActive
+                                                        ? '-translate-y-0.5 scale-110'
+                                                        : 'scale-100',
                                                 )}
                                             />
                                             {tab.badge && tab.badge > 0 ? (
                                                 <span
                                                     aria-label={`${tab.badge} unread`}
-                                                    className="absolute -right-1 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-none text-white"
+                                                    className="absolute -top-0.5 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] leading-none font-semibold text-white"
                                                 >
-                                                    {tab.badge > 9 ? '9+' : tab.badge}
+                                                    {tab.badge > 9
+                                                        ? '9+'
+                                                        : tab.badge}
                                                 </span>
                                             ) : null}
                                         </span>
                                         <span
                                             className={cn(
                                                 'relative truncate text-[10px] leading-none transition-[font-weight]',
-                                                isActive ? 'font-semibold' : 'font-medium',
+                                                isActive
+                                                    ? 'font-semibold'
+                                                    : 'font-medium',
                                             )}
                                         >
                                             {tab.label}

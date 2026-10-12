@@ -22,7 +22,7 @@ class ProgramSeeder extends Seeder
         $programs = [
             [
                 'agency' => $dswd,
-                'title' => 'AICS – Assistance to Individuals in Crisis Situations',
+                'title' => 'AICS: Assistance to Individuals in Crisis Situations',
                 'description' => 'Financial assistance for medical, burial, and other crisis situations.',
                 'eligibility_criteria' => 'Indigent residents, priority to seniors, PWDs, and solo parents.',
                 'slots_available' => 25,
@@ -30,7 +30,7 @@ class ProgramSeeder extends Seeder
             ],
             [
                 'agency' => $peso,
-                'title' => 'TUPAD – Emergency Employment Program',
+                'title' => 'TUPAD: Emergency Employment Program',
                 'description' => 'Short-term wage employment for displaced and disadvantaged workers.',
                 'eligibility_criteria' => 'Out-of-school youth and unemployed residents of working age.',
                 'slots_available' => 30,

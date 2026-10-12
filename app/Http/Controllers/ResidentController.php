@@ -6,6 +6,7 @@ use App\Http\Requests\StoreResidentRequest;
 use App\Http\Requests\UpdateResidentRequest;
 use App\Models\AuditLog;
 use App\Models\Barangay;
+use App\Models\BarangayZone;
 use App\Models\Beneficiary;
 use App\Models\Concern;
 use App\Models\DocumentRequest;
@@ -18,10 +19,13 @@ use App\Models\VulnerabilitySector;
 use App\Services\ActivityLogPresenter;
 use App\Services\AuditLogger;
 use App\Services\DuplicateDetectionService;
+use App\Services\FamilyTies;
 use App\Services\NotificationService;
 use App\Services\PregnancyStatus;
 use App\Services\PsgcAddress;
 use App\Services\SectorClassificationService;
+use Carbon\CarbonInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -37,7 +41,36 @@ class ResidentController extends Controller
         private readonly SectorClassificationService $classifier,
         private readonly DuplicateDetectionService $duplicates,
         private readonly PregnancyStatus $pregnancy,
+        private readonly FamilyTies $ties,
     ) {}
+
+    /**
+     * Type-ahead for the form's Mother, Father and Guardian pickers: active residents of the staff
+     * member's own barangay, found by name or resident ID. With nothing typed, members of the
+     * household chosen on the form come first, since family usually lives together.
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $term = $request->string('q')->trim()->value();
+        $householdId = $request->integer('household_id') ?: null;
+        $sex = in_array($request->string('sex')->value(), ['male', 'female'], true) ? $request->string('sex')->value() : null;
+
+        $residents = Resident::query()
+            ->with('household:id,household_number')
+            ->where('barangay_id', $user->barangay_id)
+            ->where('is_active', true)
+            ->when($request->integer('except') ?: null, fn ($q, $except) => $q->whereKeyNot($except))
+            ->when($sex, fn ($q, $sex) => $q->where('sex', $sex))
+            ->when($term !== '', fn ($q) => $q->matching($term, contact: false))
+            ->when($term === '' && $householdId !== null, fn ($q) => $q->orderByRaw('CASE WHEN household_id = ? THEN 0 ELSE 1 END', [$householdId]))
+            ->orderBy('last_name')
+            ->orderBy('first_name')
+            ->limit(15)
+            ->get();
+
+        return response()->json($residents->map(fn (Resident $resident) => $this->personOption($resident))->values());
+    }
 
     public function index(Request $request): Response
     {
@@ -47,32 +80,35 @@ class ResidentController extends Controller
             ->with(['sectors:id,code,sector_name', 'household:id,household_number', 'barangay:id,name'])
             ->when(! $user->isSuperAdmin(), fn ($q) => $q->where('barangay_id', $user->barangay_id))
             ->when($user->isSuperAdmin() ? $request->integer('barangay_id') : null, fn ($q, $barangayId) => $q->where('barangay_id', $barangayId))
-            ->when($request->string('search')->trim()->value(), function ($q, $search) {
-                $q->where(function ($inner) use ($search) {
-                    $inner->where('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('resident_id', 'like', '%'.(Resident::normalizeOfficialId($search) ?: $search).'%')
-                        ->orWhere('philsys_card_no', 'like', "%{$search}%");
-                });
-            })
+            ->when($request->string('search')->trim()->value(), fn ($q, $search) => $q->matching($search))
             ->when($request->string('sector')->value(), function ($q, $sector) {
                 $q->whereHas('sectors', fn ($s) => $s->where('code', $sector));
             })
+            ->when($request->integer('zone_id'), fn ($q, $zoneId) => $q->whereHas('household', fn ($h) => $h->where('zone_id', $zoneId)))
+            ->when(in_array($sex = $request->string('sex')->value(), ['male', 'female'], true) ? $sex : null, fn ($q, $sex) => $q->where('sex', $sex))
+            ->when(Resident::AGE_GROUPS[$request->string('age')->value()] ?? null, fn ($q, $group) => $q->ageBetween(...$group))
             ->when($request->string('status')->value() === 'active', fn ($q) => $q->where('is_active', true))
             ->when($request->string('status')->value() === 'inactive', fn ($q) => $q->where('is_active', false))
             ->when($request->string('status')->value() === 'flagged', fn ($q) => $q->where('is_duplicate_flagged', true))
             ->when($request->string('household')->value() === 'none', fn ($q) => $q->whereNull('household_id'))
+            ->when(in_array($family = $request->string('family')->value(), Resident::FAMILY_FILTERS, true) ? $family : null, fn ($q, $filter) => $q->family($filter))
             ->orderBy('last_name')
             ->orderBy('first_name')
             ->paginate(15)
             ->withQueryString();
 
+        $filters = $request->only(['search', 'sector', 'status', 'household', 'family', 'barangay_id', 'zone_id', 'sex', 'age']);
+        $barangayId = $user->isSuperAdmin() ? ($request->integer('barangay_id') ?: null) : $user->barangay_id;
+
         return Inertia::render('residents/index', [
             'residents' => $residents,
+            // "Showing 208 of 1,015": only counted when something narrows the list.
+            'overallTotal' => array_filter($filters) === [] ? $residents->total() : Resident::query()->when(! $user->isSuperAdmin(), fn ($q) => $q->where('barangay_id', $user->barangay_id))->count(),
             'sectors' => VulnerabilitySector::orderBy('id')->get(['id', 'code', 'sector_name']),
-            'filters' => $request->only(['search', 'sector', 'status', 'household', 'barangay_id']),
+            'filters' => $filters,
             'barangays' => $user->isSuperAdmin() ? Barangay::orderBy('name')->get(['id', 'name']) : [],
+            // Purok names repeat across barangays, so the city view picks a barangay first.
+            'zones' => $barangayId ? BarangayZone::where('barangay_id', $barangayId)->orderBy('zone_name')->get(['id', 'zone_name']) : [],
         ]);
     }
 
@@ -291,11 +327,26 @@ class ResidentController extends Controller
             ->limit(12)
             ->get();
 
+        // Family, from the mother, father and guardian links. Like a duplicate alert, a relative
+        // is linked only when this viewer may open their record.
+        $family = $this->ties->closeFamily($resident);
+        $relative = fn (?Resident $person) => $person === null ? null : [
+            'id' => $person->id,
+            'name' => $person->full_name,
+            'age' => $person->age,
+            'sex' => $person->sex,
+            'is_active' => $person->is_active,
+            'can_open' => $viewer->isSuperAdmin() || $person->barangay_id === $viewer->barangay_id,
+        ];
+
         $beneficiaryStatus = Beneficiary::query()->where('resident_id', $resident->id)->pluck('status', 'program_id');
 
         $portal = $viewer->isBarangayStaff()
             ? User::query()->where('resident_id', $resident->id)->first(['id', 'is_active', 'last_login_at', 'registration_id', 'email_verified_at'])
             : null;
+
+        // Times are stored in UTC; staff read them in Philippine time, as on the Activity Log.
+        $local = fn (?CarbonInterface $at, string $format): ?string => $at?->copy()->setTimezone('Asia/Manila')->format($format);
 
         return Inertia::render('residents/show', [
             'resident' => $resident,
@@ -303,10 +354,20 @@ class ResidentController extends Controller
             'profiler' => [
                 'name' => $resident->profiledBy?->getAttribute('name'),
                 'role' => $resident->profiledBy instanceof User ? $resident->profiledBy->roleLabel() : null,
-                'at' => $resident->profiled_at?->format('F j, Y'),
-                'registered' => ($resident->registered_at ?? $resident->created_at)?->format('F j, Y'),
+                'at' => $local($resident->profiled_at, 'F j, Y'),
+                'registered' => $local($resident->registered_at ?? $resident->created_at, 'F j, Y'),
             ],
             'sector_reasons' => $this->classifier->explain($resident),
+            'family' => [
+                'mother' => $relative($family['mother']),
+                'father' => $relative($family['father']),
+                'guardian' => $relative($family['guardian']),
+                'grandparents' => $family['grandparents']->map($relative)->values(),
+                'children' => $family['children']->map($relative)->values(),
+                'grandchildren' => $family['grandchildren']->map($relative)->values(),
+                'wards' => $family['wards']->map($relative)->values(),
+                'siblings' => $family['siblings']->map($relative)->values(),
+            ],
             'household_member_total' => $memberTotal,
             'is_household_leader' => $resident->household !== null && $resident->household->leader_resident_id === $resident->id,
             'household_members' => $members->map(fn (Resident $member) => [
@@ -330,7 +391,7 @@ class ResidentController extends Controller
                     'agency' => $application->program?->agency?->getAttribute('agency_name'),
                     'status' => $application->status,
                     'beneficiary' => $beneficiaryStatus[$application->program_id] ?? null,
-                    'applied_on' => $application->applied_at?->format('M j, Y'),
+                    'applied_on' => $local($application->applied_at, 'M j, Y'),
                 ])->values(),
             // The certificate and concern desks belong to barangay staff; the super admin has none.
             'requests' => $viewer->isSuperAdmin() ? null : [
@@ -339,14 +400,14 @@ class ResidentController extends Controller
                         'id' => $request->id,
                         'label' => DocumentRequest::TYPE_LABELS[$request->type] ?? $request->type,
                         'status' => $request->status,
-                        'on' => $request->created_at?->format('M j, Y'),
+                        'on' => $local($request->created_at, 'M j, Y'),
                     ])->values(),
                 'concerns' => Concern::query()->where('resident_id', $resident->id)->latest()->limit(5)->get()
                     ->map(fn (Concern $concern) => [
                         'id' => $concern->id,
                         'label' => Concern::CATEGORY_LABELS[$concern->category] ?? $concern->category,
                         'status' => $concern->status,
-                        'on' => $concern->created_at?->format('M j, Y'),
+                        'on' => $local($concern->created_at, 'M j, Y'),
                     ])->values(),
             ],
             // Who did what to this record: the Activity Log's audience (admins) only.
@@ -362,13 +423,13 @@ class ResidentController extends Controller
                         'id' => $log->id,
                         'summary' => $presenter->describe($log)['summary'],
                         'by' => $log->user?->getAttribute('name'),
-                        'at' => $log->performed_at?->format('M j, Y g:i A'),
+                        'at' => $local($log->performed_at, 'M j, Y g:i A'),
                     ])->values()
                 : null,
             'portal' => $viewer->isBarangayStaff() ? [
                 'has_account' => $portal !== null,
                 'is_active' => $portal?->is_active,
-                'last_login' => $portal?->last_login_at?->format('F j, Y'),
+                'last_login' => $local($portal?->last_login_at, 'F j, Y'),
                 // A self-registered account whose email is still unverified (for instance after
                 // the resident changed it); staff can verify it here, since no email is sent.
                 'account_id' => $portal?->id,
@@ -386,9 +447,18 @@ class ResidentController extends Controller
         $resident->setAttribute('is_household_leader', $resident->household_id !== null
             && Household::query()->whereKey($resident->household_id)->where('leader_resident_id', $resident->id)->exists());
 
+        // The people already linked as mother, father or guardian, so the pickers can name them.
+        $linked = array_values(array_filter([$resident->mother_resident_id, $resident->father_resident_id, $resident->guardian_resident_id]));
+
         return Inertia::render('residents/edit', [
             ...$this->formData($request, $resident->household_id),
             'resident' => $resident,
+            'familyChoices' => $linked === [] ? [] : Resident::query()
+                ->with('household:id,household_number')
+                ->whereIn('id', $linked)
+                ->get()
+                ->map(fn (Resident $person) => $this->personOption($person))
+                ->values(),
         ]);
     }
 
@@ -443,13 +513,13 @@ class ResidentController extends Controller
             }
 
             if (! Household::canLead($resident, $household)) {
-                return 'Not set as household leader: a leader must be an active member aged 18 or older.';
+                return 'Not set as household head: the head must be an active member aged 18 or older.';
             }
 
             $household->update(['leader_resident_id' => $resident->id]);
             AuditLogger::record('update', 'households', $household->id, null, [
                 'household_number' => $household->household_number,
-                'changed' => 'household leader set to '.$resident->full_name,
+                'changed' => 'household head set to '.$resident->full_name,
             ]);
 
             return null;
@@ -459,7 +529,7 @@ class ResidentController extends Controller
             $household->update(['leader_resident_id' => null]);
             AuditLogger::record('update', 'households', $household->id, null, [
                 'household_number' => $household->household_number,
-                'changed' => 'household leader cleared',
+                'changed' => 'household head cleared',
             ]);
         }
 
@@ -589,6 +659,24 @@ class ResidentController extends Controller
             ->first();
 
         return $household ? [$household->pickerOption()] : [];
+    }
+
+    /**
+     * A resident as the family pickers show them: the name, then the resident ID, age and household number.
+     *
+     * @return array{id: int, name: string, detail: string}
+     */
+    private function personOption(Resident $person): array
+    {
+        return [
+            'id' => $person->id,
+            'name' => $person->full_name,
+            'detail' => collect([
+                Resident::formatOfficialId($person->resident_id),
+                $person->age !== null ? "{$person->age} years old" : null,
+                $person->household?->getAttribute('household_number'),
+            ])->filter()->implode(' · '),
+        ];
     }
 
     /**

@@ -3,7 +3,13 @@ import type L from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { useAppearance } from '@/hooks/use-appearance';
 
 type SectorCount = { code: string; name: string; count: number };
@@ -59,7 +65,13 @@ function nice(n: number): number {
 function stepBounds(max: number): number[] {
     const steps = DENSITY_STEPS.length;
 
-    return [0, ...Array.from({ length: steps - 1 }, (_, i) => nice(max * Math.pow((i + 1) / steps, 2))), max];
+    return [
+        0,
+        ...Array.from({ length: steps - 1 }, (_, i) =>
+            nice(max * Math.pow((i + 1) / steps, 2)),
+        ),
+        max,
+    ];
 }
 
 function stepFor(value: number, bounds: number[]): number {
@@ -84,7 +96,13 @@ type Props = {
     aside?: ReactNode;
 };
 
-export function BarangayHeatmap({ barangays, highlightId = null, onHighlight, onSelect, aside }: Props) {
+export function BarangayHeatmap({
+    barangays,
+    highlightId = null,
+    onHighlight,
+    onSelect,
+    aside,
+}: Props) {
     const containerRef = useRef<HTMLDivElement>(null);
     const leafletRef = useRef<typeof L | null>(null);
     const mapRef = useRef<L.Map | null>(null);
@@ -101,14 +119,19 @@ export function BarangayHeatmap({ barangays, highlightId = null, onHighlight, on
     const noDataFill = isDark ? NO_DATA_FILL_DARK : NO_DATA_FILL_LIGHT;
 
     const sectorOptions = barangays[0]?.sector_counts ?? [];
-    const metricLabel = metric === 'residents' ? 'Residents' : (sectorOptions.find((s) => s.code === metric)?.name ?? metric);
+    const metricLabel =
+        metric === 'residents'
+            ? 'Residents'
+            : (sectorOptions.find((s) => s.code === metric)?.name ?? metric);
 
     const valueFor = (barangay: BarangaySummary): number => {
         if (metric === 'residents') {
             return barangay.residents;
         }
 
-        return barangay.sector_counts.find((s) => s.code === metric)?.count ?? 0;
+        return (
+            barangay.sector_counts.find((s) => s.code === metric)?.count ?? 0
+        );
     };
 
     const maxValue = Math.max(1, ...barangays.map((b) => valueFor(b)));
@@ -129,11 +152,15 @@ export function BarangayHeatmap({ barangays, highlightId = null, onHighlight, on
             }
 
             // One-finger drag would trap page scrolling on phones; pinch still zooms.
-            created = leaflet.map(containerRef.current, { scrollWheelZoom: false, dragging: !leaflet.Browser.mobile });
+            created = leaflet.map(containerRef.current, {
+                scrollWheelZoom: false,
+                dragging: !leaflet.Browser.mobile,
+            });
 
             tileRef.current = leaflet
                 .tileLayer(TILES.light, {
-                    attribution: 'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS user community',
+                    attribution:
+                        'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS user community',
                     maxNativeZoom: 16,
                     maxZoom: 18,
                 })
@@ -165,7 +192,10 @@ export function BarangayHeatmap({ barangays, highlightId = null, onHighlight, on
             return;
         }
 
-        const target = mode === 'active' && active && active.getLayers().length > 0 ? active.getBounds() : all.getBounds();
+        const target =
+            mode === 'active' && active && active.getLayers().length > 0
+                ? active.getBounds()
+                : all.getBounds();
         map.fitBounds(target.pad(0.2));
     };
 
@@ -180,63 +210,90 @@ export function BarangayHeatmap({ barangays, highlightId = null, onHighlight, on
         }
 
         const render = (geojson: GeoJSON.FeatureCollection) => {
-            const byName = new Map(barangays.map((b) => [normalizeBarangayName(b.name), b]));
+            const byName = new Map(
+                barangays.map((b) => [normalizeBarangayName(b.name), b]),
+            );
             const shapes = new Map<number, L.Path>();
             const activeShapes: L.Layer[] = [];
 
             layerRef.current?.remove();
 
-            const layer = leaflet.geoJSON(geojson, {
-                style: (feature) => {
-                    const match = byName.get(normalizeBarangayName(feature?.properties?.brgy_name ?? ''));
+            const layer = leaflet
+                .geoJSON(geojson, {
+                    style: (feature) => {
+                        const match = byName.get(
+                            normalizeBarangayName(
+                                feature?.properties?.brgy_name ?? '',
+                            ),
+                        );
 
-                    if (!match) {
+                        if (!match) {
+                            return {
+                                fillColor: noDataFill,
+                                fillOpacity: 0.3,
+                                color: isDark ? '#5b6b8a' : '#94a3b8',
+                                weight: 0.8,
+                            };
+                        }
+
                         return {
-                            fillColor: noDataFill,
-                            fillOpacity: 0.3,
-                            color: isDark ? '#5b6b8a' : '#94a3b8',
-                            weight: 0.8,
+                            fillColor:
+                                DENSITY_STEPS[stepFor(valueFor(match), bounds)],
+                            fillOpacity: 0.8,
+                            color: '#ffffff',
+                            weight: 1.5,
                         };
-                    }
+                    },
+                    onEachFeature: (feature, featureLayer) => {
+                        const label =
+                            feature?.properties?.brgy_name ??
+                            'Unknown barangay';
+                        const match = byName.get(normalizeBarangayName(label));
 
-                    return {
-                        fillColor: DENSITY_STEPS[stepFor(valueFor(match), bounds)],
-                        fillOpacity: 0.8,
-                        color: '#ffffff',
-                        weight: 1.5,
-                    };
-                },
-                onEachFeature: (feature, featureLayer) => {
-                    const label = feature?.properties?.brgy_name ?? 'Unknown barangay';
-                    const match = byName.get(normalizeBarangayName(label));
+                        if (!match) {
+                            featureLayer.bindTooltip(
+                                `<strong>${label}</strong><br>Not yet using resiTrack`,
+                            );
+                            featureLayer.on('click', () =>
+                                featureLayer.openTooltip(),
+                            );
 
-                    if (!match) {
-                        featureLayer.bindTooltip(`<strong>${label}</strong><br>Not yet using resiTrack`);
-                        featureLayer.on('click', () => featureLayer.openTooltip());
+                            return;
+                        }
 
-                        return;
-                    }
+                        const value = valueFor(match);
+                        const step = stepFor(value, bounds);
+                        const onDark = step >= 2;
+                        const short = match.name.replace(
+                            /^Barangay\s+/i,
+                            'Brgy ',
+                        );
 
-                    const value = valueFor(match);
-                    const step = stepFor(value, bounds);
-                    const onDark = step >= 2;
-                    const short = match.name.replace(/^Barangay\s+/i, 'Brgy ');
+                        // Printed on the shape itself so the numbers do not depend on hover (or on a
+                        // finger tap): dark text on light steps, white on dark ones.
+                        featureLayer.bindTooltip(
+                            `<span style="color:${onDark ? '#fff' : '#0b1f4d'};text-shadow:${onDark ? '0 0 3px rgba(4,15,45,.9)' : '0 0 3px rgba(255,255,255,.95)'}">${short}<br><b>${value.toLocaleString()}</b></span>`,
+                            {
+                                permanent: true,
+                                direction: 'center',
+                                className: 'heat-label',
+                                interactive: false,
+                            },
+                        );
 
-                    // Printed on the shape itself so the numbers do not depend on hover (or on a
-                    // finger tap): dark text on light steps, white on dark ones.
-                    featureLayer.bindTooltip(
-                        `<span style="color:${onDark ? '#fff' : '#0b1f4d'};text-shadow:${onDark ? '0 0 3px rgba(4,15,45,.9)' : '0 0 3px rgba(255,255,255,.95)'}">${short}<br><b>${value.toLocaleString()}</b></span>`,
-                        { permanent: true, direction: 'center', className: 'heat-label', interactive: false },
-                    );
+                        shapes.set(match.id, featureLayer as L.Path);
+                        activeShapes.push(featureLayer);
 
-                    shapes.set(match.id, featureLayer as L.Path);
-                    activeShapes.push(featureLayer);
-
-                    featureLayer.on('mouseover', () => onHighlight?.(match.id));
-                    featureLayer.on('mouseout', () => onHighlight?.(null));
-                    featureLayer.on('click', () => (onSelect ? onSelect(match.id) : undefined));
-                },
-            }).addTo(map);
+                        featureLayer.on('mouseover', () =>
+                            onHighlight?.(match.id),
+                        );
+                        featureLayer.on('mouseout', () => onHighlight?.(null));
+                        featureLayer.on('click', () =>
+                            onSelect ? onSelect(match.id) : undefined,
+                        );
+                    },
+                })
+                .addTo(map);
 
             layerRef.current = layer;
             activeGroupRef.current = leaflet.featureGroup(activeShapes);
@@ -274,7 +331,10 @@ export function BarangayHeatmap({ barangays, highlightId = null, onHighlight, on
     useEffect(() => {
         shapesRef.current.forEach((shape, id) => {
             const on = id === highlightId;
-            shape.setStyle({ weight: on ? 3.5 : 1.5, color: on ? '#0b1f4d' : '#ffffff' });
+            shape.setStyle({
+                weight: on ? 3.5 : 1.5,
+                color: on ? '#0b1f4d' : '#ffffff',
+            });
 
             if (on) {
                 shape.bringToFront();
@@ -302,8 +362,14 @@ export function BarangayHeatmap({ barangays, highlightId = null, onHighlight, on
                     className="isolate h-[380px] w-full overflow-hidden rounded-lg border lg:h-[540px]"
                 />
                 <p className="text-xs text-muted-foreground">
-                    Barangay boundaries: Philippine Statistics Authority (PSA), via{' '}
-                    <a href="https://georisk.gov.ph" target="_blank" rel="noreferrer" className="underline">
+                    Barangay boundaries: Philippine Statistics Authority (PSA),
+                    via{' '}
+                    <a
+                        href="https://georisk.gov.ph"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline"
+                    >
                         GeoRisk Philippines
                     </a>
                     .
@@ -312,21 +378,32 @@ export function BarangayHeatmap({ barangays, highlightId = null, onHighlight, on
 
             <div className="flex min-w-0 flex-col gap-4">
                 <div className="space-y-4 rounded-lg border p-4">
-                    <p className="text-sm font-medium">Concentration by barangay</p>
+                    <p className="text-sm font-medium">
+                        Concentration by barangay
+                    </p>
 
                     <div className="space-y-1.5">
-                        <label htmlFor="heatmap-metric" className="text-xs text-muted-foreground">
+                        <label
+                            htmlFor="heatmap-metric"
+                            className="text-xs text-muted-foreground"
+                        >
                             Color by
                         </label>
                         <Select value={metric} onValueChange={setMetric}>
-                            <SelectTrigger id="heatmap-metric" className="w-full" aria-label="Color the map by">
+                            <SelectTrigger
+                                id="heatmap-metric"
+                                className="w-full"
+                                aria-label="Color the map by"
+                            >
                                 <SelectValue />
                             </SelectTrigger>
                             {/* Leaflet's own panes reach z-index 700 internally, above this
                                 dropdown's default z-50, without this it opens visually
                                 behind the map instead of over it. */}
                             <SelectContent className="z-[1000]">
-                                <SelectItem value="residents">All residents</SelectItem>
+                                <SelectItem value="residents">
+                                    All residents
+                                </SelectItem>
                                 {sectorOptions.map((s) => (
                                     <SelectItem key={s.code} value={s.code}>
                                         {s.name}
@@ -342,14 +419,22 @@ export function BarangayHeatmap({ barangays, highlightId = null, onHighlight, on
                             variant="outline"
                             size="sm"
                             className="w-full"
-                            onClick={() => changeView(view === 'active' ? 'city' : 'active')}
+                            onClick={() =>
+                                changeView(
+                                    view === 'active' ? 'city' : 'active',
+                                )
+                            }
                         >
-                            {view === 'active' ? 'Show whole city' : 'Focus on active barangays'}
+                            {view === 'active'
+                                ? 'Show whole city'
+                                : 'Focus on active barangays'}
                         </Button>
                     )}
 
                     <div className="text-xs text-muted-foreground">
-                        <p className="mb-1.5 font-medium text-foreground">{metricLabel}</p>
+                        <p className="mb-1.5 font-medium text-foreground">
+                            {metricLabel}
+                        </p>
                         <div className="flex">
                             {DENSITY_STEPS.map((color, i) => {
                                 const lo = i === 0 ? 0 : bounds[i] + 1;
@@ -360,17 +445,28 @@ export function BarangayHeatmap({ barangays, highlightId = null, onHighlight, on
                                 }
 
                                 return (
-                                    <div key={color} className="flex min-w-0 flex-1 flex-col items-stretch">
-                                        <span className="block h-3" style={{ backgroundColor: color }} />
+                                    <div
+                                        key={color}
+                                        className="flex min-w-0 flex-1 flex-col items-stretch"
+                                    >
+                                        <span
+                                            className="block h-3"
+                                            style={{ backgroundColor: color }}
+                                        />
                                         <span className="mt-1 text-center text-[11px] tabular-nums">
-                                            {lo === hi ? lo.toLocaleString() : `${lo.toLocaleString()}-${hi.toLocaleString()}`}
+                                            {lo === hi
+                                                ? lo.toLocaleString()
+                                                : `${lo.toLocaleString()}-${hi.toLocaleString()}`}
                                         </span>
                                     </div>
                                 );
                             })}
                         </div>
                         <span className="mt-3 flex items-center gap-1.5">
-                            <span className="inline-block size-3 rounded-sm border border-slate-400" style={{ backgroundColor: noDataFill }} />
+                            <span
+                                className="inline-block size-3 rounded-sm border border-slate-400"
+                                style={{ backgroundColor: noDataFill }}
+                            />
                             Not yet using resiTrack
                         </span>
                     </div>

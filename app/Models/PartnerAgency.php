@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use Database\Factories\PartnerAgencyFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PartnerAgency extends Model
 {
-    /** @use HasFactory<\Database\Factories\PartnerAgencyFactory> */
+    /** @use HasFactory<PartnerAgencyFactory> */
     use HasFactory;
 
     protected $fillable = [

@@ -1,60 +1,372 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Megaphone, Plus, Trash2 } from 'lucide-react';
+import {
+    CalendarDays,
+    CircleStop,
+    HandHeart,
+    HeartPulse,
+    Info,
+    Megaphone,
+    Pencil,
+    Plus,
+    Search,
+    Siren,
+    Trash2,
+    X,
+} from 'lucide-react';
+import type { ComponentType } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { confirmDialog } from '@/components/confirm-dialog';
 import { DataPagination } from '@/components/data-pagination';
 import { ReadAloudButton } from '@/components/read-aloud-button';
 import { SectorBadges } from '@/components/sector-badges';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { useLongDate, useRelativeDate } from '@/hooks/use-relative-date';
 import { useTranslation } from '@/hooks/use-translation';
+import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import type { Announcement, Paginated } from '@/types';
+
+type Category = 'emergency' | 'program' | 'event' | 'health' | 'general';
+
+// Each type's icon and colors. Emergency is red so it reads as urgent at a glance.
+const ANNOUNCEMENT_TYPES: Record<
+    Category,
+    { icon: ComponentType<{ className?: string }>; tile: string; badge: string }
+> = {
+    emergency: {
+        icon: Siren,
+        tile: 'bg-destructive/10 text-destructive',
+        badge: 'bg-destructive/10 text-destructive',
+    },
+    program: {
+        icon: HandHeart,
+        tile: 'bg-primary/10 text-primary',
+        badge: 'bg-primary/10 text-primary',
+    },
+    event: {
+        icon: CalendarDays,
+        tile: 'bg-purple-500/10 text-purple-600 dark:text-purple-300',
+        badge: 'bg-purple-500/10 text-purple-700 dark:text-purple-300',
+    },
+    health: {
+        icon: HeartPulse,
+        tile: 'bg-success/15 text-success-text',
+        badge: 'bg-success/15 text-success-text',
+    },
+    general: {
+        icon: Info,
+        tile: 'bg-muted text-muted-foreground',
+        badge: 'bg-muted text-muted-foreground',
+    },
+};
+
+const typeOf = (announcement: Announcement): Category =>
+    (announcement.category as Category) in ANNOUNCEMENT_TYPES
+        ? (announcement.category as Category)
+        : 'general';
 
 function initials(name: string): string {
     const parts = name.trim().split(/\s+/).filter(Boolean);
 
     if (parts.length === 0) {
-return '?';
-}
+        return '?';
+    }
 
     if (parts.length === 1) {
-return parts[0].slice(0, 2).toUpperCase();
-}
+        return parts[0].slice(0, 2).toUpperCase();
+    }
 
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+/** One post: its type, title, a short preview that opens to the full text, and who posted it when. */
+function AnnouncementCard({
+    announcement,
+    canManage,
+    onRemove,
+    onEnd,
+}: {
+    announcement: Announcement;
+    canManage: boolean;
+    onRemove: (announcement: Announcement) => void;
+    onEnd: (announcement: Announcement) => void;
+}) {
+    const { t } = useTranslation();
+    const formatDate = useRelativeDate();
+    const formatLongDate = useLongDate();
+    const [open, setOpen] = useState(false);
+    const type = typeOf(announcement);
+    const style = ANNOUNCEMENT_TYPES[type];
+    const content = announcement.content ?? '';
+    const text = useRef<HTMLParagraphElement>(null);
+    // Offer "Read more" only when two lines actually cut the text off at this width.
+    const [long, setLong] = useState(false);
+
+    useEffect(() => {
+        const element = text.current;
+
+        if (!element || open) {
+            return;
+        }
+
+        const measure = () =>
+            setLong(element.scrollHeight > element.clientHeight + 1);
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(element);
+
+        return () => observer.disconnect();
+    }, [content, open]);
+    const author = announcement.author?.name ?? 'Barangay';
+    const emergency = type === 'emergency';
+    const active = announcement.is_active !== false;
+
+    return (
+        <Card
+            className={cn(
+                'gap-0 py-0',
+                emergency && 'border-destructive/40 bg-destructive/5',
+            )}
+        >
+            <CardContent className="flex gap-4 p-4 sm:p-5">
+                <span
+                    className={cn(
+                        'flex size-12 shrink-0 items-center justify-center rounded-xl',
+                        style.tile,
+                    )}
+                    aria-hidden="true"
+                >
+                    <style.icon className="size-6" />
+                </span>
+                <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                    className={cn(
+                                        'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold',
+                                        style.badge,
+                                    )}
+                                >
+                                    {t(`announcements.type.${type}`)}
+                                </span>
+                                {announcement.sectors &&
+                                announcement.sectors.length > 0 ? (
+                                    <SectorBadges
+                                        sectors={announcement.sectors}
+                                    />
+                                ) : (
+                                    <Badge
+                                        variant="outline"
+                                        className="text-muted-foreground"
+                                    >
+                                        {t('announcements.allResidents')}
+                                    </Badge>
+                                )}
+                            </div>
+                            <h2 className="mt-1.5 text-base leading-snug font-semibold sm:text-lg">
+                                {announcement.title}
+                            </h2>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                            {!canManage && (
+                                <ReadAloudButton
+                                    text={`${announcement.title}. ${content}`}
+                                />
+                            )}
+                            {canManage && emergency && active && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                    onClick={() => onEnd(announcement)}
+                                >
+                                    <CircleStop className="size-4" />
+                                    End now
+                                </Button>
+                            )}
+                            {canManage && (
+                                <>
+                                    <Button
+                                        asChild
+                                        variant="ghost"
+                                        size="sm"
+                                        aria-label={`Edit ${announcement.title}`}
+                                    >
+                                        <Link
+                                            href={`/announcements/${announcement.id}/edit`}
+                                        >
+                                            <Pencil className="size-4" />
+                                        </Link>
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        aria-label={`Delete ${announcement.title}`}
+                                        onClick={() => onRemove(announcement)}
+                                    >
+                                        <Trash2 className="size-4" />
+                                    </Button>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                    <p
+                        ref={text}
+                        className={cn(
+                            'mt-1 text-sm whitespace-pre-line text-muted-foreground',
+                            !open && 'line-clamp-2',
+                        )}
+                    >
+                        {content}
+                    </p>
+                    {(long || open) && (
+                        <button
+                            type="button"
+                            onClick={() => setOpen((value) => !value)}
+                            className="mt-1 text-sm font-medium text-primary hover:underline"
+                            aria-expanded={open}
+                        >
+                            {open
+                                ? t('announcements.showLess')
+                                : t('announcements.readMore')}
+                        </button>
+                    )}
+                    <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                        <span className="flex size-6 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-foreground">
+                            {initials(author)}
+                        </span>
+                        <span className="font-medium text-foreground">
+                            {author}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{formatDate(announcement.posted_at)}</span>
+                        {announcement.edited_at && (
+                            <>
+                                <span aria-hidden="true">·</span>
+                                <span
+                                    className="italic"
+                                    title={formatLongDate(
+                                        announcement.edited_at,
+                                    )}
+                                >
+                                    {t('announcements.edited')}
+                                </span>
+                            </>
+                        )}
+                        {announcement.expires_at && (
+                            <>
+                                <span aria-hidden="true">·</span>
+                                <span>
+                                    {t('announcements.expires', {
+                                        date: formatLongDate(
+                                            announcement.expires_at,
+                                        ),
+                                    })}
+                                </span>
+                            </>
+                        )}
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+    );
 }
 
 export default function AnnouncementsIndex({
     announcements,
     canManage,
+    categories,
+    filters,
+    barangayName,
 }: {
     announcements: Paginated<Announcement>;
     canManage: boolean;
+    categories: Category[];
+    filters: { type: Category | null; search: string };
+    barangayName: string | null;
 }) {
     const { t } = useTranslation();
-    const formatDate = useRelativeDate();
-    const formatLongDate = useLongDate();
+    const [search, setSearch] = useState(filters.search ?? '');
 
-    const remove = (announcement: Announcement) => {
-        void confirmDialog({ title: `Delete "${announcement.title}"?`, confirmLabel: 'Delete', destructive: true }).then(
-            (ok) => ok && router.delete(`/announcements/${announcement.id}`, { preserveScroll: true }),
+    const visit = (next: { type?: string | null; search?: string }) => {
+        const params = Object.fromEntries(
+            Object.entries({ ...filters, ...next }).filter(([, v]) => v),
+        );
+        router.get('/announcements', params, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    };
+
+    // Search as the person types, without a request on every key.
+    useEffect(() => {
+        const handler = setTimeout(() => {
+            if (search !== (filters.search ?? '')) {
+                visit({ search });
+            }
+        }, 350);
+
+        return () => clearTimeout(handler);
+    }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Clears an emergency now instead of waiting for its expiry date.
+    const end = (announcement: Announcement) => {
+        void confirmDialog({
+            title: `End "${announcement.title}"?`,
+            description:
+                "The red alert disappears from every resident's dashboard and moves down the list.",
+            confirmLabel: 'End emergency',
+        }).then(
+            (ok) =>
+                ok &&
+                router.post(
+                    `/announcements/${announcement.id}/end`,
+                    {},
+                    { preserveScroll: true },
+                ),
         );
     };
+
+    const remove = (announcement: Announcement) => {
+        void confirmDialog({
+            title: `Delete "${announcement.title}"?`,
+            confirmLabel: 'Delete',
+            destructive: true,
+        }).then(
+            (ok) =>
+                ok &&
+                router.delete(`/announcements/${announcement.id}`, {
+                    preserveScroll: true,
+                }),
+        );
+    };
+
+    const filtered = Boolean(filters.type || filters.search);
 
     return (
         <>
             <Head title="Announcements" />
-            <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 p-4">
+                <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h1 className="text-xl font-semibold tracking-tight">
-                            {canManage ? 'Announcements' : t('announcements.title')}
+                        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                            {canManage
+                                ? 'Announcements'
+                                : t('announcements.title')}
                         </h1>
-                        <p className="text-sm text-muted-foreground">
-                            {canManage ? 'Post updates to your residents.' : t('announcements.subtitleResident')}
+                        <p className="mt-1 text-muted-foreground">
+                            {canManage
+                                ? 'Post updates to your residents. An emergency stays at the top while it lasts.'
+                                : barangayName
+                                  ? t('announcements.subtitleBarangay', {
+                                        barangay: barangayName,
+                                    })
+                                  : t('announcements.subtitleResident')}
                         </p>
                     </div>
                     {canManage && (
@@ -66,66 +378,80 @@ export default function AnnouncementsIndex({
                     )}
                 </div>
 
+                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                    {/* Type filter: a row that scrolls sideways on narrow phones. */}
+                    <div
+                        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0 md:pb-0"
+                        role="group"
+                        aria-label={t('announcements.filterLabel')}
+                    >
+                        {[null, ...categories].map((category) => {
+                            const active = (filters.type ?? null) === category;
+
+                            return (
+                                <button
+                                    key={category ?? 'all'}
+                                    type="button"
+                                    onClick={() => visit({ type: category })}
+                                    aria-pressed={active}
+                                    className={cn(
+                                        'shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
+                                        active
+                                            ? 'border-primary bg-primary text-primary-foreground'
+                                            : 'bg-card hover:bg-accent',
+                                    )}
+                                >
+                                    {t(
+                                        `announcements.type.${category ?? 'all'}`,
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+                    <div className="relative md:w-72">
+                        <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder={t('announcements.search')}
+                            aria-label={t('announcements.search')}
+                            className="pr-8 pl-8"
+                        />
+                        {search !== '' && (
+                            <button
+                                type="button"
+                                onClick={() => setSearch('')}
+                                className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                                aria-label="Clear search"
+                            >
+                                <X className="size-3.5" />
+                            </button>
+                        )}
+                    </div>
+                </div>
+
                 {announcements.data.length === 0 && (
                     <Card>
-                        <CardContent className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
+                        <CardContent className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
                             <Megaphone className="size-8" />
-                            {canManage ? 'No announcements yet.' : t('announcements.empty')}
+                            {filtered
+                                ? t('announcements.noMatch')
+                                : canManage
+                                  ? 'No announcements yet.'
+                                  : t('announcements.empty')}
                         </CardContent>
                     </Card>
                 )}
 
                 <div className="space-y-3">
                     {announcements.data.map((announcement) => (
-                        <Card key={announcement.id}>
-                            <CardHeader>
-                                <div className="flex items-start justify-between gap-2">
-                                    <div className="flex items-center gap-2.5">
-                                        <Avatar>
-                                            <AvatarFallback className="text-xs font-medium">
-                                                {initials(announcement.author?.name ?? 'Barangay')}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <div>
-                                            <p className="text-sm leading-none font-semibold">
-                                                {announcement.author?.name ?? 'Barangay'}
-                                            </p>
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                {formatDate(announcement.posted_at)}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-1">
-                                        {!canManage && (
-                                            <ReadAloudButton text={`${announcement.title}. ${announcement.content ?? ''}`} />
-                                        )}
-                                        {canManage && (
-                                            <Button variant="ghost" size="sm" onClick={() => remove(announcement)}>
-                                                <Trash2 className="size-4" />
-                                            </Button>
-                                        )}
-                                    </div>
-                                </div>
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-semibold">{announcement.title}</span>
-                                    {announcement.sectors && announcement.sectors.length > 0 ? (
-                                        <SectorBadges sectors={announcement.sectors} />
-                                    ) : (
-                                        <Badge variant="outline">
-                                            {canManage ? 'All residents' : t('announcements.allResidents')}
-                                        </Badge>
-                                    )}
-                                </div>
-                                <p className="text-sm whitespace-pre-line">{announcement.content}</p>
-                                {announcement.expires_at && (
-                                    <p className="text-right text-xs text-muted-foreground">
-                                        {t('announcements.expires', { date: formatLongDate(announcement.expires_at) })}
-                                    </p>
-                                )}
-                            </CardContent>
-                        </Card>
+                        <AnnouncementCard
+                            key={announcement.id}
+                            announcement={announcement}
+                            canManage={canManage}
+                            onRemove={remove}
+                            onEnd={end}
+                        />
                     ))}
                 </div>
 

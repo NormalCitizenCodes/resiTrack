@@ -47,8 +47,9 @@ Route::post('forgot-password', [PasswordRecoveryController::class, 'store'])
     ->middleware('guest')
     ->name('password.email');
 
-Route::get('account-reactivation/request', [AccountReactivationRequestController::class, 'create'])->name('account-reactivation.create');
-Route::post('account-reactivation/request', [AccountReactivationRequestController::class, 'store'])->name('account-reactivation.store');
+// Throttled so a guest cannot step through Resident IDs looking for deactivated accounts.
+Route::get('account-reactivation/request', [AccountReactivationRequestController::class, 'create'])->middleware('throttle:account-reactivation')->name('account-reactivation.create');
+Route::post('account-reactivation/request', [AccountReactivationRequestController::class, 'store'])->middleware('throttle:account-reactivation')->name('account-reactivation.store');
 
 // The one redirect URI registered with Google, so it serves both a guest signing in
 // and a signed-in account verifying itself (GoogleAuthController::callback).
@@ -61,12 +62,14 @@ Route::middleware('guest')->group(function () {
     Route::post('register/google/complete', [GoogleAuthController::class, 'complete'])->name('register.google-complete.store');
 });
 
-Route::middleware(['auth', 'verified'])->group(function () {
+// resident-writes caps how much a resident can submit across every page; the named limits on
+// single routes below (AppServiceProvider::configureRateLimiting) are tighter.
+Route::middleware(['auth', 'verified', 'throttle:resident-writes'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('help', [HelpController::class, 'index'])->name('help');
-    Route::post('onboarding/dismiss', [HelpController::class, 'dismissOnboarding'])->name('onboarding.dismiss');
-    Route::post('onboarding/restore', [HelpController::class, 'restoreOnboarding'])->name('onboarding.restore');
+    Route::post('onboarding/dismiss', [HelpController::class, 'dismissOnboarding'])->middleware('throttle:onboarding')->name('onboarding.dismiss');
+    Route::post('onboarding/restore', [HelpController::class, 'restoreOnboarding'])->middleware('throttle:onboarding')->name('onboarding.restore');
 
     // Address lists for the cascading pickers (region > province > city > barangay).
     Route::get('psgc/regions', [PsgcController::class, 'regions'])->name('psgc.regions');
@@ -76,6 +79,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // has read-only, city-wide oversight. Registered before the read routes so
     // 'residents/create' is not captured by 'residents/{resident}'.
     Route::middleware('role:barangay_admin,bhw')->group(function () {
+        Route::get('residents/search', [ResidentController::class, 'search'])->name('residents.search');
         Route::resource('residents', ResidentController::class)->except(['index', 'show']);
         Route::post('residents/{resident}/toggle', [ResidentController::class, 'toggleActive'])->name('residents.toggle');
         Route::post('resident-accounts/{account}/verify-email', [ResidentAccountVerificationController::class, 'store'])->name('resident-accounts.verify-email');
@@ -168,7 +172,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('programs/{program}/claims/{claim}', [ProgramClaimController::class, 'destroy'])->name('program-claims.destroy');
     });
 
-    Route::post('programs/{program}/apply', [ProgramApplicationController::class, 'store'])->name('programs.apply');
+    Route::post('programs/{program}/apply', [ProgramApplicationController::class, 'store'])->middleware('throttle:program-apply')->name('programs.apply');
 
     // Announcements - BHWs have no access; posting/deleting restricted to admins.
     Route::get('announcements', [AnnouncementController::class, 'index'])
@@ -177,27 +181,30 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('role:super_admin,barangay_admin')->group(function () {
         Route::get('announcements/create', [AnnouncementController::class, 'create'])->name('announcements.create');
         Route::post('announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
+        Route::get('announcements/{announcement}/edit', [AnnouncementController::class, 'edit'])->name('announcements.edit');
+        Route::put('announcements/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
+        Route::post('announcements/{announcement}/end', [AnnouncementController::class, 'end'])->name('announcements.end');
         Route::delete('announcements/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
     });
 
     // In-app notifications - personal to the authenticated user.
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
-    Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->middleware('throttle:notifications')->name('notifications.read');
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->middleware('throttle:notifications')->name('notifications.read-all');
 
     Route::middleware('role:resident')->group(function () {
         Route::get('settings/account', [AccountDeletionRequestController::class, 'create'])->name('account-deletion.create');
-        Route::post('settings/account/deletion-request', [AccountDeletionRequestController::class, 'store'])->name('account-deletion.store');
+        Route::post('settings/account/deletion-request', [AccountDeletionRequestController::class, 'store'])->middleware('throttle:account-requests')->name('account-deletion.store');
 
         // Resident services: digital ID, household, certificates, reports.
         Route::get('my-id', [ResidentIdController::class, 'show'])->name('resident-id.show');
         Route::get('my-household', [MyHouseholdController::class, 'show'])->name('my-household.show');
-        Route::put('my-household/leader', [MyHouseholdController::class, 'setLeader'])->middleware('throttle:20,1')->name('my-household.leader');
+        Route::put('my-household/leader', [MyHouseholdController::class, 'setLeader'])->middleware('throttle:household-leader')->name('my-household.leader');
         Route::get('documents', [DocumentRequestController::class, 'index'])->name('documents.index');
-        Route::post('documents', [DocumentRequestController::class, 'store'])->middleware('throttle:10,1')->name('documents.store');
-        Route::delete('documents/{documentRequest}', [DocumentRequestController::class, 'cancel'])->name('documents.cancel');
+        Route::post('documents', [DocumentRequestController::class, 'store'])->middleware('throttle:documents')->name('documents.store');
+        Route::delete('documents/{documentRequest}', [DocumentRequestController::class, 'cancel'])->middleware('throttle:documents-cancel')->name('documents.cancel');
         Route::get('concerns', [ConcernController::class, 'index'])->name('concerns.index');
-        Route::post('concerns', [ConcernController::class, 'store'])->middleware('throttle:10,1')->name('concerns.store');
+        Route::post('concerns', [ConcernController::class, 'store'])->middleware('throttle:concerns')->name('concerns.store');
     });
 
     // Barangay-level service desks: certificates and residents' reports.
@@ -243,7 +250,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Self-service profile editing - personal to whichever resident record the
     // acting user is linked to (not role-gated; scoped inside the controller).
     Route::get('my-profile', [MyProfileController::class, 'edit'])->name('my-profile.edit');
-    Route::put('my-profile', [MyProfileController::class, 'update'])->name('my-profile.update');
+    Route::put('my-profile', [MyProfileController::class, 'update'])->middleware('throttle:profile-edits')->name('my-profile.update');
 });
 
 Route::get('programs', [ProgramController::class, 'index'])->name('programs.index');

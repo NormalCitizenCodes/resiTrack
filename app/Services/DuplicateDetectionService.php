@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\DuplicateAlert;
 use App\Models\Resident;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Detects duplicate resident records and cross-barangay transfers.

@@ -61,6 +61,7 @@ class CommunityFeaturesSeeder extends Seeder
             'barangay_id' => $barangay->id,
             'title' => 'Barangay Assembly this Saturday',
             'content' => 'All residents are invited to the quarterly barangay assembly at the covered court, 9:00 AM.',
+            'category' => 'event',
             'posted_at' => now()->subDays(2),
             'expires_at' => now()->addDays(14),
         ]);
@@ -75,6 +76,7 @@ class CommunityFeaturesSeeder extends Seeder
                 'barangay_id' => $barangay->id,
                 'title' => 'Social Pension payout schedule',
                 'content' => 'Qualified senior citizens and PWDs may claim their social pension / assistance at the barangay hall next week.',
+                'category' => 'program',
                 'posted_at' => now()->subDay(),
                 'expires_at' => now()->addDays(10),
             ]);

@@ -112,6 +112,8 @@ class ActivityLogPresenter
             'create|program_schedules' => ['Posted a claim date for', $value('program'), null, null],
             'delete|program_schedules' => ['Cancelled a claim date for', $value('program'), null, null],
             'create|announcements' => ['Posted announcement', $value('title'), null, '/announcements'],
+            'update|announcements' => ['Edited announcement', $value('title'), $value('changed'), '/announcements'],
+            'end|announcements' => ['Ended the emergency', $value('title'), null, '/announcements'],
             'delete|announcements' => ['Deleted announcement', $value('title'), null, null],
 
             'create|document_requests' => ['Requested a '.$documentLabel, $value('reference_no'), null, null],
@@ -155,7 +157,7 @@ class ActivityLogPresenter
             'generated_report|sector_dashboard' => ['Exported the sector report', '('.strtoupper($value('format') ?? 'pdf').')', null, '/reports'],
             'generated_report|barangay_summary' => ['Printed the barangay summary report', $value('period'), null, '/reports'],
             'generated_report|resident_list' => ['Printed a resident list', $value('names') ? '(with names)' : '(counts only)', null, '/reports'],
-            'generated_report|household_leaders' => ['Printed the household leaders list', $value('period'), null, '/reports'],
+            'generated_report|household_leaders' => ['Printed the household heads list', $value('period'), null, '/reports'],
             'generated_report|program_reach' => ['Printed the program reach report', $value('period'), null, '/reports'],
             'generated_report|resident_population' => ['Exported the resident list', '('.strtoupper($value('format') ?? 'csv').')', null, '/reports'],
 

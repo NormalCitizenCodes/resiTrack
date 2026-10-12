@@ -118,9 +118,16 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            // Keyed by the account the input reaches, not by what was typed: a Resident ID signs
+            // in with any spaces, hyphens or dots, and each spelling must not get fresh tries.
+            $typed = trim((string) $request->input(Fortify::username()));
+            $account = Str::transliterate(Str::lower(str_contains($typed, '@') ? $typed : Resident::normalizeOfficialId($typed)));
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [
+                Limit::perMinute(5)->by($account.'|'.$request->ip()),
+                // From every address at once, so guessing one account's password stays slow.
+                Limit::perHour(30)->by('account:'.$account),
+            ];
         });
 
         RateLimiter::for('passkeys', function (Request $request) {

@@ -26,7 +26,12 @@ export default function AppSidebarLayout({
                     the last thing on every page (e.g. Save Changes) clear of it: the bar's 4rem plus 1rem of room. */}
                 <AppContent
                     variant="sidebar"
-                    className={cn('overflow-x-clip', isResident && 'pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0')}
+                    className={cn(
+                        // min-w-0: a wide table scrolls inside its own box instead of widening the page.
+                        'min-w-0 overflow-x-clip',
+                        isResident &&
+                            'pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0',
+                    )}
                 >
                     <AppSidebarHeader breadcrumbs={breadcrumbs} />
                     {children}

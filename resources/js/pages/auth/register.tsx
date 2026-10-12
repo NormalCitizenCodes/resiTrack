@@ -8,7 +8,13 @@ import { PasswordChecklist } from '@/components/password-checklist';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { redirect as googleRedirect } from '@/routes/auth/google';
 import { store } from '@/routes/register';
@@ -49,11 +55,16 @@ export default function Register({ passwordRules, barangays }: Props) {
                 {({ processing, errors }) => (
                     <>
                         <p className="flex items-start gap-2.5 rounded-lg border border-info/40 bg-info/10 p-3 text-sm leading-5">
-                            <BadgeCheck className="mt-0.5 size-4 shrink-0 text-info-text" aria-hidden="true" />
+                            <BadgeCheck
+                                className="mt-0.5 size-4 shrink-0 text-info-text"
+                                aria-hidden="true"
+                            />
                             <span>
-                                After you sign up, verify your account by signing in to Google with the same
-                                email, or at the Barangay Hall. You'll finish your official profile in person at the
-                                Barangay Hall with a valid ID.
+                                After you sign up, verify your account by
+                                signing in to Google with the same email, or at
+                                the Barangay Hall. You'll finish your official
+                                profile in person at the Barangay Hall with a
+                                valid ID.
                             </span>
                         </p>
 
@@ -61,12 +72,18 @@ export default function Register({ passwordRules, barangays }: Props) {
                             <div className="grid gap-2">
                                 <Label htmlFor="barangay_id">Barangay</Label>
                                 <Select name="barangay_id" required>
-                                    <SelectTrigger id="barangay_id" className="w-full">
+                                    <SelectTrigger
+                                        id="barangay_id"
+                                        className="w-full"
+                                    >
                                         <SelectValue placeholder="Select your barangay" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {barangays.map((barangay) => (
-                                            <SelectItem key={barangay.id} value={String(barangay.id)}>
+                                            <SelectItem
+                                                key={barangay.id}
+                                                value={String(barangay.id)}
+                                            >
                                                 {barangay.name}
                                             </SelectItem>
                                         ))}
@@ -88,7 +105,10 @@ export default function Register({ passwordRules, barangays }: Props) {
                                     name="name"
                                     placeholder="Juan Dela Cruz"
                                 />
-                                <InputError message={errors.name} className="mt-2" />
+                                <InputError
+                                    message={errors.name}
+                                    className="mt-2"
+                                />
                             </div>
 
                             <div className="grid gap-2">
@@ -117,13 +137,17 @@ export default function Register({ passwordRules, barangays }: Props) {
                                     name="password"
                                     placeholder="Create a password"
                                     passwordrules={passwordRules}
-                                    onChange={(event) => setPassword(event.target.value)}
+                                    onChange={(event) =>
+                                        setPassword(event.target.value)
+                                    }
                                 />
                                 <InputError message={errors.password} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password_confirmation">Confirm password</Label>
+                                <Label htmlFor="password_confirmation">
+                                    Confirm password
+                                </Label>
                                 <PasswordInput
                                     icon={<Lock />}
                                     id="password_confirmation"
@@ -133,12 +157,20 @@ export default function Register({ passwordRules, barangays }: Props) {
                                     name="password_confirmation"
                                     placeholder="Type it again"
                                     passwordrules={passwordRules}
-                                    onChange={(event) => setConfirmation(event.target.value)}
+                                    onChange={(event) =>
+                                        setConfirmation(event.target.value)
+                                    }
                                 />
-                                <InputError message={errors.password_confirmation} />
+                                <InputError
+                                    message={errors.password_confirmation}
+                                />
                             </div>
 
-                            <PasswordChecklist rules={passwordRules} password={password} confirmation={confirmation} />
+                            <PasswordChecklist
+                                rules={passwordRules}
+                                password={password}
+                                confirmation={confirmation}
+                            />
 
                             <Button
                                 type="submit"
@@ -148,7 +180,9 @@ export default function Register({ passwordRules, barangays }: Props) {
                             >
                                 {processing ? <Spinner /> : null}
                                 Create account
-                                {!processing && <ArrowRight className="size-4" />}
+                                {!processing && (
+                                    <ArrowRight className="size-4" />
+                                )}
                             </Button>
                         </div>
                     </>

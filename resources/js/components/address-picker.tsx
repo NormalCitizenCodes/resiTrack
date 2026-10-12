@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 
 export type AddressValue = {
     region: string;
@@ -13,7 +19,14 @@ export type AddressValue = {
     zip: string;
 };
 
-export const emptyAddress: AddressValue = { region: '', province: '', city: '', barangay: '', street: '', zip: '' };
+export const emptyAddress: AddressValue = {
+    region: '',
+    province: '',
+    city: '',
+    barangay: '',
+    street: '',
+    zip: '',
+};
 
 type Place = { code: string; name: string; level: 'r' | 'p' | 'c' | 'b' };
 
@@ -27,8 +40,16 @@ function loadPlaces(url: string): Promise<Place[]> {
         return known;
     }
 
-    const request = fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
-        .then((response) => (response.ok ? (response.json() as Promise<Place[]>) : []))
+    const request = fetch(url, {
+        headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        credentials: 'same-origin',
+    })
+        .then((response) =>
+            response.ok ? (response.json() as Promise<Place[]>) : [],
+        )
         .catch(() => {
             cache.delete(url);
 
@@ -41,7 +62,9 @@ function loadPlaces(url: string): Promise<Place[]> {
 }
 
 function usePlaces(url: string | null): { places: Place[]; loading: boolean } {
-    const [state, setState] = useState<{ url: string | null; places: Place[] }>({ url: null, places: [] });
+    const [state, setState] = useState<{ url: string | null; places: Place[] }>(
+        { url: null, places: [] },
+    );
 
     useEffect(() => {
         if (!url) {
@@ -63,7 +86,10 @@ function usePlaces(url: string | null): { places: Place[]; loading: boolean } {
 
     const ready = url !== null && state.url === url;
 
-    return { places: ready ? state.places : [], loading: url !== null && !ready };
+    return {
+        places: ready ? state.places : [],
+        loading: url !== null && !ready,
+    };
 }
 
 const DIRECT = '__direct__';
@@ -92,12 +118,22 @@ function PlaceSelect({
     return (
         <div className="grid min-w-0 gap-1.5">
             <Label htmlFor={id}>{label}</Label>
-            <Select value={value} onValueChange={onChange} disabled={disabled || loading}>
+            <Select
+                value={value}
+                onValueChange={onChange}
+                disabled={disabled || loading}
+            >
                 <SelectTrigger id={id} className="w-full overflow-hidden">
-                    <SelectValue placeholder={loading ? 'Loading...' : placeholder} />
+                    <SelectValue
+                        placeholder={loading ? 'Loading...' : placeholder}
+                    />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
-                    {extra && <SelectItem value={extra.value}>{extra.label}</SelectItem>}
+                    {extra && (
+                        <SelectItem value={extra.value}>
+                            {extra.label}
+                        </SelectItem>
+                    )}
                     {places.map((place) => (
                         <SelectItem key={place.code} value={place.code}>
                             {place.name}
@@ -134,16 +170,30 @@ export function AddressPicker({
     streetLabel?: string;
 }) {
     const regions = usePlaces('/psgc/regions');
-    const underRegion = usePlaces(value.region ? `/psgc/${value.region}/children` : null);
-    const underProvince = usePlaces(value.province ? `/psgc/${value.province}/children` : null);
-    const barangays = usePlaces(showBarangay && value.city ? `/psgc/${value.city}/children` : null);
+    const underRegion = usePlaces(
+        value.region ? `/psgc/${value.region}/children` : null,
+    );
+    const underProvince = usePlaces(
+        value.province ? `/psgc/${value.province}/children` : null,
+    );
+    const barangays = usePlaces(
+        showBarangay && value.city ? `/psgc/${value.city}/children` : null,
+    );
 
     const provinces = underRegion.places.filter((place) => place.level === 'p');
-    const directCities = underRegion.places.filter((place) => place.level === 'c');
+    const directCities = underRegion.places.filter(
+        (place) => place.level === 'c',
+    );
     const hasProvinces = provinces.length > 0;
-    const [direct, setDirect] = useState(value.province === '' && value.city !== '');
+    const [direct, setDirect] = useState(
+        value.province === '' && value.city !== '',
+    );
 
-    const cities = value.province ? underProvince.places.filter((place) => place.level === 'c') : hasProvinces && !direct ? [] : directCities;
+    const cities = value.province
+        ? underProvince.places.filter((place) => place.level === 'c')
+        : hasProvinces && !direct
+          ? []
+          : directCities;
     const provinceValue = value.province || (direct ? DIRECT : '');
 
     const pickRegion = (region: string) => {
@@ -163,7 +213,8 @@ export function AddressPicker({
         onChange({ ...value, province, city: '', barangay: '' });
     };
 
-    const pickCity = (city: string) => onChange({ ...value, city, barangay: '' });
+    const pickCity = (city: string) =>
+        onChange({ ...value, city, barangay: '' });
 
     return (
         <div className="space-y-3">
@@ -187,12 +238,25 @@ export function AddressPicker({
                         disabled={!value.region}
                         placeholder="Select province"
                         onChange={pickProvince}
-                        extra={directCities.length > 0 ? { value: DIRECT, label: 'No province (independent city)' } : undefined}
+                        extra={
+                            directCities.length > 0
+                                ? {
+                                      value: DIRECT,
+                                      label: 'No province (independent city)',
+                                  }
+                                : undefined
+                        }
                     />
                 ) : (
                     <div className="grid min-w-0 gap-1.5">
                         <Label htmlFor={`${idPrefix}-province`}>Province</Label>
-                        <Input id={`${idPrefix}-province`} value={value.region ? 'Not applicable' : ''} placeholder="Select region first" disabled readOnly />
+                        <Input
+                            id={`${idPrefix}-province`}
+                            value={value.region ? 'Not applicable' : ''}
+                            placeholder="Select region first"
+                            disabled
+                            readOnly
+                        />
                     </div>
                 )}
                 <PlaceSelect
@@ -200,8 +264,15 @@ export function AddressPicker({
                     label="City / Municipality"
                     value={value.city}
                     places={cities}
-                    loading={value.province ? underProvince.loading : underRegion.loading && !!value.region}
-                    disabled={!value.region || (hasProvinces && !direct && !value.province)}
+                    loading={
+                        value.province
+                            ? underProvince.loading
+                            : underRegion.loading && !!value.region
+                    }
+                    disabled={
+                        !value.region ||
+                        (hasProvinces && !direct && !value.province)
+                    }
                     placeholder="Select city or municipality"
                     onChange={pickCity}
                 />
@@ -214,7 +285,9 @@ export function AddressPicker({
                         loading={barangays.loading}
                         disabled={!value.city}
                         placeholder="Select barangay"
-                        onChange={(barangay) => onChange({ ...value, barangay })}
+                        onChange={(barangay) =>
+                            onChange({ ...value, barangay })
+                        }
                     />
                 )}
             </div>
@@ -222,8 +295,17 @@ export function AddressPicker({
             {showStreetAndZip && (
                 <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
                     <div className="grid min-w-0 gap-1.5">
-                        <Label htmlFor={`${idPrefix}-street`}>{streetLabel}</Label>
-                        <Input id={`${idPrefix}-street`} value={value.street} onChange={(e) => onChange({ ...value, street: e.target.value })} maxLength={150} />
+                        <Label htmlFor={`${idPrefix}-street`}>
+                            {streetLabel}
+                        </Label>
+                        <Input
+                            id={`${idPrefix}-street`}
+                            value={value.street}
+                            onChange={(e) =>
+                                onChange({ ...value, street: e.target.value })
+                            }
+                            maxLength={150}
+                        />
                     </div>
                     <div className="grid min-w-0 gap-1.5">
                         <Label htmlFor={`${idPrefix}-zip`}>Zip code</Label>
@@ -232,8 +314,18 @@ export function AddressPicker({
                             value={value.zip}
                             inputMode="numeric"
                             maxLength={4}
+                            // The server wants all four digits; the browser can say so before saving.
+                            pattern="[0-9]{4}"
+                            title="Four digits, for example 9000"
                             placeholder="9000"
-                            onChange={(e) => onChange({ ...value, zip: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+                            onChange={(e) =>
+                                onChange({
+                                    ...value,
+                                    zip: e.target.value
+                                        .replace(/\D/g, '')
+                                        .slice(0, 4),
+                                })
+                            }
                         />
                     </div>
                 </div>

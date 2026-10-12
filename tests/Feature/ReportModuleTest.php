@@ -5,6 +5,7 @@ use App\Models\Barangay;
 use App\Models\Household;
 use App\Models\Resident;
 use App\Models\User;
+use App\Services\ReportStatsService;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -26,8 +27,12 @@ it('lets barangay staff open the reports dashboard', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('reports/index')
-            ->has('sectorSummary')
-            ->has('auditSummary'));
+            // the summaries arrive just after the page, behind skeletons
+            ->missing('sectorSummary')
+            ->loadDeferredProps(fn ($reload) => $reload
+                ->has('sectorSummary')
+                ->has('auditSummary')
+                ->has('generatedReports')));
 });
 
 it('forbids residents and partner agencies from reports', function () {
@@ -54,7 +59,7 @@ it('counts the 4Ps households in the sector summary', function () {
     Household::factory()->count(3)->create(['barangay_id' => $this->barangay->id, 'is_4ps_beneficiary' => true]);
     Household::factory()->count(2)->create(['barangay_id' => $this->barangay->id, 'is_4ps_beneficiary' => false]);
 
-    $summary = app(\App\Services\ReportStatsService::class)->sectorSummary($this->barangay->id);
+    $summary = app(ReportStatsService::class)->sectorSummary($this->barangay->id);
 
     expect($summary['fourps_households'])->toBe(3);
 });
@@ -83,7 +88,7 @@ it('scopes report stats to the acting staff barangay', function () {
     Resident::factory()->count(4)->create(['barangay_id' => $other->id, 'registered_at' => now()]);
     Resident::factory()->count(2)->create(['barangay_id' => $this->barangay->id, 'registered_at' => now()]);
 
-    $summary = app(\App\Services\ReportStatsService::class)->auditSummary($this->barangay->id);
+    $summary = app(ReportStatsService::class)->auditSummary($this->barangay->id);
 
     expect($summary['new_registrations'])->toBe(2);
 });

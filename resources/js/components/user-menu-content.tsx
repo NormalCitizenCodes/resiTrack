@@ -29,7 +29,11 @@ export function UserMenuContent({ user }: Props) {
     // False on the server and during hydration so the icon and label do not
     // change between the two renders and cause a mismatch. (Same trick as the
     // old sidebar switch.)
-    const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
+    const mounted = useSyncExternalStore(
+        subscribeNever,
+        () => true,
+        () => false,
+    );
     const isDark = mounted && resolvedAppearance === 'dark';
     const themeLabel = isDark ? t('nav.lightMode') : t('nav.darkMode');
 
@@ -70,7 +74,11 @@ export function UserMenuContent({ user }: Props) {
                     aria-label={themeLabel}
                     className="cursor-pointer"
                 >
-                    {isDark ? <Moon className="mr-2" /> : <Sun className="mr-2" />}
+                    {isDark ? (
+                        <Moon className="mr-2" />
+                    ) : (
+                        <Sun className="mr-2" />
+                    )}
                     <span>{themeLabel}</span>
                     <span
                         aria-hidden="true"
@@ -78,9 +86,7 @@ export function UserMenuContent({ user }: Props) {
                         aria-checked={isDark}
                         className="ml-auto inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-border bg-muted p-0.5 transition-colors"
                     >
-                        <span
-                            className="flex size-4 shrink-0 items-center justify-center rounded-full bg-background shadow transition-transform duration-200 ease-out dark:translate-x-4"
-                        />
+                        <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-background shadow transition-transform duration-200 ease-out dark:translate-x-4" />
                     </span>
                 </DropdownMenuItem>
             </DropdownMenuGroup>

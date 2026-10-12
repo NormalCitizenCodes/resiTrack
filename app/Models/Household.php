@@ -59,42 +59,73 @@ class Household extends Model
         return $this->belongsTo(BarangayZone::class, 'zone_id');
     }
 
+    /** @return HasMany<Resident, $this> */
     public function residents(): HasMany
     {
         return $this->hasMany(Resident::class);
     }
 
-    /** The member the family chose to represent it. */
+    /**
+     * The member the family chose to represent it.
+     *
+     * @return BelongsTo<Resident, $this>
+     */
     public function leader(): BelongsTo
     {
         return $this->belongsTo(Resident::class, 'leader_resident_id');
     }
 
-    /** Leaders must be an active member of the household, and an adult (18 or older). */
+    /** Leaders must be an active member of the household from its own barangay, and an adult (18 or older). */
     public const LEADER_MIN_AGE = 18;
 
     public static function canLead(Resident $resident, self $household): bool
     {
-        return $resident->household_id === $household->id
+        // Compared as numbers: a form fills household_id as text, and '12' === 12 is false.
+        return (int) $resident->household_id === (int) $household->id
+            && (int) $resident->barangay_id === (int) $household->barangay_id
             && $resident->is_active
             && $resident->age !== null
             && $resident->age >= self::LEADER_MIN_AGE;
     }
 
     /**
-     * Households a search term points at. The barangay says "the Pollich household", so a
-     * surname finds it (a member's or the leader's), as do the number and the address.
+     * Households a search term points at. The barangay says "the Pollich household", so any
+     * member's name finds it (first, middle or last), as do the number and the address. Every
+     * word typed must match one of those, and capital letters never matter.
      *
      * @param  Builder<Household>  $query
      * @return Builder<Household>
      */
     public function scopeMatching(Builder $query, string $term): Builder
     {
-        return $query->where(function (Builder $inner) use ($term) {
-            $inner->where('household_number', 'like', "%{$term}%")
-                ->orWhere('address', 'like', "%{$term}%")
-                ->orWhereHas('residents', fn (Builder $residents) => $residents->where('last_name', 'like', "%{$term}%"));
-        });
+        foreach (Resident::searchWords($term) as $word) {
+            $query->where(fn (Builder $inner) => $inner
+                ->whereLike('household_number', "%{$word}%")
+                ->orWhereLike('address', "%{$word}%")
+                ->orWhereHas('residents', fn (Builder $member) => $member->where(fn (Builder $name) => $name
+                    ->whereLike('first_name', "%{$word}%")
+                    ->orWhereLike('middle_name', "%{$word}%")
+                    ->orWhereLike('last_name', "%{$word}%"))));
+        }
+
+        return $query;
+    }
+
+    /**
+     * Members whose name has every word of a search, for the list to say why a household
+     * matched ("Corbin" finds the Eichmann household). Needs `residents` loaded with names.
+     *
+     * @return list<string>
+     */
+    public function membersMatching(string $term): array
+    {
+        $words = Resident::searchWords($term);
+
+        return $this->residents
+            ->filter(fn (Resident $member) => $words !== [] && collect($words)->every(fn ($word) => mb_stripos($member->full_name, $word) !== false))
+            ->map(fn (Resident $member) => $member->full_name)
+            ->values()
+            ->all();
     }
 
     /**

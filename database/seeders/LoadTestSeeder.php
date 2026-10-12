@@ -55,16 +55,16 @@ class LoadTestSeeder extends Seeder
     private const JOBS = ['Farmer', 'Market vendor', 'Tricycle driver', 'Carpenter', 'Teacher', 'Laundry worker', 'Sari-sari store owner', 'Security guard', 'Nurse aide', 'Barangay tanod', 'Construction worker', 'Cashier', 'Seamstress', 'Fisherman', 'Fish vendor', 'Electrician', 'Mechanic', 'Househelper', 'Call center agent', 'Jeepney driver', 'Cook', 'Janitor'];
 
     private const NOTICES = [
-        ['Barangay Assembly this Saturday', 'All residents are invited to the quarterly barangay assembly at the covered court, 9:00 AM.'],
-        ['Free medical and dental mission', 'A free check-up, dental extraction and vitamins will be given at the barangay hall from 8:00 AM until noon.'],
-        ['Social Pension payout schedule', 'Qualified senior citizens may claim their social pension at the barangay hall next week. Bring a valid ID.'],
-        ['Anti-rabies vaccination for pets', 'Bring your dogs and cats to the covered court for free vaccination. Please keep them on a leash.'],
-        ['Water interruption notice', 'Water supply will be interrupted tomorrow from 9:00 AM to 3:00 PM for pipe repairs. Please store water ahead.'],
-        ['Clean-up drive', 'Join the barangay-wide clean-up drive. Gloves and sacks will be provided. Meet at the hall at 6:00 AM.'],
-        ['Registration for the livelihood training', 'Slots are limited. Register at the barangay hall with a valid ID before the end of the month.'],
-        ['Typhoon preparedness reminder', 'Prepare a go-bag, charge your phones and know your evacuation center. Listen for announcements from the barangay.'],
-        ['Feeding program for children', 'Children aged 3 to 12 are invited to the supplementary feeding at the daycare center every Monday.'],
-        ['Update your household information', 'Please visit the barangay hall to update your household details so you are matched with the right programs.'],
+        ['Barangay Assembly this Saturday', 'All residents are invited to the quarterly barangay assembly at the covered court, 9:00 AM.', 'event'],
+        ['Free medical and dental mission', 'A free check-up, dental extraction and vitamins will be given at the barangay hall from 8:00 AM until noon.', 'health'],
+        ['Social Pension payout schedule', 'Qualified senior citizens may claim their social pension at the barangay hall next week. Bring a valid ID.', 'program'],
+        ['Anti-rabies vaccination for pets', 'Bring your dogs and cats to the covered court for free vaccination. Please keep them on a leash.', 'health'],
+        ['Water interruption notice', 'Water supply will be interrupted tomorrow from 9:00 AM to 3:00 PM for pipe repairs. Please store water ahead.', 'general'],
+        ['Clean-up drive', 'Join the barangay-wide clean-up drive. Gloves and sacks will be provided. Meet at the hall at 6:00 AM.', 'event'],
+        ['Registration for the livelihood training', 'Slots are limited. Register at the barangay hall with a valid ID before the end of the month.', 'program'],
+        ['Typhoon preparedness reminder', 'Prepare a go-bag, charge your phones and know your evacuation center. Listen for announcements from the barangay.', 'emergency'],
+        ['Feeding program for children', 'Children aged 3 to 12 are invited to the supplementary feeding at the daycare center every Monday.', 'health'],
+        ['Update your household information', 'Please visit the barangay hall to update your household details so you are matched with the right programs.', 'general'],
     ];
 
     private const PROGRAMS = [
@@ -742,7 +742,7 @@ class LoadTestSeeder extends Seeder
 
         foreach ($this->barangays as $barangay) {
             foreach (range(1, 7) as $i) {
-                [$title, $content] = self::NOTICES[array_rand(self::NOTICES)];
+                [$title, $content, $category] = self::NOTICES[array_rand(self::NOTICES)];
                 $posted = $this->daysAgo(170);
                 $announcement = Announcement::create([
                     'posted_by' => $this->admins[$barangay->id]->id,
@@ -750,8 +750,13 @@ class LoadTestSeeder extends Seeder
                     'title' => $title,
                     'content' => $content,
                     'posted_at' => $posted,
+                    'category' => $category,
                     'expires_at' => $this->chance(30) ? $posted->copy()->addDays(mt_rand(3, 30)) : null,
                 ]);
+                // An emergency never stays open-ended, or an old one would sit on top forever.
+                if ($category === 'emergency' && $announcement->expires_at === null) {
+                    $announcement->expires_at = $posted->copy()->addDays(3);
+                }
                 $announcement->forceFill(['created_at' => $posted, 'updated_at' => $posted])->save();
 
                 if ($this->chance(30)) {

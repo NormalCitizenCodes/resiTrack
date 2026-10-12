@@ -4,8 +4,21 @@ import { DataPagination } from '@/components/data-pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { dashboard } from '@/routes';
 import type { Paginated, ProgramApplication } from '@/types';
 
@@ -14,7 +27,10 @@ type Props = {
     filters: { status: string };
 };
 
-const STATUS_VARIANT: Record<string, 'secondary' | 'outline' | 'destructive' | 'default'> = {
+const STATUS_VARIANT: Record<
+    string,
+    'secondary' | 'outline' | 'destructive' | 'default'
+> = {
     approved: 'secondary',
     pending: 'default',
     rejected: 'destructive',
@@ -36,8 +52,15 @@ export default function ApplicationsReview({ applications, filters }: Props) {
         );
     };
 
-    const review = (application: ProgramApplication, status: 'approved' | 'rejected') => {
-        router.patch(`/applications/${application.id}`, { status }, { preserveScroll: true });
+    const review = (
+        application: ProgramApplication,
+        status: 'approved' | 'rejected',
+    ) => {
+        router.patch(
+            `/applications/${application.id}`,
+            { status },
+            { preserveScroll: true },
+        );
     };
 
     return (
@@ -46,18 +69,28 @@ export default function ApplicationsReview({ applications, filters }: Props) {
             <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h1 className="text-xl font-semibold tracking-tight">Applications to Review</h1>
+                        <h1 className="text-xl font-semibold tracking-tight">
+                            Applications to Review
+                        </h1>
                         <p className="text-sm text-muted-foreground">
-                            {applications.total.toLocaleString()} application{applications.total === 1 ? '' : 's'} across your programs.
+                            {applications.total.toLocaleString()} application
+                            {applications.total === 1 ? '' : 's'} across your
+                            programs.
                         </p>
                     </div>
-                    <Select value={filters.status} onValueChange={applyStatusFilter}>
+                    <Select
+                        value={filters.status}
+                        onValueChange={applyStatusFilter}
+                    >
                         <SelectTrigger className="w-[180px]">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                             {STATUS_OPTIONS.map((option) => (
-                                <SelectItem key={option.value} value={option.value}>
+                                <SelectItem
+                                    key={option.value}
+                                    value={option.value}
+                                >
                                     {option.label}
                                 </SelectItem>
                             ))}
@@ -83,38 +116,72 @@ export default function ApplicationsReview({ applications, filters }: Props) {
                                     <TableHead>Barangay</TableHead>
                                     <TableHead>Program</TableHead>
                                     <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Review</TableHead>
+                                    <TableHead className="text-right">
+                                        Review
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {applications.data.map((application) => (
                                     <TableRow key={application.id}>
                                         <TableCell className="font-medium">
-                                            {application.resident?.full_name ?? `Resident #${application.resident_id}`}
+                                            {application.resident?.full_name ??
+                                                `Resident #${application.resident_id}`}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
-                                            {application.resident?.barangay?.name ?? '-'}
+                                            {application.resident?.barangay
+                                                ?.name ?? 'None'}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
-                                            {application.program?.title ?? '-'}
+                                            {application.program?.title ??
+                                                'None'}
                                         </TableCell>
                                         <TableCell>
-                                            <Badge variant={STATUS_VARIANT[application.status] ?? 'outline'}>
+                                            <Badge
+                                                variant={
+                                                    STATUS_VARIANT[
+                                                        application.status
+                                                    ] ?? 'outline'
+                                                }
+                                            >
                                                 {application.status}
                                             </Badge>
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            {application.status === 'pending' ? (
+                                            {application.status ===
+                                            'pending' ? (
                                                 <div className="flex justify-end gap-1">
-                                                    <Button size="sm" variant="outline" onClick={() => review(application, 'approved')}>
-                                                        <Check className="size-4" /> Approve
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            review(
+                                                                application,
+                                                                'approved',
+                                                            )
+                                                        }
+                                                    >
+                                                        <Check className="size-4" />{' '}
+                                                        Approve
                                                     </Button>
-                                                    <Button size="sm" variant="ghost" onClick={() => review(application, 'rejected')}>
-                                                        <X className="size-4" /> Reject
+                                                    <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        onClick={() =>
+                                                            review(
+                                                                application,
+                                                                'rejected',
+                                                            )
+                                                        }
+                                                    >
+                                                        <X className="size-4" />{' '}
+                                                        Reject
                                                     </Button>
                                                 </div>
                                             ) : (
-                                                <span className="text-xs text-muted-foreground">Reviewed</span>
+                                                <span className="text-xs text-muted-foreground">
+                                                    Reviewed
+                                                </span>
                                             )}
                                         </TableCell>
                                     </TableRow>
