@@ -79,6 +79,7 @@ class Resident extends Model
         'contact_number',
         'email',
         'address',
+        'residency_start_date',
         'occupation',
         'employment_status',
         'education_level',
@@ -123,6 +124,7 @@ class Resident extends Model
         return [
             'date_of_birth' => 'date',
             'transfer_date' => 'date',
+            'residency_start_date' => 'date',
             'registered_at' => 'datetime',
             'profiled_at' => 'datetime',
             'monthly_income' => 'decimal:2',
@@ -137,7 +139,7 @@ class Resident extends Model
         ];
     }
 
-    protected $appends = ['full_name', 'age'];
+    protected $appends = ['full_name', 'age', 'years_of_residency'];
 
     public function fullName(): Attribute
     {
@@ -158,6 +160,21 @@ class Resident extends Model
     {
         return Attribute::get(function (): ?int {
             return $this->date_of_birth?->age;
+        });
+    }
+
+    /**
+     * Whole years the resident has lived in the barangay, counted from
+     * residency_start_date. Null when no start date is recorded.
+     */
+    public function yearsOfResidency(): Attribute
+    {
+        return Attribute::get(function (): ?int {
+            if (! $this->residency_start_date) {
+                return null;
+            }
+
+            return max(0, (int) floor($this->residency_start_date->diffInYears(now())));
         });
     }
 

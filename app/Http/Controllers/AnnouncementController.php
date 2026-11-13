@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Announcement;
+use App\Models\AnnouncementUserState;
 use App\Models\Resident;
+use App\Models\User;
 use App\Models\VulnerabilitySector;
 use App\Services\AuditLogger;
 use App\Services\NotificationService;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -31,37 +34,28 @@ class AnnouncementController extends Controller
         // A search longer than any title is a mistake or abuse, and a huge LIKE pattern is slow.
         $search = $request->string('search')->trim()->substr(0, 100)->trim()->value();
 
-        $query = Announcement::query()
+        $page = $this->visibleTo($user)
             ->with(['author:id,name', 'sectors:id,code,sector_name', 'barangay:id,name'])
             ->when($category, fn ($q, $type) => $q->where('category', $type))
             ->when($search !== '', fn ($q) => $q->where(fn ($inner) => $inner
                 ->whereLike('title', "%{$search}%")
                 ->orWhereLike('content', "%{$search}%")))
-            ->emergenciesFirst();
+            ->prioritizedFor($user->id)
+            ->paginate(10)
+            ->withQueryString();
 
-        if ($canManage) {
-            // Staff manage their own barangay's posts (super admin sees all).
-            $query->when(! $user->isSuperAdmin(), fn ($q) => $q->where('barangay_id', $user->barangay_id));
-        } elseif ($user->role === 'resident') {
-            // Residents see active posts for their barangay that are either a
-            // broadcast (no sectors attached) or targeted at any of their sectors.
-            $sectorIds = $this->residentSectorIds($user);
-
-            $query->where('barangay_id', $user->barangay_id)
-                ->where(function ($q) use ($sectorIds) {
-                    $q->whereDoesntHave('sectors')
-                        ->orWhereHas('sectors', fn ($s) => $s->whereIn('vulnerability_sectors.id', $sectorIds));
-                })
-                ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>=', Carbon::now()));
-        } else {
-            // Partner agencies: active broadcast announcements only.
-            $query->whereDoesntHave('sectors')
-                ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>=', Carbon::now()));
-        }
+        // This person's own read and pinned marks for the posts on this page.
+        $states = AnnouncementUserState::query()
+            ->where('user_id', $user->id)
+            ->whereIn('announcement_id', $page->pluck('id'))
+            ->get()
+            ->keyBy('announcement_id');
 
         return Inertia::render('announcements/index', [
-            'announcements' => $query->paginate(10)->withQueryString()
-                ->through(fn (Announcement $announcement) => $announcement->setAttribute('is_active', $announcement->expires_at === null || $announcement->expires_at->isFuture())),
+            'announcements' => $page->through(fn (Announcement $announcement) => $announcement
+                ->setAttribute('is_active', $announcement->expires_at === null || $announcement->expires_at->isFuture())
+                ->setAttribute('is_read', $states->get($announcement->id)?->read_at !== null)
+                ->setAttribute('is_pinned', $states->get($announcement->id)?->pinned_at !== null)),
             'canManage' => $canManage,
             'categories' => Announcement::CATEGORIES,
             'filters' => ['type' => $category, 'search' => $search],
@@ -228,6 +222,70 @@ class AnnouncementController extends Controller
     private static function endOfManilaDay(?string $day): ?Carbon
     {
         return $day === null ? null : Carbon::parse($day, 'Asia/Manila')->endOfDay()->utc();
+    }
+
+    /** Marks a post as read for the person viewing it. Safe to repeat: the first read time stays. */
+    public function markRead(Request $request, Announcement $announcement): RedirectResponse
+    {
+        $state = $this->stateFor($request->user(), $announcement);
+
+        if ($state->read_at === null) {
+            $state->update(['read_at' => now()]);
+        }
+
+        return back();
+    }
+
+    /** Pins a post to the top of this person's list, or unpins it. Only their own list changes. */
+    public function togglePin(Request $request, Announcement $announcement): RedirectResponse
+    {
+        $state = $this->stateFor($request->user(), $announcement);
+
+        $state->update(['pinned_at' => $state->pinned_at === null ? now() : null]);
+
+        return back();
+    }
+
+    /** The person's own row for a post they are allowed to see, created on first use. */
+    private function stateFor(User $user, Announcement $announcement): AnnouncementUserState
+    {
+        abort_unless($this->visibleTo($user)->whereKey($announcement->id)->exists(), 404);
+
+        return AnnouncementUserState::firstOrCreate([
+            'announcement_id' => $announcement->id,
+            'user_id' => $user->id,
+        ]);
+    }
+
+    /**
+     * The posts a user may see: staff their own barangay's (the super admin all), residents active
+     * posts for their barangay that are broadcasts or aimed at one of their sectors, and partner
+     * agencies active broadcasts.
+     *
+     * @return Builder<Announcement>
+     */
+    private function visibleTo(User $user): Builder
+    {
+        $query = Announcement::query();
+
+        if ($user->isBarangayStaff()) {
+            return $query->when(! $user->isSuperAdmin(), fn ($q) => $q->where('barangay_id', $user->barangay_id));
+        }
+
+        $active = fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>=', Carbon::now());
+
+        if ($user->role === 'resident') {
+            $sectorIds = $this->residentSectorIds($user);
+
+            return $query->where('barangay_id', $user->barangay_id)
+                ->where(function ($q) use ($sectorIds) {
+                    $q->whereDoesntHave('sectors')
+                        ->orWhereHas('sectors', fn ($s) => $s->whereIn('vulnerability_sectors.id', $sectorIds));
+                })
+                ->where($active);
+        }
+
+        return $query->whereDoesntHave('sectors')->where($active);
     }
 
     /** Staff change only their own barangay's posts (the super admin, any). */

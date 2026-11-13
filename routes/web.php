@@ -148,6 +148,12 @@ Route::middleware(['auth', 'verified', 'throttle:resident-writes'])->group(funct
     // and application review routes apply their own finer-grained checks.
     Route::get('my-applications', [ProgramApplicationController::class, 'mine'])->name('applications.mine');
 
+    // A resident changes or withdraws their own pending application.
+    Route::middleware('role:resident')->group(function () {
+        Route::patch('my-applications/{application}', [ProgramApplicationController::class, 'updateMine'])->name('applications.update-mine');
+        Route::delete('my-applications/{application}', [ProgramApplicationController::class, 'cancel'])->name('applications.cancel');
+    });
+
     Route::middleware('role:partner_agency,super_admin')->group(function () {
         Route::get('programs/create', [ProgramController::class, 'create'])->name('programs.create');
         Route::get('programs/eligibility-preview', [ProgramController::class, 'eligibilityPreview'])->name('programs.eligibility-preview');
@@ -178,6 +184,13 @@ Route::middleware(['auth', 'verified', 'throttle:resident-writes'])->group(funct
     Route::get('announcements', [AnnouncementController::class, 'index'])
         ->middleware('role:super_admin,barangay_admin,partner_agency,resident')
         ->name('announcements.index');
+
+    // A resident's own read and pinned marks - they only change that person's list.
+    Route::middleware('role:resident')->group(function () {
+        Route::post('announcements/{announcement}/read', [AnnouncementController::class, 'markRead'])->name('announcements.read');
+        Route::post('announcements/{announcement}/pin', [AnnouncementController::class, 'togglePin'])->name('announcements.pin');
+    });
+
     Route::middleware('role:super_admin,barangay_admin')->group(function () {
         Route::get('announcements/create', [AnnouncementController::class, 'create'])->name('announcements.create');
         Route::post('announcements', [AnnouncementController::class, 'store'])->name('announcements.store');

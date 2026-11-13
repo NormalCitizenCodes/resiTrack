@@ -93,6 +93,7 @@ class StoreResidentRequest extends FormRequest
             'contact_number' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\- ]+$/'],
             'email' => $emailRules,
             'address' => ['nullable', 'string', 'max:255'],
+            'residency_start_date' => ['nullable', 'date', 'before_or_equal:today', 'after:1900-01-01'],
             'occupation' => ['nullable', 'string', 'max:150'],
             'employment_status' => ['nullable', Rule::in(['employed', 'unemployed', 'self_employed'])],
             'education_level' => ['nullable', Rule::in(['elementary', 'highschool', 'college', 'vocational', 'none'])],

@@ -11,6 +11,7 @@ class ProgramApplication extends Model
         'program_id',
         'resident_id',
         'status',
+        'notes',
         'applied_at',
     ];
 

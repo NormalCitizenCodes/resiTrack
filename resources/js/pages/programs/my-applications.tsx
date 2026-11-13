@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
+import { ApplicationActions } from '@/components/application-actions';
 import { ProgramDialog } from '@/components/program-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -82,13 +83,18 @@ export default function MyApplications({
                                     <TableHead>
                                         {t('programs.status')}
                                     </TableHead>
+                                    <TableHead className="text-right">
+                                        <span className="sr-only">
+                                            {t('programs.editApplication')}
+                                        </span>
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {applications.length === 0 && (
                                     <TableRow>
                                         <TableCell
-                                            colSpan={4}
+                                            colSpan={5}
                                             className="py-8 text-center text-muted-foreground"
                                         >
                                             {t('programs.myApplications.empty')}{' '}
@@ -116,6 +122,11 @@ export default function MyApplications({
                                                 {application.program?.title ??
                                                     `Program #${application.program_id}`}
                                             </button>
+                                            {application.notes && (
+                                                <p className="mt-0.5 line-clamp-1 text-xs font-normal text-muted-foreground">
+                                                    {application.notes}
+                                                </p>
+                                            )}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             {application.program?.agency
@@ -139,6 +150,19 @@ export default function MyApplications({
                                             >
                                                 {application.status}
                                             </Badge>
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <div className="flex justify-end">
+                                                <ApplicationActions
+                                                    application={application}
+                                                    programTitle={
+                                                        application.program
+                                                            ?.title ??
+                                                        `Program #${application.program_id}`
+                                                    }
+                                                    compact
+                                                />
+                                            </div>
                                         </TableCell>
                                     </TableRow>
                                 ))}

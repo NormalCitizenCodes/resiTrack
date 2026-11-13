@@ -22,6 +22,7 @@ import { ProgramDialog } from '@/components/program-dialog';
 import { ScheduleList } from '@/components/program-schedules';
 import type { ProgramSchedule } from '@/components/program-schedules';
 import { ReadAloudButton } from '@/components/read-aloud-button';
+import { ResidencyYears } from '@/components/residency-years';
 import { SectorBadge } from '@/components/sector-badges';
 import { StatusPill } from '@/components/status-pill';
 import type { StatusTone } from '@/components/status-pill';
@@ -1051,6 +1052,7 @@ export default function ResidentDashboard({
                                         resident.household_id,
                                     )}
                                 />
+                                <ResidencyYears resident={resident} />
                                 <SectorsCard sectors={sectors} />
                             </div>
                         </div>

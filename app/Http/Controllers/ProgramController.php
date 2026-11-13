@@ -6,6 +6,7 @@ use App\Http\Requests\StoreProgramRequest;
 use App\Models\Barangay;
 use App\Models\Program;
 use App\Models\ProgramSchedule;
+use App\Models\Resident;
 use App\Models\VulnerabilitySector;
 use App\Services\AuditLogger;
 use App\Services\NotificationService;
@@ -54,6 +55,18 @@ class ProgramController extends Controller
             ->latest()
             ->paginate(12)
             ->withQueryString();
+
+        // A resident sees which programs they qualify for and which they already applied to.
+        if ($user?->role === 'resident') {
+            $resident = $user->resident_id ? Resident::with('sectors:id,code,sector_name')->find($user->resident_id) : null;
+            $applied = $resident
+                ? $resident->programApplications()->whereIn('program_id', $programs->pluck('id'))->pluck('status', 'program_id')
+                : collect();
+
+            $programs->through(fn (Program $program) => $program
+                ->setAttribute('is_eligible', $resident !== null && $this->eligibility->residentQualifies($program, $resident))
+                ->setAttribute('my_application_status', $applied->get($program->id)));
+        }
 
         return Inertia::render('programs/index', [
             'programs' => $programs,

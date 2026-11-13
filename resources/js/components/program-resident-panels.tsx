@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Building2, MapPin } from 'lucide-react';
+import { ApplicationActions } from '@/components/application-actions';
 import { ScheduleList } from '@/components/program-schedules';
 import type { ProgramSchedule } from '@/components/program-schedules';
 import { ReadAloudButton } from '@/components/read-aloud-button';
@@ -210,6 +211,7 @@ export function ResidentProgramPanels({
     schedules,
     myClaims,
     onApply,
+    onChanged,
 }: {
     program: Program;
     myApplication?: ProgramApplication | null;
@@ -217,6 +219,8 @@ export function ResidentProgramPanels({
     schedules: ProgramSchedule[];
     myClaims: { id: number; claimed_on: string }[];
     onApply: () => void;
+    /** Called after the resident edits or cancels their application, so a pop-up can load it again. */
+    onChanged?: () => void;
 }) {
     const { t } = useTranslation();
     // Zero slots means no limit, so only a capped program can be full.
@@ -232,7 +236,31 @@ export function ResidentProgramPanels({
                 </CardHeader>
                 <CardContent>
                     {myApplication ? (
-                        <ApplicationTimeline application={myApplication} />
+                        <div className="space-y-4">
+                            <ApplicationTimeline application={myApplication} />
+                            {myApplication.notes && (
+                                <div className="rounded-lg border p-3 text-sm">
+                                    <p className="text-xs text-muted-foreground">
+                                        {t('programs.yourMessage')}
+                                    </p>
+                                    <p className="whitespace-pre-line">
+                                        {myApplication.notes}
+                                    </p>
+                                </div>
+                            )}
+                            {myApplication.status === 'pending' && (
+                                <div className="space-y-2">
+                                    <p className="text-xs text-muted-foreground">
+                                        {t('programs.changeHint')}
+                                    </p>
+                                    <ApplicationActions
+                                        application={myApplication}
+                                        programTitle={program.title}
+                                        onChanged={onChanged}
+                                    />
+                                </div>
+                            )}
+                        </div>
                     ) : isEligible ? (
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <p className="text-sm text-muted-foreground">

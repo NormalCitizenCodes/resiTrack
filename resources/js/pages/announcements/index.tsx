@@ -1,12 +1,15 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     CalendarDays,
+    Check,
     CircleStop,
     HandHeart,
     HeartPulse,
     Info,
     Megaphone,
     Pencil,
+    Pin,
+    PinOff,
     Plus,
     Search,
     Siren,
@@ -86,11 +89,14 @@ function initials(name: string): string {
 function AnnouncementCard({
     announcement,
     canManage,
+    isResident,
     onRemove,
     onEnd,
 }: {
     announcement: Announcement;
     canManage: boolean;
+    /** Only residents keep their own read and pinned marks. */
+    isResident: boolean;
     onRemove: (announcement: Announcement) => void;
     onEnd: (announcement: Announcement) => void;
 }) {
@@ -123,15 +129,49 @@ function AnnouncementCard({
     const author = announcement.author?.name ?? 'Barangay';
     const emergency = type === 'emergency';
     const active = announcement.is_active !== false;
+    const unread = isResident && !announcement.is_read;
+    const read = isResident && Boolean(announcement.is_read);
+    const pinned = isResident && Boolean(announcement.is_pinned);
+
+    // Opening or touching a post counts as reading it. Only the first time is sent.
+    const markRead = () => {
+        if (!unread) {
+            return;
+        }
+
+        router.post(
+            `/announcements/${announcement.id}/read`,
+            {},
+            { preserveScroll: true, preserveState: true },
+        );
+    };
+
+    const togglePin = () => {
+        router.post(
+            `/announcements/${announcement.id}/pin`,
+            {},
+            { preserveScroll: true, preserveState: true },
+        );
+    };
 
     return (
         <Card
+            onClick={markRead}
             className={cn(
-                'gap-0 py-0',
+                'gap-0 py-0 transition-colors',
                 emergency && 'border-destructive/40 bg-destructive/5',
+                // Unread posts stand out; read ones fade back so what is new is easy to find.
+                unread &&
+                    !emergency &&
+                    'border-primary/50 bg-primary/5 ring-1 ring-primary/30',
+                read && !emergency && 'bg-muted/40 text-muted-foreground',
+                read && emergency && 'bg-transparent',
             )}
+            data-read={read ? 'true' : undefined}
         >
-            <CardContent className="flex gap-4 p-4 sm:p-5">
+            <CardContent
+                className={cn('flex gap-4 p-4 sm:p-5', read && 'opacity-70')}
+            >
                 <span
                     className={cn(
                         'flex size-12 shrink-0 items-center justify-center rounded-xl',
@@ -153,6 +193,21 @@ function AnnouncementCard({
                                 >
                                     {t(`announcements.type.${type}`)}
                                 </span>
+                                {unread && (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                                        <span
+                                            className="size-1.5 rounded-full bg-primary-foreground"
+                                            aria-hidden="true"
+                                        />
+                                        {t('announcements.unread')}
+                                    </span>
+                                )}
+                                {pinned && (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                                        <Pin className="size-3" />
+                                        {t('announcements.pinned')}
+                                    </span>
+                                )}
                                 {announcement.sectors &&
                                 announcement.sectors.length > 0 ? (
                                     <SectorBadges
@@ -176,6 +231,32 @@ function AnnouncementCard({
                                 <ReadAloudButton
                                     text={`${announcement.title}. ${content}`}
                                 />
+                            )}
+                            {isResident && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={(event) => {
+                                        // Pinning is not reading: keep the click away from the card.
+                                        event.stopPropagation();
+                                        togglePin();
+                                    }}
+                                    aria-pressed={pinned}
+                                    aria-label={`${pinned ? t('announcements.unpin') : t('announcements.pin')}: ${announcement.title}`}
+                                    title={
+                                        pinned
+                                            ? t('announcements.unpin')
+                                            : t('announcements.pin')
+                                    }
+                                    className={cn(pinned && 'text-amber-600')}
+                                >
+                                    {pinned ? (
+                                        <PinOff className="size-4" />
+                                    ) : (
+                                        <Pin className="size-4" />
+                                    )}
+                                </Button>
                             )}
                             {canManage && emergency && active && (
                                 <Button
@@ -226,7 +307,10 @@ function AnnouncementCard({
                     {(long || open) && (
                         <button
                             type="button"
-                            onClick={() => setOpen((value) => !value)}
+                            onClick={() => {
+                                markRead();
+                                setOpen((value) => !value);
+                            }}
                             className="mt-1 text-sm font-medium text-primary hover:underline"
                             aria-expanded={open}
                         >
@@ -269,6 +353,27 @@ function AnnouncementCard({
                                 </span>
                             </>
                         )}
+                        {read && (
+                            <span className="ml-auto inline-flex items-center gap-1">
+                                <Check className="size-3.5" />
+                                {t('announcements.read')}
+                            </span>
+                        )}
+                        {unread && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="ml-auto h-7"
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    markRead();
+                                }}
+                            >
+                                <Check className="size-3.5" />
+                                {t('announcements.markRead')}
+                            </Button>
+                        )}
                     </div>
                 </div>
             </CardContent>
@@ -290,6 +395,7 @@ export default function AnnouncementsIndex({
     barangayName: string | null;
 }) {
     const { t } = useTranslation();
+    const isResident = usePage().props.auth.user?.role === 'resident';
     const [search, setSearch] = useState(filters.search ?? '');
 
     const visit = (next: { type?: string | null; search?: string }) => {
@@ -430,6 +536,12 @@ export default function AnnouncementsIndex({
                     </div>
                 </div>
 
+                {isResident && announcements.data.length > 0 && (
+                    <p className="text-sm text-muted-foreground">
+                        {t('announcements.unreadHint')}
+                    </p>
+                )}
+
                 {announcements.data.length === 0 && (
                     <Card>
                         <CardContent className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
@@ -449,6 +561,7 @@ export default function AnnouncementsIndex({
                             key={announcement.id}
                             announcement={announcement}
                             canManage={canManage}
+                            isResident={isResident}
                             onRemove={remove}
                             onEnd={end}
                         />

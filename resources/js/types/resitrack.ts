@@ -97,6 +97,8 @@ export type Resident = {
     contact_number: string | null;
     email: string | null;
     address: string | null;
+    residency_start_date: string | null;
+    years_of_residency: number | null;
     occupation: string | null;
     employment_status: string | null;
     education_level: string | null;
@@ -163,6 +165,9 @@ export type Program = {
     applications_count?: number;
     pending_applications_count?: number;
     beneficiaries_count?: number;
+    /** Residents only: whether the viewing resident may qualify, and the status of their application if they applied. */
+    is_eligible?: boolean;
+    my_application_status?: string | null;
     created_at?: string;
 };
 
@@ -171,6 +176,7 @@ export type ProgramApplication = {
     program_id: number;
     resident_id: number;
     status: string;
+    notes?: string | null;
     applied_at: string | null;
     resident?: Resident;
     program?: Program;
@@ -197,6 +203,9 @@ export type Announcement = {
     expires_at: string | null;
     edited_at?: string | null;
     is_active?: boolean;
+    /** The viewing person's own marks: opened before, and kept at the top of their list. */
+    is_read?: boolean;
+    is_pinned?: boolean;
     author?: { id: number; name: string } | null;
     sectors?: VulnerabilitySector[];
     barangay?: Barangay | null;

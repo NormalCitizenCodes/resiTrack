@@ -231,6 +231,11 @@ export default function ProgramShow(props: Props) {
                                                 {application.resident
                                                     ?.full_name ??
                                                     `Resident #${application.resident_id}`}
+                                                {application.notes && (
+                                                    <p className="mt-0.5 max-w-sm text-xs font-normal whitespace-pre-line text-muted-foreground">
+                                                        {application.notes}
+                                                    </p>
+                                                )}
                                             </TableCell>
                                             <TableCell className="text-muted-foreground">
                                                 {application.resident?.barangay

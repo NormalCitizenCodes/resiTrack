@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Announcement extends Model
 {
@@ -41,6 +42,12 @@ class Announcement extends Model
         return $this->belongsTo(User::class, 'posted_by');
     }
 
+    /** Each user's read/pinned state for this post. */
+    public function userStates(): HasMany
+    {
+        return $this->hasMany(AnnouncementUserState::class);
+    }
+
     public function barangay(): BelongsTo
     {
         return $this->belongsTo(Barangay::class);
@@ -64,6 +71,21 @@ class Announcement extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where(fn (Builder $q) => $q->whereNull('expires_at')->orWhere('expires_at', '>=', now()));
+    }
+
+    /**
+     * Active emergencies first, then the posts this user pinned, then the newest.
+     *
+     * @param  Builder<Announcement>  $query
+     * @return Builder<Announcement>
+     */
+    public function scopePrioritizedFor(Builder $query, int $userId): Builder
+    {
+        return $query
+            ->orderByRaw("case when category = 'emergency' and (expires_at is null or expires_at >= ?) then 0 else 1 end", [now()])
+            ->orderByRaw('exists (select 1 from announcement_user where announcement_user.announcement_id = announcements.id and announcement_user.user_id = ? and announcement_user.pinned_at is not null) desc', [$userId])
+            ->latest('posted_at')
+            ->latest('id');
     }
 
     /**

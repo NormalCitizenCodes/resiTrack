@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEventHandler } from 'react';
+import { ResidencyYears } from '@/components/residency-years';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -111,6 +112,9 @@ export default function MyProfile({ resident }: { resident: Resident | null }) {
                             <CardTitle>{resident.full_name}</CardTitle>
                         </CardHeader>
                         <CardContent>
+                            <div className="mb-4">
+                                <ResidencyYears resident={resident} />
+                            </div>
                             <form
                                 onSubmit={submit}
                                 className="grid gap-4 md:grid-cols-2"

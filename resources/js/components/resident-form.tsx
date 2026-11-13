@@ -46,6 +46,7 @@ type ResidentFormData = {
     contact_number: string;
     email: string;
     address: string;
+    residency_start_date: string;
     occupation: string;
     employment_status: string;
     education_level: string;
@@ -155,6 +156,9 @@ function toInitial(
         contact_number: resident?.contact_number ?? '',
         email: resident?.email ?? '',
         address: resident?.address ?? '',
+        residency_start_date: resident?.residency_start_date
+            ? resident.residency_start_date.substring(0, 10)
+            : '',
         previous_address: resident?.previous_address ?? '',
         occupation: resident?.occupation ?? '',
         employment_status: resident?.employment_status ?? '',
@@ -568,6 +572,29 @@ export function ResidentForm({
                             errors.address_zip
                         }
                     />
+
+                    <div className="max-w-xs">
+                        <Field
+                            label="Living in this barangay since"
+                            error={errors.residency_start_date}
+                        >
+                            <Input
+                                type="date"
+                                value={data.residency_start_date}
+                                max={new Date().toISOString().substring(0, 10)}
+                                onChange={(e) =>
+                                    setData(
+                                        'residency_start_date',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </Field>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            Used to work out how many years this resident has
+                            lived here.
+                        </p>
+                    </div>
 
                     <div className="border-t pt-4">
                         <div className="flex items-center gap-3">

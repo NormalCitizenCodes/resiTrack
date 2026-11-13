@@ -133,6 +133,7 @@ export function ProgramDialog({
                             schedules={data.schedules ?? []}
                             myClaims={data.myClaims ?? []}
                             onApply={apply}
+                            onChanged={() => setRefresh((count) => count + 1)}
                         />
                     </>
                 ) : (

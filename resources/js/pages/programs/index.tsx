@@ -1,5 +1,13 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Building2, MapPin, Plus, Search, Users } from 'lucide-react';
+import {
+    Building2,
+    CheckCircle2,
+    MapPin,
+    Plus,
+    Search,
+    Sparkles,
+    Users,
+} from 'lucide-react';
 import { useState } from 'react';
 import { DataPagination } from '@/components/data-pagination';
 import { ProgramDialog } from '@/components/program-dialog';
@@ -16,6 +24,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useTranslation } from '@/hooks/use-translation';
+import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import type { Paginated, Program, Role, VulnerabilitySector } from '@/types';
 
@@ -135,15 +144,35 @@ export default function ProgramsIndex({
                     </Card>
                 )}
 
+                {isResident && programs.data.some((p) => p.is_eligible) && (
+                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Sparkles className="size-4 text-primary" />
+                        {t('programs.eligibleHint')}
+                    </p>
+                )}
+
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {programs.data.map((program) => {
                         const remaining = Math.max(
                             0,
                             program.slots_available - program.slots_filled,
                         );
+                        // Only a program the resident can still act on is highlighted: one they already applied to is marked separately.
+                        const applied = Boolean(program.my_application_status);
+                        const mayQualify =
+                            isResident &&
+                            Boolean(program.is_eligible) &&
+                            !applied;
 
                         return (
-                            <Card key={program.id} className="flex flex-col">
+                            <Card
+                                key={program.id}
+                                className={cn(
+                                    'flex flex-col',
+                                    mayQualify &&
+                                        'border-2 border-primary bg-primary/5 shadow-md',
+                                )}
+                            >
                                 <CardHeader>
                                     <div className="flex items-start justify-between gap-2">
                                         {isResident ? (
@@ -174,6 +203,18 @@ export default function ProgramsIndex({
                                                 : t('programs.closed')}
                                         </Badge>
                                     </div>
+                                    {mayQualify && (
+                                        <span className="inline-flex w-fit items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
+                                            <Sparkles className="size-3.5" />
+                                            {t('programs.mayQualify')}
+                                        </span>
+                                    )}
+                                    {isResident && applied && (
+                                        <span className="inline-flex w-fit items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
+                                            <CheckCircle2 className="size-3.5" />
+                                            {t('programs.applied')}
+                                        </span>
+                                    )}
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                                         <span className="flex items-center gap-1">
                                             <Building2 className="size-3.5" />

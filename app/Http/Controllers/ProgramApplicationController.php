@@ -19,6 +19,9 @@ use Inertia\Response;
 
 class ProgramApplicationController extends Controller
 {
+    /** The optional message an applicant can attach, and change while the application is pending. */
+    private const NOTES_RULES = ['notes' => ['nullable', 'string', 'max:500']];
+
     public function __construct(private readonly ProgramEligibilityService $eligibility) {}
 
     /**
@@ -51,6 +54,7 @@ class ProgramApplicationController extends Controller
             'program_id' => $program->id,
             'resident_id' => $resident->id,
             'status' => 'pending',
+            'notes' => $request->validate(self::NOTES_RULES)['notes'] ?? null,
             'applied_at' => Carbon::now(),
         ]);
 
@@ -141,6 +145,57 @@ class ProgramApplicationController extends Controller
             'applications' => $applications,
             'hasResidentRecord' => $user->resident_id !== null,
         ]);
+    }
+
+    /**
+     * A resident edits the message on their own application. Only while it is still waiting
+     * for review - once the agency has decided, the application is no longer theirs to change.
+     */
+    public function updateMine(Request $request, ProgramApplication $application): RedirectResponse
+    {
+        if ($error = $this->cannotChange($request, $application)) {
+            return back()->with('error', $error);
+        }
+
+        $validated = $request->validate(self::NOTES_RULES);
+        $application->update(['notes' => filled($validated['notes'] ?? null) ? trim($validated['notes']) : null]);
+
+        AuditLogger::record('update', 'program_applications', $application->id, null, [
+            'program' => $application->program->title,
+        ]);
+
+        return back()->with('success', 'Your application was updated.');
+    }
+
+    /**
+     * A resident withdraws their own pending application. It is removed (the audit log keeps the
+     * record), so they are free to apply again while the program is open.
+     */
+    public function cancel(Request $request, ProgramApplication $application): RedirectResponse
+    {
+        if ($error = $this->cannotChange($request, $application)) {
+            return back()->with('error', $error);
+        }
+
+        $title = $application->program->title;
+        $application->delete();
+
+        AuditLogger::record('cancel', 'program_applications', $application->id, null, ['program' => $title]);
+
+        return back()->with('success', "Your application to \"{$title}\" was cancelled.");
+    }
+
+    /**
+     * Why this resident cannot change the application, or null when they can: it has to be their
+     * own, and still pending.
+     */
+    private function cannotChange(Request $request, ProgramApplication $application): ?string
+    {
+        abort_unless($application->resident_id === $request->user()->resident_id, 403, 'This is not your application.');
+
+        return $application->status === 'pending'
+            ? null
+            : 'Only an application that is still waiting for review can be changed.';
     }
 
     private function approve(ProgramApplication $application, Program $program, int $reviewerId): RedirectResponse

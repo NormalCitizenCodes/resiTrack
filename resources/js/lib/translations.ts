@@ -435,6 +435,40 @@ const en: Dictionary = {
     'programs.schedule.bring': 'Bring',
     'programs.schedule.none':
         'No date yet. You will be notified as soon as one is posted.',
+    'residency.title': 'Years in the barangay',
+    'residency.year': '{count} year',
+    'residency.years': '{count} years',
+    'residency.lessThanYear': 'Less than a year',
+    'residency.since': 'Living here since {date}',
+    'residency.notSet': 'Not recorded yet. Ask your barangay office to add it.',
+    'programs.mayQualify': 'You may qualify',
+    'programs.applied': 'Applied',
+    'programs.eligibleHint':
+        'Programs with a highlighted border are ones you may qualify for.',
+    'programs.editApplication': 'Edit',
+    'programs.editTitle': 'Edit your application',
+    'programs.yourMessage': 'Your message',
+    'programs.messageHint':
+        'Optional. The agency reads this when it reviews your application.',
+    'programs.messagePlaceholder': 'Anything the agency should know?',
+    'programs.saveChanges': 'Save changes',
+    'programs.cancelApplication': 'Cancel application',
+    'programs.cancelTitle': 'Cancel your application?',
+    'programs.cancelBody':
+        'The agency will no longer see it. You can apply again while the program is open.',
+    'programs.cancelYes': 'Yes, cancel it',
+    'programs.keepIt': 'Keep it',
+    'programs.changeHint':
+        'You can edit or cancel while your application is waiting for review.',
+    'programs.messageNone': 'No message added.',
+    'announcements.pin': 'Pin',
+    'announcements.unpin': 'Unpin',
+    'announcements.pinned': 'Pinned',
+    'announcements.unread': 'New',
+    'announcements.markRead': 'Mark as read',
+    'announcements.read': 'Read',
+    'announcements.unreadHint':
+        'New announcements are highlighted. They turn grey once you read them.',
 };
 
 const fil: Dictionary = {
@@ -864,6 +898,41 @@ const fil: Dictionary = {
     'programs.schedule.bring': 'Dalhin',
     'programs.schedule.none':
         'Wala pang petsa. Aabisuhan ka kapag may nai-post na.',
+    'residency.title': 'Taon sa barangay',
+    'residency.year': '{count} taon',
+    'residency.years': '{count} taon',
+    'residency.lessThanYear': 'Wala pang isang taon',
+    'residency.since': 'Naninirahan dito mula {date}',
+    'residency.notSet':
+        'Wala pang tala. Magtanong sa barangay office para maidagdag ito.',
+    'programs.mayQualify': 'Maaaring kwalipikado ka',
+    'programs.applied': 'Naka-apply na',
+    'programs.eligibleHint':
+        'Ang mga programang may naka-highlight na border ay maaaring kwalipikado ka.',
+    'programs.editApplication': 'I-edit',
+    'programs.editTitle': 'I-edit ang iyong aplikasyon',
+    'programs.yourMessage': 'Iyong mensahe',
+    'programs.messageHint':
+        'Opsyonal. Binabasa ito ng ahensya kapag sinusuri ang iyong aplikasyon.',
+    'programs.messagePlaceholder': 'May nais ba kayong ipaalam sa ahensya?',
+    'programs.saveChanges': 'I-save ang mga pagbabago',
+    'programs.cancelApplication': 'Kanselahin ang aplikasyon',
+    'programs.cancelTitle': 'Kanselahin ang iyong aplikasyon?',
+    'programs.cancelBody':
+        'Hindi na ito makikita ng ahensya. Maaari kang mag-apply ulit habang bukas ang programa.',
+    'programs.cancelYes': 'Oo, kanselahin',
+    'programs.keepIt': 'Huwag muna',
+    'programs.changeHint':
+        'Maaari mong i-edit o kanselahin habang hinihintay pa ang pagsusuri ng iyong aplikasyon.',
+    'programs.messageNone': 'Walang mensahe.',
+    'announcements.pin': 'I-pin',
+    'announcements.unpin': 'I-unpin',
+    'announcements.pinned': 'Naka-pin',
+    'announcements.unread': 'Bago',
+    'announcements.markRead': 'Markahang nabasa na',
+    'announcements.read': 'Nabasa na',
+    'announcements.unreadHint':
+        'Naka-highlight ang mga bagong anunsyo. Magiging abo ito kapag nabasa mo na.',
 };
 
 const ceb: Dictionary = {
@@ -1294,6 +1363,41 @@ const ceb: Dictionary = {
     'programs.schedule.bring': 'Dad-a',
     'programs.schedule.none':
         'Wala pay petsa. Pahibaw-an ka dayon kon naay ma-post.',
+    'residency.title': 'Tuig sa barangay',
+    'residency.year': '{count} ka tuig',
+    'residency.years': '{count} ka tuig',
+    'residency.lessThanYear': 'Wala pay usa ka tuig',
+    'residency.since': 'Nagpuyo dinhi sukad {date}',
+    'residency.notSet':
+        'Wala pay rekord. Pangutana sa barangay office aron madugang kini.',
+    'programs.mayQualify': 'Basin kwalipikado ka',
+    'programs.applied': 'Naka-apply na',
+    'programs.eligibleHint':
+        'Ang mga programa nga naay highlighted nga border basin kwalipikado ka.',
+    'programs.editApplication': 'I-edit',
+    'programs.editTitle': 'I-edit ang imong aplikasyon',
+    'programs.yourMessage': 'Imong mensahe',
+    'programs.messageHint':
+        'Opsyonal. Basahon kini sa ahensya kung susihon ang imong aplikasyon.',
+    'programs.messagePlaceholder': 'Naay gusto ba nimong ipahibalo sa ahensya?',
+    'programs.saveChanges': 'I-save ang mga kausaban',
+    'programs.cancelApplication': 'Kanselaha ang aplikasyon',
+    'programs.cancelTitle': 'Kanselahon ang imong aplikasyon?',
+    'programs.cancelBody':
+        'Dili na kini makita sa ahensya. Makapa-apply ka pag-usab samtang bukas ang programa.',
+    'programs.cancelYes': 'Oo, kanselaha',
+    'programs.keepIt': 'Ayaw una',
+    'programs.changeHint':
+        'Mahimo nimong i-edit o kanselahon samtang gihulat pa ang pagsusi sa imong aplikasyon.',
+    'programs.messageNone': 'Walay mensahe.',
+    'announcements.pin': 'I-pin',
+    'announcements.unpin': 'I-unpin',
+    'announcements.pinned': 'Naka-pin',
+    'announcements.unread': 'Bag-o',
+    'announcements.markRead': 'Markahi nga nabasa na',
+    'announcements.read': 'Nabasa na',
+    'announcements.unreadHint':
+        'Naka-highlight ang mga bag-ong pahibalo. Mahimo kining abohon kung nabasa na nimo.',
 };
 
 export const TRANSLATIONS: Record<Language, Dictionary> = { en, fil, ceb };

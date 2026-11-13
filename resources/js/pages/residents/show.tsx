@@ -541,6 +541,22 @@ export default function ResidentShow({
                                     label="Barangay"
                                     value={resident.barangay?.name}
                                 />
+                                <DetailRow
+                                    label="Living here since"
+                                    value={formatDay(
+                                        resident.residency_start_date,
+                                    )}
+                                />
+                                <DetailRow
+                                    label="Years in the barangay"
+                                    value={
+                                        resident.years_of_residency === null
+                                            ? null
+                                            : resident.years_of_residency < 1
+                                              ? 'Less than a year'
+                                              : `${resident.years_of_residency} ${resident.years_of_residency === 1 ? 'year' : 'years'}`
+                                    }
+                                />
                             </dl>
                         </Section>
 
