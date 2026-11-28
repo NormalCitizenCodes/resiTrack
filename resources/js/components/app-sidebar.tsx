@@ -104,7 +104,7 @@ function navGroupsForRole(
 
             const records: NavItem[] = [
                 { title: t('nav.residents'), href: '/residents', icon: Users },
-                ...(isBhw
+                ...(role !== 'super_admin'
                     ? [
                           {
                               title: t('nav.pendingResidentAccounts'),

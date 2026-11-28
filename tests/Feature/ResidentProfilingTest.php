@@ -6,6 +6,7 @@ use App\Models\DuplicateAlert;
 use App\Models\Resident;
 use App\Models\User;
 use App\Services\DuplicateDetectionService;
+use App\Services\NotificationService;
 use App\Services\SectorClassificationService;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -628,4 +629,21 @@ it('shares sidebar badge counts scoped to the staff member\'s own barangay', fun
 
     $this->actingAs($this->resident)->get('/dashboard')
         ->assertInertia(fn ($page) => $page->where('navCounts', []));
+});
+
+it('gives the barangay secretary the pending resident accounts queue, like the BHW', function () {
+    $secretary = User::factory()->create(['role' => User::ROLE_BARANGAY_ADMIN, 'barangay_id' => $this->barangay->id]);
+    $other = Barangay::where('name', 'Barangay 23')->first();
+    $pending = User::factory()->create(['role' => User::ROLE_RESIDENT, 'barangay_id' => $this->barangay->id, 'resident_id' => null, 'registration_id' => 'REG-000001']);
+    User::factory()->create(['role' => User::ROLE_RESIDENT, 'barangay_id' => $other->id, 'resident_id' => null, 'registration_id' => 'REG-000002']);
+
+    $this->actingAs($secretary)->get('/dashboard')
+        ->assertInertia(fn ($page) => $page->where('navCounts.registrations', 1));
+
+    $this->actingAs($secretary)->get('/resident-registrations')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('registrations', 1));
+
+    NotificationService::notifyNewResidentRegistration($pending);
+    expect(AppNotification::where('user_id', $secretary->id)->where('related_user_id', $pending->id)->exists())->toBeTrue();
 });

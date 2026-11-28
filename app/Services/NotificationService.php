@@ -47,7 +47,7 @@ class NotificationService
     }
 
     /**
-     * Notify BHWs that an account is waiting for in-person verification.
+     * Notify the barangay's BHWs and secretary that an account is waiting for verification.
      * The account is intentionally not linked to a Resident yet.
      */
     public static function notifyNewResidentRegistration(User $registration): void
@@ -57,7 +57,7 @@ class NotificationService
         }
 
         $bhws = User::query()
-            ->where('role', User::ROLE_BHW)
+            ->whereIn('role', [User::ROLE_BHW, User::ROLE_BARANGAY_ADMIN])
             ->where('barangay_id', $registration->barangay_id)
             ->get(['id']);
 

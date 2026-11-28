@@ -91,7 +91,7 @@ class HandleInertiaRequests extends Middleware
 
             $counts = ['duplicates' => app(DashboardStatsService::class)->pendingDuplicates($barangayId)];
 
-            if ($user->role === User::ROLE_BHW) {
+            if ($user->hasRole(User::ROLE_BHW, User::ROLE_BARANGAY_ADMIN)) {
                 $counts['registrations'] = User::query()
                     ->where('role', User::ROLE_RESIDENT)
                     ->whereNull('resident_id')

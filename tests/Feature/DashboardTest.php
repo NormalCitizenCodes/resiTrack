@@ -113,7 +113,7 @@ class DashboardTest extends TestCase
 
         $this->actingAs($admin)->get(route('dashboard'))
             ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload
-                ->where('attention', fn ($items) => collect($items)->pluck('count', 'key')->all() === ['duplicates' => 0, 'documents' => 0, 'concerns' => 0, 'deletions' => 1, 'reactivations' => 1])));
+                ->where('attention', fn ($items) => collect($items)->pluck('count', 'key')->all() === ['duplicates' => 0, 'registrations' => 0, 'documents' => 0, 'concerns' => 0, 'deletions' => 1, 'reactivations' => 1])));
 
         $this->actingAs($bhw)->get(route('dashboard'))
             ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload
@@ -135,6 +135,7 @@ class DashboardTest extends TestCase
             ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload
                 ->where('attention', fn ($items) => collect($items)->pluck('oldest_days', 'key')->all() === [
                     'duplicates' => null,
+                    'registrations' => null,
                     'documents' => null,
                     'concerns' => null,
                     'deletions' => 12,
