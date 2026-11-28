@@ -33,7 +33,7 @@ beforeEach(function () {
         'barangay_id' => $this->barangay->id,
         'is_senior_citizen' => true,
     ]);
-    $this->senior->sectors()->attach($this->seniorSector->id);
+    $this->senior->sectors()->attach($this->seniorSector->id, ['verified_at' => now()]);
 
     $this->residentUser = User::factory()->create([
         'role' => User::ROLE_RESIDENT,

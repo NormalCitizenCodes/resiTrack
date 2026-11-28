@@ -23,7 +23,7 @@ import { ScheduleList } from '@/components/program-schedules';
 import type { ProgramSchedule } from '@/components/program-schedules';
 import { ReadAloudButton } from '@/components/read-aloud-button';
 import { ResidencyYears } from '@/components/residency-years';
-import { SectorBadge } from '@/components/sector-badges';
+import { SectorBadge, sectorTagLabel } from '@/components/sector-badges';
 import { StatusPill } from '@/components/status-pill';
 import type { StatusTone } from '@/components/status-pill';
 import { Button } from '@/components/ui/button';
@@ -42,6 +42,8 @@ type Completeness = {
 type SectorWithReasons = {
     code: string;
     sector_name: string;
+    short_name: string;
+    verified: boolean;
     reasons: string[];
 };
 
@@ -427,13 +429,21 @@ function SectorsCard({ sectors }: { sectors: SectorWithReasons[] }) {
                     <div key={sector.code}>
                         <SectorBadge
                             code={sector.code}
-                            label={sector.sector_name}
+                            label={sectorTagLabel(sector, t)}
+                            pending={!sector.verified}
                         />
                         {sector.reasons.length > 0 && (
                             <p className="mt-1 text-xs text-muted-foreground">
                                 {sector.reasons.join(' · ')}
                             </p>
                         )}
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {t(
+                                sector.verified
+                                    ? 'sectors.verifiedHint'
+                                    : 'sectors.pendingHint',
+                            )}
+                        </p>
                     </div>
                 ))}
             </CardContent>

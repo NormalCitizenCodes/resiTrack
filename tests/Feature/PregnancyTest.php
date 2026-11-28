@@ -34,9 +34,10 @@ function inMonths(int $months): string
     return now()->startOfMonth()->addMonths($months)->format('Y-m');
 }
 
+/** Tagged by the rules, verified or still waiting for staff. */
 function hasPregnantSector(Resident $resident): bool
 {
-    return $resident->fresh()->sectors()->where('code', 'PREGNANT')->exists();
+    return $resident->fresh()->sectorTags()->where('code', 'PREGNANT')->exists();
 }
 
 it('needs an expected month when staff tick Pregnant', function () {
@@ -112,7 +113,9 @@ it('lets a woman report her own pregnancy, marked as self-reported', function ()
 
     expect($fresh->is_pregnant)->toBeTrue()
         ->and($fresh->pregnancy_source)->toBe('self')
-        ->and(hasPregnantSector($fresh))->toBeTrue();
+        ->and(hasPregnantSector($fresh))->toBeTrue()
+        // Self-reported, so she is eligible but not yet a beneficiary until staff verify it.
+        ->and($fresh->sectors()->where('code', 'PREGNANT')->exists())->toBeFalse();
 
     $entry = AuditLog::where('table_affected', 'residents')->where('record_id', $resident->id)->latest('id')->first();
     expect($entry->user_id)->toBe($account->id)

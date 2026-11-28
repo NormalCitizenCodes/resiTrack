@@ -117,7 +117,7 @@ class SampleResidentSeeder extends Seeder
 
         // Run classification + duplicate detection over every resident.
         Resident::query()->orderBy('id')->get()->each(function (Resident $resident) {
-            $this->classifier->classify($resident);
+            $this->classifier->classify($resident, verify: true);
             $this->duplicates->scan($resident);
         });
 

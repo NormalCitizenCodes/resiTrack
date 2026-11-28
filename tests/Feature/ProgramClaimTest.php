@@ -178,9 +178,9 @@ it('sizes a program before it is published', function () {
     $pwd = VulnerabilitySector::where('code', 'PWD')->first();
 
     foreach ([[$this->b22, $senior], [$this->b22, $senior], [$this->b22, $pwd], [$this->b23, $senior]] as [$barangay, $sector]) {
-        Resident::factory()->create(['barangay_id' => $barangay->id, 'is_active' => true])->sectors()->attach($sector->id);
+        Resident::factory()->create(['barangay_id' => $barangay->id, 'is_active' => true])->sectors()->attach($sector->id, ['verified_at' => now()]);
     }
-    Resident::factory()->create(['barangay_id' => $this->b22->id, 'is_active' => false])->sectors()->attach($senior->id);
+    Resident::factory()->create(['barangay_id' => $this->b22->id, 'is_active' => false])->sectors()->attach($senior->id, ['verified_at' => now()]);
 
     $preview = fn (array $query) => $this->actingAs($this->officer)->getJson('/programs/eligibility-preview?'.http_build_query($query))->assertOk()->json();
 
@@ -194,8 +194,8 @@ it('sizes a program before it is published', function () {
 
 it('sizes an agency tied to one barangay against that barangay only', function () {
     $senior = VulnerabilitySector::where('code', 'SENIOR')->first();
-    Resident::factory()->create(['barangay_id' => $this->b22->id])->sectors()->attach($senior->id);
-    Resident::factory()->create(['barangay_id' => $this->b23->id])->sectors()->attach($senior->id);
+    Resident::factory()->create(['barangay_id' => $this->b22->id])->sectors()->attach($senior->id, ['verified_at' => now()]);
+    Resident::factory()->create(['barangay_id' => $this->b23->id])->sectors()->attach($senior->id, ['verified_at' => now()]);
 
     $local = User::factory()->create(['role' => User::ROLE_PARTNER_AGENCY, 'agency_id' => $this->agency->id, 'barangay_id' => $this->b23->id]);
 

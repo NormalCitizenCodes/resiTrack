@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -388,11 +389,40 @@ class Resident extends Model
         return $this->belongsTo(Barangay::class, 'transferred_to_barangay');
     }
 
+    /**
+     * The sectors barangay staff have verified ("Senior Citizen Beneficiary"). Only these count
+     * for programs, announcements, notifications, reports and the ID card, so code that asks
+     * which sectors a resident is in gets the verified answer by default.
+     *
+     * @return BelongsToMany<VulnerabilitySector, $this, Pivot, 'pivot'>
+     */
     public function sectors(): BelongsToMany
     {
+        return $this->sectorTags()->wherePivotNotNull('verified_at');
+    }
+
+    /**
+     * Every sector the rules matched, verified or not. An unverified one is shown as eligible
+     * ("Eligible Senior Citizen") and waits on the sector list for staff to verify it. Use this
+     * only to show or classify tags, never to decide who gets something.
+     *
+     * @return BelongsToMany<VulnerabilitySector, $this, Pivot, 'pivot'>
+     */
+    public function sectorTags(): BelongsToMany
+    {
         return $this->belongsToMany(VulnerabilitySector::class, 'resident_sectors', 'resident_id', 'sector_id')
-            ->withPivot('assigned_at')
+            ->withPivot('assigned_at', 'verified_at', 'verified_by')
             ->withTimestamps();
+    }
+
+    /**
+     * The same tags as rows, each with its sector, state and who verified it, for display.
+     *
+     * @return HasMany<ResidentSector, $this>
+     */
+    public function sectorMemberships(): HasMany
+    {
+        return $this->hasMany(ResidentSector::class);
     }
 
     public function programApplications(): HasMany

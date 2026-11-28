@@ -262,7 +262,7 @@ class DemoStorySeeder extends Seeder
 
     private function classifyAll(): void
     {
-        Resident::query()->orderBy('id')->each(fn (Resident $r) => $this->classifier->classify($r));
+        Resident::query()->orderBy('id')->each(fn (Resident $r) => $this->classifier->classify($r, verify: true));
     }
 
     // --- Duplicates: one inside Barangay 22, one transfer ----------------------
@@ -279,13 +279,13 @@ class DemoStorySeeder extends Seeder
         // The same woman registered twice in the same barangay by different health workers: no middle name, no PhilSys number.
         $copy = Resident::create(['barangay_id' => $b['Barangay 22'], 'first_name' => 'Maribel', 'last_name' => 'Cabahug', 'date_of_birth' => $maribel->date_of_birth->toDateString(), 'sex' => 'female', 'civil_status' => 'married', 'citizenship' => 'Filipino', 'contact_number' => $maribel->contact_number, 'address' => 'Purok 3, Barangay 22', 'is_active' => true, 'registered_at' => now()->subDays(6), 'profiled_by_user_id' => $bhw->id, 'profiled_at' => now()->subDays(6)]);
         $copy->forceFill(['resident_id' => Resident::nextOfficialId((int) $copy->barangay_id, now()), 'created_at' => now()->subDays(6)])->save();
-        $this->classifier->classify($copy);
+        $this->classifier->classify($copy, verify: true);
         $this->duplicates->scan($copy);
 
         // Lorna moved from Barangay 23 to Barangay 22 and was registered again there.
         $moved = Resident::create(['barangay_id' => $b['Barangay 22'], 'first_name' => 'Lorna', 'middle_name' => 'Gaviola', 'last_name' => 'Mabini', 'date_of_birth' => $lorna->date_of_birth->toDateString(), 'philsys_card_no' => $lorna->philsys_card_no, 'sex' => 'female', 'civil_status' => 'married', 'citizenship' => 'Filipino', 'address' => 'Purok 2, Barangay 22', 'is_active' => true, 'registered_at' => now()->subDays(3), 'profiled_by_user_id' => $bhw->id, 'profiled_at' => now()->subDays(3)]);
         $moved->forceFill(['resident_id' => Resident::nextOfficialId((int) $moved->barangay_id, now()), 'created_at' => now()->subDays(3)])->save();
-        $this->classifier->classify($moved);
+        $this->classifier->classify($moved, verify: true);
         $this->duplicates->scan($moved);
     }
 

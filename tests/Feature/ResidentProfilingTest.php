@@ -398,8 +398,36 @@ it('detects a compound-vulnerability resident (senior + PWD)', function () {
 
     $codes = $service->classify($resident);
 
+    // The rules tag both; with no staff member verifying, both wait as eligible.
     expect($codes)->toContain('SENIOR')->toContain('PWD')
-        ->and($resident->fresh()->sectors)->toHaveCount(2);
+        ->and($resident->fresh()->sectorTags)->toHaveCount(2)
+        ->and($resident->fresh()->sectors)->toHaveCount(0);
+
+    // Classifying again for a staff member does not verify tags that were already waiting.
+    $service->classify($resident, $this->staff->id);
+    expect($resident->fresh()->sectors)->toHaveCount(0);
+});
+
+it('verifies the tags a staff member\'s own entry earns, and keeps them through reclassification', function () {
+    $service = app(SectorClassificationService::class);
+    $resident = Resident::factory()->create([
+        'barangay_id' => $this->barangay->id,
+        'date_of_birth' => now()->subYears(70)->format('Y-m-d'),
+    ]);
+
+    $service->classify($resident, $this->staff->id);
+    $tag = $resident->fresh()->sectors()->where('code', 'SENIOR')->first();
+    expect($tag)->not->toBeNull()
+        ->and($tag->pivot->verified_by)->toBe($this->staff->id);
+
+    // A later reclassification (say, a self-service edit) keeps the verification.
+    $service->classify($resident->fresh());
+    expect($resident->fresh()->sectors()->where('code', 'SENIOR')->exists())->toBeTrue();
+
+    // A tag the resident no longer matches is removed, verified or not.
+    $resident->update(['date_of_birth' => now()->subYears(40)->format('Y-m-d')]);
+    $service->classify($resident->fresh());
+    expect($resident->fresh()->sectorTags)->toHaveCount(0);
 });
 
 it('flags an in-barangay duplicate via matching PhilSys number', function () {

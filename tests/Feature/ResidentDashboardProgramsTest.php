@@ -21,7 +21,7 @@ beforeEach(function () {
     $this->pwd = VulnerabilitySector::where('code', 'PWD')->first();
 
     $this->resident = Resident::factory()->create(['barangay_id' => $this->own->id, 'is_senior_citizen' => true]);
-    $this->resident->sectors()->attach($this->senior->id);
+    $this->resident->sectors()->attach($this->senior->id, ['verified_at' => now()]);
     $this->account = User::factory()->create([
         'role' => User::ROLE_RESIDENT,
         'barangay_id' => $this->own->id,

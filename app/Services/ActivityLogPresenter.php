@@ -26,7 +26,7 @@ class ActivityLogPresenter
         'signins' => 'Sign-ins',
     ];
 
-    private const RECORD_TABLES = ['residents', 'households', 'household_wellbeing_assessments', 'duplicate_alerts'];
+    private const RECORD_TABLES = ['residents', 'households', 'household_wellbeing_assessments', 'duplicate_alerts', 'resident_sectors'];
 
     private const PROGRAM_TABLES = ['programs', 'program_applications', 'program_schedules', 'program_claims', 'announcements'];
 
@@ -95,6 +95,9 @@ class ActivityLogPresenter
             'delete|program_claims' => ['Removed a program claim', trim(($value('name') ?? '').($value('program') ? ', '.$value('program') : '')), null, $value('program_id') ? '/programs/'.$value('program_id') : null],
             'update|households' => ['Updated household', $value('household_number'), $value('changed'), $id ? "/households/{$id}" : null],
             'create|households' => ['Registered household', $value('household_number'), null, $id ? "/households/{$id}" : null],
+            'verify|resident_sectors' => ['Verified a beneficiary', $value('name'), $value('sector') ? $value('sector').' Beneficiary' : null, $id ? "/residents/{$id}" : null],
+            'add|resident_sectors' => ['Added a resident to a beneficiary list', $value('name'), $value('sector') ? $value('sector').' Beneficiary' : null, $id ? "/residents/{$id}" : null],
+            'unverify|resident_sectors' => ['Removed a resident from a beneficiary list', $value('name'), trim(($value('sector') ?? '').($value('reason') ? ': '.$value('reason') : '')) ?: null, $id ? "/residents/{$id}" : null],
             'create|household_wellbeing_assessments' => ['Recorded a wellbeing assessment', null, null, $value('household_id') ? '/households/'.$value('household_id') : null],
 
             'resolve|duplicate_alerts' => ['Resolved a duplicate alert', null, null, '/duplicate-alerts'],
@@ -109,6 +112,8 @@ class ActivityLogPresenter
                 : ['Endorsed '.($value('resident') ?? 'a resident').' for', $value('program'), null, null],
             'approve|program_applications' => ['Approved an application for', $value('program'), null, null],
             'reject|program_applications' => ['Rejected a program application', null, null, null],
+            'update|program_applications' => ['Edited their application to', $value('program'), null, null],
+            'cancel|program_applications' => ['Cancelled their application to', $value('program'), null, null],
             'create|program_schedules' => ['Posted a claim date for', $value('program'), null, null],
             'delete|program_schedules' => ['Cancelled a claim date for', $value('program'), null, null],
             'create|announcements' => ['Posted announcement', $value('title'), null, '/announcements'],

@@ -465,7 +465,7 @@ class LoadTestSeeder extends Seeder
 
     private function classifyAll(): void
     {
-        Resident::query()->orderBy('id')->each(fn (Resident $resident) => $this->classifier->classify($resident));
+        Resident::query()->orderBy('id')->each(fn (Resident $resident) => $this->classifier->classify($resident, verify: true));
     }
 
     // --- Duplicates and transfers ------------------------------------------
@@ -505,7 +505,7 @@ class LoadTestSeeder extends Seeder
             ]);
             $copy->forceFill(['resident_id' => Resident::nextOfficialId((int) $copy->barangay_id, $when), 'created_at' => $when, 'updated_at' => $when])->save();
 
-            $this->classifier->classify($copy);
+            $this->classifier->classify($copy, verify: true);
             $this->duplicates->scan($copy);
             $this->audit[] = $this->entry($bhw->id, 'create', 'residents', $copy->id, null, ['name' => $copy->full_name], $when);
             $planted++;

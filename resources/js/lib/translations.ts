@@ -469,6 +469,11 @@ const en: Dictionary = {
     'announcements.read': 'Read',
     'announcements.unreadHint':
         'New announcements are highlighted. They turn grey once you read them.',
+    'sectors.eligible': 'Eligible {name}',
+    'sectors.beneficiary': '{name} Beneficiary',
+    'sectors.pendingHint':
+        'Your barangay still needs to verify this. Until then, programs for this sector do not include you yet.',
+    'sectors.verifiedHint': 'Verified by your barangay.',
 };
 
 const fil: Dictionary = {
@@ -933,6 +938,11 @@ const fil: Dictionary = {
     'announcements.read': 'Nabasa na',
     'announcements.unreadHint':
         'Naka-highlight ang mga bagong anunsyo. Magiging abo ito kapag nabasa mo na.',
+    'sectors.eligible': 'Kwalipikado bilang {name}',
+    'sectors.beneficiary': '{name} (Benepisyaryo)',
+    'sectors.pendingHint':
+        'Kailangan pa itong beripikahin ng iyong barangay. Hanggang doon, hindi ka pa kasama sa mga programa para rito.',
+    'sectors.verifiedHint': 'Beripikado ng iyong barangay.',
 };
 
 const ceb: Dictionary = {
@@ -1398,6 +1408,11 @@ const ceb: Dictionary = {
     'announcements.read': 'Nabasa na',
     'announcements.unreadHint':
         'Naka-highlight ang mga bag-ong pahibalo. Mahimo kining abohon kung nabasa na nimo.',
+    'sectors.eligible': 'Kwalipikado isip {name}',
+    'sectors.beneficiary': '{name} (Benepisyaryo)',
+    'sectors.pendingHint':
+        'Kinahanglan pa kini nga beripikahon sa imong barangay. Hangtod niana, wala ka pa maapil sa mga programa para niini.',
+    'sectors.verifiedHint': 'Beripikado sa imong barangay.',
 };
 
 export const TRANSLATIONS: Record<Language, Dictionary> = { en, fil, ceb };

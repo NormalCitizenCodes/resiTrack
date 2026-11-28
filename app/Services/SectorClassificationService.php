@@ -54,29 +54,27 @@ class SectorClassificationService
     /**
      * Classify a resident, sync the resident_sectors pivot and boolean flags.
      *
-     * @return array<int, string> the sector codes the resident now belongs to
+     * A tag the rules newly match starts as eligible and waits for staff to verify it, unless
+     * $verifiedBy is given: data a staff member entered themselves (the in-person form, a staff
+     * edit) is verified by that person. A tag the resident already had keeps its verification,
+     * and a tag they no longer match is removed, verified or not.
+     *
+     * @return array<int, string> the sector codes the resident now belongs to (verified or eligible)
      */
-    public function classify(Resident $resident): array
+    public function classify(Resident $resident, ?int $verifiedBy = null, bool $verify = false): array
     {
-        $sectors = VulnerabilitySector::with('criteria')->get();
+        $matched = $this->matchingSectors($resident);
+        $existing = $resident->sectorTags()->pluck('vulnerability_sectors.id')->all();
+        $verify = $verify || $verifiedBy !== null;
 
-        $matchedSectorIds = [];
-        $matchedCodes = [];
-
-        foreach ($sectors as $sector) {
-            if ($this->residentMatchesSector($resident, $sector->criteria)) {
-                $matchedSectorIds[] = $sector->id;
-                $matchedCodes[] = $sector->code;
-            }
-        }
-
-        // Sync the pivot table with assignment timestamps.
         $now = Carbon::now();
-        $resident->sectors()->sync(
-            collect($matchedSectorIds)
-                ->mapWithKeys(fn (int $id) => [$id => ['assigned_at' => $now]])
-                ->all()
+        $resident->sectorTags()->sync(
+            $matched->mapWithKeys(fn (VulnerabilitySector $sector) => [
+                $sector->id => ['assigned_at' => $now]
+                    + ($verify && ! in_array($sector->id, $existing, true) ? ['verified_at' => $now, 'verified_by' => $verifiedBy] : []),
+            ])->all()
         );
+        $matchedCodes = $matched->pluck('code')->all();
 
         // Keep the denormalised boolean flags aligned with sector membership.
         foreach (self::FLAG_MAP as $code => $flag) {
@@ -100,7 +98,8 @@ class SectorClassificationService
         $sectors = VulnerabilitySector::with('criteria')->get()->keyBy('code');
         $reasons = [];
 
-        foreach ($resident->sectors as $membership) {
+        // Eligible tags too: a resident waiting for verification should still see why they qualify.
+        foreach ($resident->sectorTags as $membership) {
             $criteria = $sectors->get($membership->code)?->criteria ?? collect();
             $reasons[$membership->code] = $criteria
                 ->map(fn (SectorCriteria $criterion) => $this->describe($resident, $criterion))
@@ -110,6 +109,19 @@ class SectorClassificationService
         }
 
         return $reasons;
+    }
+
+    /**
+     * The sectors a resident's details match, without saving anything. Works on a resident not
+     * yet in the database, so a registration under review can show the tags it would get.
+     *
+     * @return Collection<int, VulnerabilitySector>
+     */
+    public function matchingSectors(Resident $resident): Collection
+    {
+        return VulnerabilitySector::with('criteria')->orderBy('id')->get()
+            ->filter(fn (VulnerabilitySector $sector) => $this->residentMatchesSector($resident, $sector->criteria))
+            ->values();
     }
 
     private function describe(Resident $resident, SectorCriteria $criterion): ?string

@@ -17,6 +17,7 @@ import {
     MessageSquareWarning,
     PhoneCall,
     ShieldCheck,
+    Tags,
     UserCircle,
     UserCog,
     UserPlus,
@@ -46,6 +47,7 @@ import type { NavGroup, NavItem, Role } from '@/types';
 type NavCounts = {
     duplicates?: number;
     registrations?: number;
+    sectorTags?: number;
     pendingApplications?: number;
     documentRequests?: number;
     concerns?: number;
@@ -115,6 +117,12 @@ function navGroupsForRole(
                       ]
                     : []),
                 { title: t('nav.households'), href: '/households', icon: Home },
+                {
+                    title: 'Sector Lists',
+                    href: '/sector-lists',
+                    icon: Tags,
+                    badge: counts.sectorTags,
+                },
                 {
                     title: t('nav.duplicateAlerts'),
                     href: '/duplicate-alerts',

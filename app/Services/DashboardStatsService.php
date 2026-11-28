@@ -129,6 +129,7 @@ class DashboardStatsService
             ->join('residents as r', 'r.id', '=', 'rs.resident_id')
             ->join('vulnerability_sectors as s', 's.id', '=', 'rs.sector_id')
             ->where('r.is_active', true)
+            ->whereNotNull('rs.verified_at')
             ->when($barangayId, fn ($query) => $query->where('r.barangay_id', $barangayId))
             ->get(['rs.resident_id', 's.sector_name'])
             ->groupBy('resident_id');

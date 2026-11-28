@@ -191,11 +191,11 @@ class DashboardTest extends TestCase
         $pwd = VulnerabilitySector::where('code', 'PWD')->first();
 
         $both = Resident::factory()->create(['barangay_id' => $own->id, 'sex' => 'male', 'date_of_birth' => now()->subYears(70)->toDateString()]);
-        $both->sectors()->attach([$senior->id, $pwd->id]);
+        $both->sectors()->attach([$senior->id, $pwd->id], ['verified_at' => now()]);
         $onlySenior = Resident::factory()->create(['barangay_id' => $own->id, 'sex' => 'female', 'date_of_birth' => now()->subYears(65)->toDateString()]);
-        $onlySenior->sectors()->attach($senior->id);
+        $onlySenior->sectors()->attach($senior->id, ['verified_at' => now()]);
         $elsewhere = Resident::factory()->create(['barangay_id' => $other->id, 'sex' => 'male', 'date_of_birth' => now()->subYears(70)->toDateString()]);
-        $elsewhere->sectors()->attach([$senior->id, $pwd->id]);
+        $elsewhere->sectors()->attach([$senior->id, $pwd->id], ['verified_at' => now()]);
 
         $this->actingAs($admin)->get(route('dashboard'))
             ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload

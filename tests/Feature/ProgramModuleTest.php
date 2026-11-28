@@ -34,7 +34,7 @@ beforeEach(function () {
         'barangay_id' => $this->barangay->id,
         'is_senior_citizen' => true,
     ]);
-    $this->senior->sectors()->attach($this->seniorSector->id);
+    $this->senior->sectors()->attach($this->seniorSector->id, ['verified_at' => now()]);
 });
 
 function seniorProgram(User $owner, PartnerAgency $agency, VulnerabilitySector $sector): Program
@@ -218,7 +218,7 @@ it('lets an agency publish a program restricted to one barangay', function () {
 it('does not notify residents in another barangay about a barangay-targeted program', function () {
     $otherBarangay = Barangay::where('name', 'Barangay 23')->first();
     $outsider = Resident::factory()->create(['barangay_id' => $otherBarangay->id, 'is_senior_citizen' => true]);
-    $outsider->sectors()->attach($this->seniorSector->id);
+    $outsider->sectors()->attach($this->seniorSector->id, ['verified_at' => now()]);
     User::factory()->create(['role' => User::ROLE_RESIDENT, 'resident_id' => $outsider->id]);
 
     $insiderUser = User::factory()->create(['role' => User::ROLE_RESIDENT, 'resident_id' => $this->senior->id]);

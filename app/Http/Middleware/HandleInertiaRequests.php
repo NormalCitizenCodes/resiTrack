@@ -78,7 +78,7 @@ class HandleInertiaRequests extends Middleware
      * agency (partner agency). Evaluated lazily, so requests that never render
      * the sidebar skip the queries.
      *
-     * @return array{duplicates?: int, registrations?: int, pendingApplications?: int, documentRequests?: int, concerns?: int}
+     * @return array{duplicates?: int, registrations?: int, sectorTags?: int, pendingApplications?: int, documentRequests?: int, concerns?: int}
      */
     private function navCounts(?User $user): array
     {
@@ -97,6 +97,14 @@ class HandleInertiaRequests extends Middleware
                     ->whereNull('resident_id')
                     ->whereNotNull('registration_id')
                     ->where('barangay_id', $barangayId)
+                    ->count();
+
+                // Sector tags the rules added that staff have not verified yet.
+                $counts['sectorTags'] = Resident::query()
+                    ->where('barangay_id', $barangayId)
+                    ->where('is_active', true)
+                    ->join('resident_sectors', 'resident_sectors.resident_id', '=', 'residents.id')
+                    ->whereNull('resident_sectors.verified_at')
                     ->count();
             }
 

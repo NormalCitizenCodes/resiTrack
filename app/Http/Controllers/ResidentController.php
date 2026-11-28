@@ -14,6 +14,7 @@ use App\Models\DuplicateAlert;
 use App\Models\Household;
 use App\Models\ProgramApplication;
 use App\Models\Resident;
+use App\Models\ResidentSector;
 use App\Models\User;
 use App\Models\VulnerabilitySector;
 use App\Services\ActivityLogPresenter;
@@ -231,8 +232,9 @@ class ResidentController extends Controller
                 ->with('success', "{$linkedAccount->name} has already been profiled by another staff member.");
         }
 
-        // Classify vulnerability sectors, then screen for duplicates/transfers.
-        $this->classifier->classify($resident);
+        // Classify vulnerability sectors, then screen for duplicates/transfers. Staff entered
+        // this record themselves, so the tags it earns are verified by them.
+        $this->classifier->classify($resident, $user->id);
         $newAlerts = $this->duplicates->scan($resident);
 
         AuditLogger::record('create', 'residents', $resident->id, null, ['name' => $resident->full_name]);
@@ -274,6 +276,9 @@ class ResidentController extends Controller
 
         $resident->load([
             'sectors:id,code,sector_name',
+            'sectorTags:id,code,sector_name',
+            'sectorMemberships.sector:id,code,sector_name',
+            'sectorMemberships.verifier:id,name',
             'household',
             'barangay:id,name',
             'transferBarangay:id,name',
@@ -358,6 +363,17 @@ class ResidentController extends Controller
                 'registered' => $local($resident->registered_at ?? $resident->created_at, 'F j, Y'),
             ],
             'sector_reasons' => $this->classifier->explain($resident),
+            // Every tag with its state: eligible ones wait on the sector lists for verification.
+            'sector_tags' => $resident->sectorMemberships
+                ->sortBy('sector_id')
+                ->map(fn (ResidentSector $tag) => [
+                    'code' => $tag->sector->code,
+                    'sector_name' => $tag->sector->sector_name,
+                    'short_name' => $tag->sector->shortName(),
+                    'verified' => $tag->isVerified(),
+                    'verified_at' => $local($tag->verified_at, 'F j, Y'),
+                    'verified_by' => $tag->verifier?->name,
+                ])->values(),
             'family' => [
                 'mother' => $relative($family['mother']),
                 'father' => $relative($family['father']),
@@ -470,8 +486,9 @@ class ResidentController extends Controller
         $this->pregnancy->apply($resident, $request->boolean('is_pregnant'), $request->string('pregnancy_expected_month')->value() ?: null, 'staff');
         $resident->save();
 
-        // Attributes may have changed sector membership; re-run classification.
-        $this->classifier->classify($resident);
+        // Attributes may have changed sector membership; re-run classification. A tag this
+        // staff edit newly earns is verified by them; tags already waiting stay waiting.
+        $this->classifier->classify($resident, $request->user()->id);
         $this->duplicates->scan($resident);
 
         AuditLogger::record('update', 'residents', $resident->id, null, ['name' => $resident->full_name]);

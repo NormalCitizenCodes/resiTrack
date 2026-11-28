@@ -32,6 +32,7 @@ use App\Http\Controllers\ResidentAccountVerificationController;
 use App\Http\Controllers\ResidentController;
 use App\Http\Controllers\ResidentIdController;
 use App\Http\Controllers\ResidentRegistrationController;
+use App\Http\Controllers\SectorListController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\StaffController;
 use Illuminate\Support\Facades\Route;
@@ -83,6 +84,9 @@ Route::middleware(['auth', 'verified', 'throttle:resident-writes'])->group(funct
         Route::resource('residents', ResidentController::class)->except(['index', 'show']);
         Route::post('residents/{resident}/toggle', [ResidentController::class, 'toggleActive'])->name('residents.toggle');
         Route::post('resident-accounts/{account}/verify-email', [ResidentAccountVerificationController::class, 'store'])->name('resident-accounts.verify-email');
+        Route::post('sector-lists/{code}/residents', [SectorListController::class, 'store'])->name('sector-lists.store');
+        Route::post('sector-lists/{code}/residents/{resident}/verify', [SectorListController::class, 'verify'])->name('sector-lists.verify');
+        Route::post('sector-lists/{code}/residents/{resident}/unverify', [SectorListController::class, 'unverify'])->name('sector-lists.unverify');
         Route::post('duplicate-alerts/{alert}/resolve', [DuplicateAlertController::class, 'resolve'])->name('duplicate-alerts.resolve');
         Route::post('duplicate-alerts/{alert}/dismiss', [DuplicateAlertController::class, 'dismiss'])->name('duplicate-alerts.dismiss');
         Route::post('duplicate-alerts/{alert}/escalate', [DuplicateAlertController::class, 'escalate'])->middleware('role:bhw')->name('duplicate-alerts.escalate');
@@ -99,6 +103,7 @@ Route::middleware(['auth', 'verified', 'throttle:resident-writes'])->group(funct
     // Barangay resident-profiling module (barangay staff + super admin).
     Route::middleware('role:super_admin,barangay_admin,bhw')->group(function () {
         Route::resource('residents', ResidentController::class)->only(['index', 'show']);
+        Route::get('sector-lists/{code?}', [SectorListController::class, 'index'])->name('sector-lists.index');
         Route::get('resident-registrations', [ResidentRegistrationController::class, 'index'])->name('resident-registrations.index');
         Route::get('resident-registrations/{registration}', [ResidentRegistrationController::class, 'show'])->name('resident-registrations.show');
         Route::delete('residents/{resident}/permanent', [ResidentController::class, 'forceDestroy'])->middleware('role:super_admin')->name('residents.force-destroy');

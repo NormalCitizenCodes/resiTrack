@@ -97,7 +97,9 @@ it('lets a resident update their own profile and re-runs sector classification',
         ->put('/my-profile', ['education_status' => 'not_enrolled'])
         ->assertRedirect();
 
-    expect($this->resident->fresh()->sectors->pluck('code'))->toContain('OSY')
+    // Tagged from the resident's own edit, so eligible until staff verify it.
+    expect($this->resident->fresh()->sectorTags->pluck('code'))->toContain('OSY')
+        ->and($this->resident->fresh()->sectors->pluck('code'))->not->toContain('OSY')
         ->and(AuditLog::where('table_affected', 'residents')->latest()->first()->new_value)
         ->toContain('self_service');
 });

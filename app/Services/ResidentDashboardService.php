@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ProgramSchedule;
 use App\Models\Resident;
+use App\Models\ResidentSector;
 
 /**
  * Aggregates the data shown on a resident's own dashboard: how complete their
@@ -99,18 +100,24 @@ class ResidentDashboardService
     }
 
     /**
-     * @return array<int, array{code: string, sector_name: string, reasons: array<int, string>}>
+     * Every tag the rules gave the resident, with whether staff have verified it yet, so the
+     * dashboard can say "Eligible Senior Citizen" before and "Senior Citizen Beneficiary" after.
+     *
+     * @return array<int, array{code: string, sector_name: string, short_name: string, verified: bool, reasons: array<int, string>}>
      */
     private function sectorsWithReasons(Resident $resident): array
     {
         $reasons = $this->classifier->explain($resident);
 
-        return $resident->sectors
-            ->map(fn ($sector) => [
-                'code' => $sector->code,
-                'sector_name' => $sector->sector_name,
-                'reasons' => $reasons[$sector->code] ?? [],
+        return $resident->sectorMemberships()->with('sector:id,code,sector_name')->orderBy('sector_id')->get()
+            ->map(fn (ResidentSector $tag) => [
+                'code' => $tag->sector->code,
+                'sector_name' => $tag->sector->sector_name,
+                'short_name' => $tag->sector->shortName(),
+                'verified' => $tag->isVerified(),
+                'reasons' => $reasons[$tag->sector->code] ?? [],
             ])
+            ->values()
             ->all();
     }
 }

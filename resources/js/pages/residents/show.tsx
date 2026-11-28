@@ -3,7 +3,8 @@ import { AlertTriangle, Copy, Home, Pencil } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/confirm-dialog';
-import { SectorBadges } from '@/components/sector-badges';
+import { SectorTagBadges, sectorTagLabel } from '@/components/sector-badges';
+import type { SectorTag } from '@/components/sector-badges';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -53,6 +54,10 @@ type Props = {
         registered: string | null;
     };
     sector_reasons: Record<string, string[]>;
+    sector_tags: (SectorTag & {
+        verified_at: string | null;
+        verified_by: string | null;
+    })[];
     family: {
         mother: Relative | null;
         father: Relative | null;
@@ -212,6 +217,7 @@ export default function ResidentShow({
     alerts,
     profiler,
     sector_reasons,
+    sector_tags,
     family,
     household_member_total,
     is_household_leader,
@@ -344,7 +350,7 @@ export default function ResidentShow({
                                 </Badge>
                             )}
                         </div>
-                        <SectorBadges sectors={resident.sectors} />
+                        <SectorTagBadges tags={sector_tags} />
                         <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
                             {resident.resident_id && (
                                 <>
@@ -822,17 +828,46 @@ export default function ResidentShow({
 
                     <div className="space-y-4">
                         <Section title="Why these sectors">
-                            {(resident.sectors ?? []).length === 0 ? (
+                            {sector_tags.length === 0 ? (
                                 <Empty>
                                     Not in any vulnerable sector. The system
                                     checks this every time the record is saved.
                                 </Empty>
                             ) : (
                                 <div className="space-y-3">
-                                    {(resident.sectors ?? []).map((sector) => (
+                                    {sector_tags.map((sector) => (
                                         <div key={sector.code}>
                                             <p className="text-sm font-medium">
-                                                {sector.sector_name}
+                                                {sectorTagLabel(sector)}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {sector.verified ? (
+                                                    <>
+                                                        Verified
+                                                        {sector.verified_by
+                                                            ? ` by ${sector.verified_by}`
+                                                            : ''}
+                                                        {sector.verified_at
+                                                            ? ` on ${sector.verified_at}`
+                                                            : ''}
+                                                        . Counts for programs,
+                                                        announcements and
+                                                        reports.
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        Waiting for
+                                                        verification.{' '}
+                                                        <Link
+                                                            href={`/sector-lists/${sector.code.toLowerCase()}?status=pending`}
+                                                            className="font-medium text-primary hover:underline"
+                                                        >
+                                                            Review on the{' '}
+                                                            {sector.short_name}{' '}
+                                                            list
+                                                        </Link>
+                                                    </>
+                                                )}
                                             </p>
                                             {(sector_reasons[sector.code] ?? [])
                                                 .length > 0 ? (

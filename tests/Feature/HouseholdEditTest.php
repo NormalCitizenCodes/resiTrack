@@ -102,7 +102,7 @@ it('summarises who lives in the household and which sectors they bring', functio
     $senior = VulnerabilitySector::where('code', 'SENIOR')->first();
 
     $grandmother = Resident::factory()->create(['barangay_id' => $this->b22->id, 'household_id' => $this->household->id, 'date_of_birth' => now()->subYears(70)->toDateString()]);
-    $grandmother->sectors()->attach($senior->id);
+    $grandmother->sectors()->attach($senior->id, ['verified_at' => now()]);
     Resident::factory()->create(['barangay_id' => $this->b22->id, 'household_id' => $this->household->id, 'date_of_birth' => now()->subYears(9)->toDateString()]);
     Resident::factory()->create(['barangay_id' => $this->b22->id, 'household_id' => $this->household->id, 'date_of_birth' => now()->subYears(35)->toDateString()]);
 

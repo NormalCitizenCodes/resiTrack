@@ -87,11 +87,11 @@ it('filters the resident list by sector, sex, age and purok', function () {
     $household = Household::factory()->create(['barangay_id' => $this->b22->id, 'zone_id' => $zone->id]);
 
     $oldWoman = person($this->b22, ['sex' => 'female', 'date_of_birth' => Carbon::today()->subYears(70)->toDateString(), 'household_id' => $household->id]);
-    $oldWoman->sectors()->attach($this->senior->id);
+    $oldWoman->sectors()->attach($this->senior->id, ['verified_at' => now()]);
     $oldMan = person($this->b22, ['sex' => 'male', 'date_of_birth' => Carbon::today()->subYears(72)->toDateString()]);
-    $oldMan->sectors()->attach($this->senior->id);
+    $oldMan->sectors()->attach($this->senior->id, ['verified_at' => now()]);
     $youngWoman = person($this->b22, ['sex' => 'female', 'date_of_birth' => Carbon::today()->subYears(25)->toDateString()]);
-    $youngWoman->sectors()->attach($this->pwd->id);
+    $youngWoman->sectors()->attach($this->pwd->id, ['verified_at' => now()]);
 
     $total = fn (string $query) => $this->actingAs($this->bhw)->get('/reports/print?type=residents&'.$query)->viewData('page')['props']['report']['total'];
 
@@ -171,12 +171,12 @@ it('reports how far each program has reached the residents it is for', function 
 
     $seniors = collect(range(1, 4))->map(function () {
         $resident = person($this->b22);
-        $resident->sectors()->attach($this->senior->id);
+        $resident->sectors()->attach($this->senior->id, ['verified_at' => now()]);
 
         return $resident;
     });
     $outsider = person($this->b23);
-    $outsider->sectors()->attach($this->senior->id);
+    $outsider->sectors()->attach($this->senior->id, ['verified_at' => now()]);
     person($this->b22); // no sector, not eligible
 
     $approved = ProgramApplication::create(['program_id' => $program->id, 'resident_id' => $seniors[0]->id, 'status' => 'approved', 'applied_at' => now()]);
