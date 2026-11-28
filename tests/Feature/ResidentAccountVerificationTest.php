@@ -102,10 +102,13 @@ it('shows staff the verification state on the pending account page, and the butt
         ->assertInertia(fn ($page) => $page->where('emailVerified', false)->where('canVerify', false));
 });
 
-it('lets the verified resident past the verification page', function () {
-    $this->actingAs($this->account)->get('/dashboard')->assertRedirect(route('verification.notice'));
+it('verifies the account, which still sends the resident to their registration form', function () {
+    // Not profiled yet, so the registration form comes first whether or not the email is verified.
+    $this->actingAs($this->account)->get('/dashboard')->assertRedirect(route('registration-form.show'));
 
     $this->actingAs($this->bhw)->post("/resident-accounts/{$this->account->id}/verify-email");
 
-    $this->actingAs($this->account->fresh())->get('/dashboard')->assertOk();
+    expect($this->account->fresh()->hasVerifiedEmail())->toBeTrue();
+    $this->actingAs($this->account->fresh())->get('/dashboard')->assertRedirect(route('registration-form.show'));
+    $this->actingAs($this->account->fresh())->get('/registration-form')->assertOk();
 });

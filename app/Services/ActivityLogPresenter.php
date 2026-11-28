@@ -32,7 +32,7 @@ class ActivityLogPresenter
 
     private const SERVICE_TABLES = ['document_requests', 'concerns', 'hotlines'];
 
-    private const ACCOUNT_TABLES = ['users', 'account_deletion_requests', 'account_reactivation_requests', 'password_recovery_requests', 'partner_agencies'];
+    private const ACCOUNT_TABLES = ['users', 'account_deletion_requests', 'account_reactivation_requests', 'password_recovery_requests', 'partner_agencies', 'registration_submissions', 'registration_documents'];
 
     /**
      * Book-keeping rows that always come paired with a clearer one (the
@@ -137,6 +137,10 @@ class ActivityLogPresenter
             'account_deactivated|users' => ['Deactivated a resident\'s login account', null, null, null],
             'account_reactivated|users' => ['Reactivated a resident\'s login account', null, null, null],
             'password_reset|users' => ['Set a new password for', $value('name'), null, null],
+            'submit|registration_submissions' => [$value('resubmitted') ? 'Sent their corrected registration form' : 'Sent their registration form', null, null, null],
+            'approve|registration_submissions' => ['Approved the online registration of', $value('name'), $value('verified_sectors') ? 'Verified: '.$value('verified_sectors') : null, $value('resident_id') ? '/residents/'.$value('resident_id') : null],
+            'return|registration_submissions' => ['Sent a registration form back for changes', $value('name'), $value('note'), null],
+            'view|registration_documents' => ['Opened a registration document of', $value('name'), $value('type'), null],
             'verify_email|users' => [
                 'Verified the account of',
                 $value('name'),

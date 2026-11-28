@@ -160,7 +160,9 @@ class GoogleAuthTest extends TestCase
         $this->assertTrue($user->hasVerifiedEmail());
         $this->assertSame('google-555', $user->google_id);
         $this->assertDatabaseHas('audit_logs', ['action' => 'verify_email', 'table_affected' => 'users', 'record_id' => $user->id, 'user_id' => $user->id]);
-        $this->get(route('dashboard'))->assertOk();
+        // Verified, but not profiled yet: the registration form comes before the dashboard.
+        $this->get(route('dashboard'))->assertRedirect(route('registration-form.show'));
+        $this->get(route('registration-form.show'))->assertOk();
     }
 
     public function test_a_google_account_with_another_email_verifies_nothing(): void
@@ -177,7 +179,7 @@ class GoogleAuthTest extends TestCase
         $user->refresh();
         $this->assertFalse($user->hasVerifiedEmail());
         $this->assertNull($user->google_id);
-        $this->get(route('dashboard'))->assertRedirect(route('verification.notice'));
+        $this->get(route('dashboard'))->assertRedirect(route('registration-form.show'));
     }
 
     public function test_an_address_google_has_not_confirmed_verifies_nothing(): void

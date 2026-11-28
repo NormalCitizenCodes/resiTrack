@@ -22,6 +22,8 @@ type Registration = {
     email_verified_at: string | null;
     created_at: string;
     barangay?: { id: number; name: string } | null;
+    submission_status: 'pending' | 'returned' | null;
+    submitted_at: string | null;
 };
 
 export default function ResidentRegistrations({
@@ -58,9 +60,10 @@ export default function ResidentRegistrations({
                         Pending Resident Accounts
                     </h1>
                     <p className="text-sm text-muted-foreground">
-                        Search for the resident who created an online account,
-                        verify their identity in person at the Barangay Hall,
-                        then complete official profiling.
+                        Residents send their registration form and proof online.
+                        Review the form and the documents, then approve it or
+                        send it back with a note. Anyone who cannot do it online
+                        can still be profiled in person.
                     </p>
                 </div>
 
@@ -108,9 +111,24 @@ export default function ResidentRegistrations({
                                         </TableCell>
                                         <TableCell>
                                             <div className="flex flex-wrap gap-1.5">
-                                                <Badge variant="outline">
-                                                    Pending Profiling
-                                                </Badge>
+                                                {registration.submission_status ===
+                                                'pending' ? (
+                                                    <Badge>
+                                                        Form to review
+                                                        {registration.submitted_at
+                                                            ? `, ${registration.submitted_at}`
+                                                            : ''}
+                                                    </Badge>
+                                                ) : registration.submission_status ===
+                                                  'returned' ? (
+                                                    <Badge variant="secondary">
+                                                        Sent back for changes
+                                                    </Badge>
+                                                ) : (
+                                                    <Badge variant="outline">
+                                                        No form yet
+                                                    </Badge>
+                                                )}
                                                 {registration.email_verified_at ===
                                                     null && (
                                                     <Badge variant="secondary">
@@ -129,14 +147,10 @@ export default function ResidentRegistrations({
                                                     <Link
                                                         href={`/resident-registrations/${registration.id}`}
                                                     >
-                                                        View
-                                                    </Link>
-                                                </Button>
-                                                <Button asChild size="sm">
-                                                    <Link
-                                                        href={`/residents/create?linked_user=${registration.id}`}
-                                                    >
-                                                        Profile
+                                                        {registration.submission_status ===
+                                                        'pending'
+                                                            ? 'Review'
+                                                            : 'View'}
                                                     </Link>
                                                 </Button>
                                             </div>

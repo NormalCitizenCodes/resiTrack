@@ -13,7 +13,7 @@ Route::middleware(['auth', 'throttle:resident-writes'])->group(function () {
     Route::patch('settings/profile', [ProfileController::class, 'update'])->middleware('throttle:profile-edits')->name('profile.update');
 });
 
-Route::middleware(['auth', 'verified', 'throttle:resident-writes'])->group(function () {
+Route::middleware(['auth', 'registration.complete', 'verified', 'throttle:resident-writes'])->group(function () {
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::get('settings/security', [SecurityController::class, 'edit'])

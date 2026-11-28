@@ -24,6 +24,7 @@ use App\Services\FamilyTies;
 use App\Services\NotificationService;
 use App\Services\PregnancyStatus;
 use App\Services\PsgcAddress;
+use App\Services\RegistrationApproval;
 use App\Services\SectorClassificationService;
 use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
@@ -779,25 +780,10 @@ class ResidentController extends Controller
         return $account;
     }
 
+    /** In-person profiling ends the same way as approving an online registration. */
     private function linkExistingAccount(User $account, Resident $resident): void
     {
-        $account->update([
-            'resident_id' => $resident->id,
-            'first_name' => $resident->first_name,
-            'last_name' => $resident->last_name,
-            'name' => $resident->full_name,
-        ]);
-
-        // A BHW physically checking ID and linking this account to an official
-        // resident record is a stronger identity check than clicking an emailed
-        // link - email_verified_at isn't mass-fillable (see GoogleAuthController
-        // for the same pattern), so it's set directly here rather than above.
-        if (! $account->hasVerifiedEmail()) {
-            $account->forceFill(['email_verified_at' => now()])->save();
-        }
-
-        NotificationService::markRegistrationNotificationsComplete($account, $resident);
-        NotificationService::notifyResidentProfileVerified($account, $resident);
+        app(RegistrationApproval::class)->linkAccount($account, $resident);
     }
 
     /** @return array{string, string} */

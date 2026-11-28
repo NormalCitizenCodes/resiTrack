@@ -118,6 +118,12 @@ class AppServiceProvider extends ServiceProvider
                 ? response()->json(['message' => $slowDown], 429, $headers)
                 : back()->withErrors(['password' => $slowDown])));
 
+        // Each send carries up to a dozen photos for staff to review, so keep it to a few a day.
+        RateLimiter::for('registration-form', fn (Request $request) => [
+            $this->limit(Limit::perMinute(3), 'registration-form-minute:'.$this->who($request), $slowDown),
+            $this->limit(Limit::perDay(15), 'registration-form-day:'.$this->who($request), 'You have sent your registration form many times today. Please try again tomorrow, or visit your Barangay Hall.'),
+        ]);
+
         RateLimiter::for('profile-edits', fn (Request $request) => [
             $this->limit(Limit::perMinute(10), 'profile-edits-minute:'.$this->who($request), $slowDown),
             $this->limit(Limit::perHour(30), 'profile-edits-hour:'.$this->who($request), 'You have saved your profile many times in the last hour. Please try again later.'),

@@ -54,3 +54,17 @@ services:
         sync: false
       - key: GOOGLE_REDIRECT_URI
         sync: false # https://<your-render-url>/auth/google/callback
+      # Residents' registration documents go to a private Supabase Storage bucket: this
+      # container's disk is wiped on every deploy. Supabase > Storage > S3 Connection.
+      - key: DOCUMENTS_DISK
+        value: supabase
+      - key: SUPABASE_S3_ENDPOINT
+        sync: false # https://<project-ref>.storage.supabase.co/storage/v1/s3
+      - key: SUPABASE_S3_REGION
+        value: ap-southeast-1
+      - key: SUPABASE_S3_BUCKET
+        value: resident-documents
+      - key: SUPABASE_S3_KEY
+        sync: false
+      - key: SUPABASE_S3_SECRET
+        sync: false

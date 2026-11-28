@@ -474,6 +474,61 @@ const en: Dictionary = {
     'sectors.pendingHint':
         'Your barangay still needs to verify this. Until then, programs for this sector do not include you yet.',
     'sectors.verifiedHint': 'Verified by your barangay.',
+    'rbi.title': 'Complete your registration',
+    'rbi.subtitle':
+        'Fill in your Resident Basic Information (RBI) form and attach proof. Your barangay checks it online, so you do not need to visit the Barangay Hall.',
+    'rbi.statusPending':
+        'Sent on {date}. Your barangay is reviewing it. You can still correct it while you wait.',
+    'rbi.statusReturned':
+        'Your barangay sent your form back. Fix what they asked, then send it again.',
+    'rbi.noteLabel': 'Note from your barangay',
+    'rbi.sectionPersonal': 'Personal information',
+    'rbi.sectionAddress': 'Home address',
+    'rbi.sectionWork': 'Contact, work and school',
+    'rbi.sectionSectors': 'Do any of these apply to you?',
+    'rbi.sectionDocuments': 'Supporting documents',
+    'rbi.lastName': 'Last name',
+    'rbi.firstName': 'First name',
+    'rbi.middleName': 'Middle name',
+    'rbi.suffix': 'Suffix (Jr., III)',
+    'rbi.dateOfBirth': 'Date of birth',
+    'rbi.sex': 'Sex',
+    'rbi.male': 'Male',
+    'rbi.female': 'Female',
+    'rbi.placeOfBirth': 'Place of birth',
+    'rbi.religion': 'Religion',
+    'rbi.citizenship': 'Citizenship',
+    'rbi.philsys': 'PhilSys number (optional)',
+    'rbi.residencySince': 'Living in this barangay since',
+    'rbi.addressHint':
+        'Pick your barangay so staff can confirm you live there.',
+    'rbi.isPwd': 'I am a person with disability (PWD)',
+    'rbi.isSoloParent': 'I am a solo parent',
+    'rbi.isPregnant': 'I am pregnant',
+    'rbi.sectorsHint':
+        'Each one needs proof below. Senior citizen and out-of-school youth are worked out from your birth date and schooling.',
+    'rbi.docsHint':
+        'Photos or scans (JPG, PNG, WEBP) or PDF, up to 5 MB each. Make sure the words are easy to read.',
+    'rbi.doc.valid_id': 'Valid ID (required)',
+    'rbi.doc.valid_idHint':
+        'Front, and back if it has one. Its birth date also proves senior citizen status.',
+    'rbi.doc.pwd_id': 'PWD ID or medical certificate',
+    'rbi.doc.solo_parent_id': 'Solo Parent ID',
+    'rbi.doc.prenatal_record': 'Prenatal record',
+    'rbi.doc.other': 'Other documents (optional)',
+    'rbi.addFiles': 'Add files',
+    'rbi.remove': 'Remove',
+    'rbi.undo': 'Keep',
+    'rbi.sent': 'Already sent',
+    'rbi.willRemove': 'Will be removed',
+    'rbi.view': 'View',
+    'rbi.submit': 'Send to my barangay',
+    'rbi.resubmit': 'Send corrected form',
+    'rbi.update': 'Save changes',
+    'rbi.select': 'Select...',
+    'rbi.logout': 'Log out',
+    'rbi.inPerson':
+        'Cannot do this online? Visit your Barangay Hall and a BHW will register you in person.',
 };
 
 const fil: Dictionary = {
@@ -943,6 +998,61 @@ const fil: Dictionary = {
     'sectors.pendingHint':
         'Kailangan pa itong beripikahin ng iyong barangay. Hanggang doon, hindi ka pa kasama sa mga programa para rito.',
     'sectors.verifiedHint': 'Beripikado ng iyong barangay.',
+    'rbi.title': 'Kumpletuhin ang iyong pagpaparehistro',
+    'rbi.subtitle':
+        'Punan ang iyong Resident Basic Information (RBI) form at maglakip ng patunay. Sinusuri ito ng barangay online, kaya hindi mo na kailangang pumunta sa Barangay Hall.',
+    'rbi.statusPending':
+        'Naipadala noong {date}. Sinusuri ito ng iyong barangay. Maaari mo pa itong itama habang naghihintay.',
+    'rbi.statusReturned':
+        'Ibinalik ng iyong barangay ang form mo. Ayusin ang hiniling nila, saka ipadala ulit.',
+    'rbi.noteLabel': 'Paalala mula sa iyong barangay',
+    'rbi.sectionPersonal': 'Personal na impormasyon',
+    'rbi.sectionAddress': 'Tirahan',
+    'rbi.sectionWork': 'Contact, trabaho at pag-aaral',
+    'rbi.sectionSectors': 'Alin dito ang totoo sa iyo?',
+    'rbi.sectionDocuments': 'Mga patunay na dokumento',
+    'rbi.lastName': 'Apelyido',
+    'rbi.firstName': 'Pangalan',
+    'rbi.middleName': 'Gitnang pangalan',
+    'rbi.suffix': 'Suffix (Jr., III)',
+    'rbi.dateOfBirth': 'Petsa ng kapanganakan',
+    'rbi.sex': 'Kasarian',
+    'rbi.male': 'Lalaki',
+    'rbi.female': 'Babae',
+    'rbi.placeOfBirth': 'Lugar ng kapanganakan',
+    'rbi.religion': 'Relihiyon',
+    'rbi.citizenship': 'Pagkamamamayan',
+    'rbi.philsys': 'PhilSys number (opsyonal)',
+    'rbi.residencySince': 'Nakatira sa barangay na ito mula',
+    'rbi.addressHint':
+        'Piliin ang iyong barangay para makumpirma ng staff na dito ka nakatira.',
+    'rbi.isPwd': 'Ako ay may kapansanan (PWD)',
+    'rbi.isSoloParent': 'Ako ay solo parent',
+    'rbi.isPregnant': 'Ako ay buntis',
+    'rbi.sectorsHint':
+        'Bawat isa ay kailangan ng patunay sa ibaba. Ang senior citizen at out-of-school youth ay batay sa petsa ng kapanganakan at pag-aaral mo.',
+    'rbi.docsHint':
+        'Larawan o scan (JPG, PNG, WEBP) o PDF, hanggang 5 MB bawat isa. Siguraduhing malinaw ang mga sulat.',
+    'rbi.doc.valid_id': 'Valid ID (kailangan)',
+    'rbi.doc.valid_idHint':
+        'Harap, at likod kung mayroon. Ang petsa ng kapanganakan dito ay patunay rin ng pagiging senior citizen.',
+    'rbi.doc.pwd_id': 'PWD ID o medical certificate',
+    'rbi.doc.solo_parent_id': 'Solo Parent ID',
+    'rbi.doc.prenatal_record': 'Prenatal record',
+    'rbi.doc.other': 'Iba pang dokumento (opsyonal)',
+    'rbi.addFiles': 'Magdagdag ng file',
+    'rbi.remove': 'Alisin',
+    'rbi.undo': 'Panatilihin',
+    'rbi.sent': 'Naipadala na',
+    'rbi.willRemove': 'Aalisin',
+    'rbi.view': 'Tingnan',
+    'rbi.submit': 'Ipadala sa aking barangay',
+    'rbi.resubmit': 'Ipadala ang naitamang form',
+    'rbi.update': 'I-save ang mga pagbabago',
+    'rbi.select': 'Pumili...',
+    'rbi.logout': 'Mag-log out',
+    'rbi.inPerson':
+        'Hindi kaya online? Pumunta sa Barangay Hall at irerehistro ka ng isang BHW.',
 };
 
 const ceb: Dictionary = {
@@ -1413,6 +1523,61 @@ const ceb: Dictionary = {
     'sectors.pendingHint':
         'Kinahanglan pa kini nga beripikahon sa imong barangay. Hangtod niana, wala ka pa maapil sa mga programa para niini.',
     'sectors.verifiedHint': 'Beripikado sa imong barangay.',
+    'rbi.title': 'Kompletoha ang imong pagparehistro',
+    'rbi.subtitle':
+        'Pun-a ang imong Resident Basic Information (RBI) form ug ilakip ang pamatuod. Susihon kini sa barangay online, busa dili na nimo kinahanglan moadto sa Barangay Hall.',
+    'rbi.statusPending':
+        'Gipadala niadtong {date}. Gisusi kini sa imong barangay. Mahimo pa nimo kining tul-iron samtang naghulat.',
+    'rbi.statusReturned':
+        'Gibalik sa imong barangay ang imong form. Ayoha ang ilang gihangyo, unya ipadala pag-usab.',
+    'rbi.noteLabel': 'Pahibalo gikan sa imong barangay',
+    'rbi.sectionPersonal': 'Personal nga impormasyon',
+    'rbi.sectionAddress': 'Puy-anan',
+    'rbi.sectionWork': 'Contact, trabaho ug pag-eskwela',
+    'rbi.sectionSectors': 'Asa niini ang tinuod kanimo?',
+    'rbi.sectionDocuments': 'Mga pamatuod nga dokumento',
+    'rbi.lastName': 'Apelyido',
+    'rbi.firstName': 'Ngalan',
+    'rbi.middleName': 'Tunga nga ngalan',
+    'rbi.suffix': 'Suffix (Jr., III)',
+    'rbi.dateOfBirth': 'Petsa sa pagkatawo',
+    'rbi.sex': 'Sekso',
+    'rbi.male': 'Lalaki',
+    'rbi.female': 'Babaye',
+    'rbi.placeOfBirth': 'Lugar sa pagkatawo',
+    'rbi.religion': 'Relihiyon',
+    'rbi.citizenship': 'Pagkalungsuranon',
+    'rbi.philsys': 'PhilSys number (opsyonal)',
+    'rbi.residencySince': 'Nagpuyo niining barangaya sukad',
+    'rbi.addressHint':
+        'Pilia ang imong barangay aron makumpirma sa staff nga dinhi ka nagpuyo.',
+    'rbi.isPwd': 'Ako adunay kapansanan (PWD)',
+    'rbi.isSoloParent': 'Ako usa ka solo parent',
+    'rbi.isPregnant': 'Ako mabdos',
+    'rbi.sectorsHint':
+        'Matag usa nagkinahanglan og pamatuod sa ubos. Ang senior citizen ug out-of-school youth gibase sa imong petsa sa pagkatawo ug pag-eskwela.',
+    'rbi.docsHint':
+        'Litrato o scan (JPG, PNG, WEBP) o PDF, hangtod 5 MB matag usa. Siguroha nga klaro ang mga sulat.',
+    'rbi.doc.valid_id': 'Valid ID (kinahanglan)',
+    'rbi.doc.valid_idHint':
+        'Atubangan, ug likod kung naa. Ang petsa sa pagkatawo niini pamatuod usab sa pagka-senior citizen.',
+    'rbi.doc.pwd_id': 'PWD ID o medical certificate',
+    'rbi.doc.solo_parent_id': 'Solo Parent ID',
+    'rbi.doc.prenatal_record': 'Prenatal record',
+    'rbi.doc.other': 'Ubang dokumento (opsyonal)',
+    'rbi.addFiles': 'Pagdugang og file',
+    'rbi.remove': 'Kuhaa',
+    'rbi.undo': 'Ipabilin',
+    'rbi.sent': 'Napadala na',
+    'rbi.willRemove': 'Kuhaon',
+    'rbi.view': 'Tan-awa',
+    'rbi.submit': 'Ipadala sa akong barangay',
+    'rbi.resubmit': 'Ipadala ang natul-id nga form',
+    'rbi.update': 'I-save ang mga kausaban',
+    'rbi.select': 'Pagpili...',
+    'rbi.logout': 'Mag-log out',
+    'rbi.inPerson':
+        'Dili makaya online? Adto sa Barangay Hall ug irehistro ka sa usa ka BHW.',
 };
 
 export const TRANSLATIONS: Record<Language, Dictionary> = { en, fil, ceb };

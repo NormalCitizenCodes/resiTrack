@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -86,6 +87,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         ];
     }
 
+    /** @return BelongsTo<Barangay, $this> */
     public function barangay(): BelongsTo
     {
         return $this->belongsTo(Barangay::class);
@@ -105,6 +107,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function resident(): BelongsTo
     {
         return $this->belongsTo(Resident::class, 'resident_id');
+    }
+
+    /**
+     * A self-registered resident's own RBI form, once they have sent it.
+     *
+     * @return HasOne<RegistrationSubmission, $this>
+     */
+    public function registrationSubmission(): HasOne
+    {
+        return $this->hasOne(RegistrationSubmission::class);
     }
 
     public function reactivationRequests(): HasMany

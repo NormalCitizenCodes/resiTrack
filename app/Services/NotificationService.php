@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Announcement;
 use App\Models\AppNotification;
 use App\Models\Program;
+use App\Models\RegistrationSubmission;
 use App\Models\Resident;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -69,7 +70,7 @@ class NotificationService
             "Email: {$email}",
             'Status: Pending Profiling',
             '',
-            'The resident will visit the Barangay Hall and approach a BHW to complete their official profiling.',
+            'The resident fills in their RBI form and attaches proof online. You will be notified to review it. If they cannot do it online, profile them in person.',
         ]);
 
         foreach ($bhws as $bhw) {
@@ -93,6 +94,44 @@ class NotificationService
                 route('residents.create', ['linked_user' => $registration->id]),
             );
         }
+    }
+
+    /**
+     * Tell the barangay's BHWs and secretary that an RBI form is ready to review.
+     */
+    public static function notifyRegistrationSubmitted(RegistrationSubmission $submission, User $registration, bool $resubmitted): void
+    {
+        User::query()
+            ->whereIn('role', [User::ROLE_BHW, User::ROLE_BARANGAY_ADMIN])
+            ->where('barangay_id', $submission->barangay_id)
+            ->get(['id'])
+            ->each(fn (User $staff) => self::notify(
+                $staff->id,
+                null,
+                'profiling_required',
+                $resubmitted ? 'Registration form sent again' : 'Registration form to review',
+                $resubmitted
+                    ? "{$registration->name} corrected their registration form. Review it and their documents."
+                    : "{$registration->name} sent their registration form and documents. Review and approve them.",
+                $registration->id,
+                route('resident-registrations.show', $registration),
+            ));
+    }
+
+    /**
+     * Tell a resident their form needs changes, with the reviewer's note.
+     */
+    public static function notifyRegistrationReturned(User $registration, string $note): void
+    {
+        self::notify(
+            $registration->id,
+            null,
+            'system',
+            'Your registration form needs changes',
+            $note,
+            null,
+            route('registration-form.show'),
+        );
     }
 
     public static function markRegistrationNotificationsComplete(User $registration, Resident $resident): void

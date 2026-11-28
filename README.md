@@ -402,7 +402,14 @@ One-time setup:
    `DB_USERNAME`/`DB_PASSWORD` (same values as `.env.supabase` locally), the Google OAuth
    credentials (see "Google Sign-In" below). No mail credentials are needed: resiTrack
    sends no email (see "Accounts without email" below).
-3. Redeploy once those are saved (Render doesn't restart automatically after an env var
+3. Residents upload their IDs and certificates with the online registration form. Render's
+   disk is wiped on every deploy, so those go to Supabase Storage: in the Supabase dashboard,
+   create a **private** bucket named `resident-documents` (Storage > New bucket, leave "Public"
+   off), then under Storage > S3 Connection create an access key. Put the endpoint shown there
+   in `SUPABASE_S3_ENDPOINT` and the key pair in `SUPABASE_S3_KEY` / `SUPABASE_S3_SECRET`.
+   The app streams each file only to the resident who sent it and to their barangay's staff;
+   nothing in the bucket is ever linked publicly.
+4. Redeploy once those are saved (Render doesn't restart automatically after an env var
    change made outside the initial blueprint run).
 
 Every deploy (`git push` to the connected branch) rebuilds the Docker image, runs

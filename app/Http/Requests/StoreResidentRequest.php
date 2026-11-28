@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\HasStructuredAddresses;
+use App\Http\Requests\Concerns\ResidentDetailRules;
 use App\Models\Resident;
 use App\Models\User;
 use App\Services\PregnancyStatus;
@@ -16,6 +17,7 @@ use Illuminate\Validation\Validator;
 class StoreResidentRequest extends FormRequest
 {
     use HasStructuredAddresses;
+    use ResidentDetailRules;
 
     public function authorize(): bool
     {
@@ -79,32 +81,8 @@ class StoreResidentRequest extends FormRequest
                 'confirmed',
                 Rule::requiredIf(fn () => $this->boolean('create_account') && $this->pendingAccountToLink() === null),
             ],
-            'philsys_card_no' => ['nullable', 'string', 'max:32', 'regex:/^[0-9\- ]+$/'],
-            'last_name' => ['required', 'string', 'max:100'],
-            'first_name' => ['required', 'string', 'max:100'],
-            'middle_name' => ['nullable', 'string', 'max:100'],
-            'suffix' => ['nullable', 'string', 'max:20'],
-            'date_of_birth' => ['required', 'date', 'before_or_equal:today', 'after:1900-01-01'],
-            'place_of_birth' => ['nullable', 'string', 'max:150'],
-            'sex' => ['required', Rule::in(['male', 'female'])],
-            'civil_status' => ['required', Rule::in(['single', 'married', 'widowed', 'separated'])],
-            'religion' => ['nullable', 'string', 'max:100'],
-            'citizenship' => ['nullable', 'string', 'max:100'],
-            'contact_number' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\- ]+$/'],
+            ...$this->residentDetailRules(),
             'email' => $emailRules,
-            'address' => ['nullable', 'string', 'max:255'],
-            'residency_start_date' => ['nullable', 'date', 'before_or_equal:today', 'after:1900-01-01'],
-            'occupation' => ['nullable', 'string', 'max:150'],
-            'employment_status' => ['nullable', Rule::in(['employed', 'unemployed', 'self_employed'])],
-            'education_level' => ['nullable', Rule::in(['elementary', 'highschool', 'college', 'vocational', 'none'])],
-            'education_status' => ['nullable', Rule::in(['enrolled', 'not_enrolled', 'graduated'])],
-            'monthly_income' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
-
-            // Manually-certified vulnerability flags (BHW input).
-            'is_pwd' => ['boolean'],
-            'is_solo_parent' => ['boolean'],
-            'is_pregnant' => ['boolean'],
-            'pregnancy_expected_month' => ['nullable', 'date_format:Y-m'],
 
             ...$this->addressRules(),
         ];

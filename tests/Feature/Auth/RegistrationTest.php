@@ -132,7 +132,7 @@ class RegistrationTest extends TestCase
             ->assertInertia(fn ($page) => $page->component('auth/verify-email')->where('email', 'test@example.com'));
     }
 
-    public function test_clicking_the_verification_link_unlocks_the_dashboard(): void
+    public function test_clicking_the_verification_link_verifies_the_account(): void
     {
         $barangay = Barangay::factory()->create();
         $user = User::factory()->create([
@@ -151,7 +151,8 @@ class RegistrationTest extends TestCase
         $this->actingAs($user)->get($url)->assertRedirect();
 
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
-        $this->actingAs($user)->get(route('dashboard'))->assertOk();
+        // Still not profiled, so the registration form comes before the dashboard.
+        $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route('registration-form.show'));
     }
 
     public function test_staff_and_agency_accounts_are_not_gated_by_email_verification(): void

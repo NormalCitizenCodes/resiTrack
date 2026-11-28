@@ -27,6 +27,7 @@ use App\Http\Controllers\ProgramClaimController;
 use App\Http\Controllers\ProgramController;
 use App\Http\Controllers\ProgramScheduleController;
 use App\Http\Controllers\PsgcController;
+use App\Http\Controllers\RegistrationSubmissionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ResidentAccountVerificationController;
 use App\Http\Controllers\ResidentController;
@@ -65,7 +66,17 @@ Route::middleware('guest')->group(function () {
 
 // resident-writes caps how much a resident can submit across every page; the named limits on
 // single routes below (AppServiceProvider::configureRateLimiting) are tighter.
-Route::middleware(['auth', 'verified', 'throttle:resident-writes'])->group(function () {
+// A self-registered resident sends their RBI form here before they can use anything else
+// (EnsureRegistrationComplete); no `verified`, since approving the form verifies the account.
+Route::middleware(['auth', 'throttle:resident-writes'])->group(function () {
+    Route::get('registration-form', [RegistrationSubmissionController::class, 'show'])->name('registration-form.show');
+    Route::post('registration-form', [RegistrationSubmissionController::class, 'store'])
+        ->middleware('throttle:registration-form')
+        ->name('registration-form.store');
+    Route::get('registration-documents/{document}', [RegistrationSubmissionController::class, 'document'])->name('registration-documents.show');
+});
+
+Route::middleware(['auth', 'registration.complete', 'verified', 'throttle:resident-writes'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('help', [HelpController::class, 'index'])->name('help');
@@ -84,6 +95,8 @@ Route::middleware(['auth', 'verified', 'throttle:resident-writes'])->group(funct
         Route::resource('residents', ResidentController::class)->except(['index', 'show']);
         Route::post('residents/{resident}/toggle', [ResidentController::class, 'toggleActive'])->name('residents.toggle');
         Route::post('resident-accounts/{account}/verify-email', [ResidentAccountVerificationController::class, 'store'])->name('resident-accounts.verify-email');
+        Route::post('resident-registrations/{registration}/approve', [ResidentRegistrationController::class, 'approve'])->name('resident-registrations.approve');
+        Route::post('resident-registrations/{registration}/return', [ResidentRegistrationController::class, 'returnForChanges'])->name('resident-registrations.return');
         Route::post('sector-lists/{code}/residents', [SectorListController::class, 'store'])->name('sector-lists.store');
         Route::post('sector-lists/{code}/residents/{resident}/verify', [SectorListController::class, 'verify'])->name('sector-lists.verify');
         Route::post('sector-lists/{code}/residents/{resident}/unverify', [SectorListController::class, 'unverify'])->name('sector-lists.unverify');

@@ -60,6 +60,32 @@ return [
             'report' => false,
         ],
 
+        // IDs and certificates residents upload with their registration. Private either way:
+        // files are only ever streamed through RegistrationSubmissionController, never linked.
+        // Render's free disk is wiped on every deploy, so production keeps them in a private
+        // Supabase Storage bucket (its S3-compatible endpoint); everywhere else, a local folder.
+        'documents' => env('DOCUMENTS_DISK', 'local') === 'supabase'
+            ? [
+                'driver' => 's3',
+                'key' => env('SUPABASE_S3_KEY'),
+                'secret' => env('SUPABASE_S3_SECRET'),
+                'region' => env('SUPABASE_S3_REGION', 'ap-southeast-1'),
+                'bucket' => env('SUPABASE_S3_BUCKET', 'resident-documents'),
+                'endpoint' => env('SUPABASE_S3_ENDPOINT'),
+                'use_path_style_endpoint' => true,
+                'visibility' => 'private',
+                'throw' => true,
+                'report' => false,
+            ]
+            : [
+                'driver' => 'local',
+                'root' => storage_path('app/private/documents'),
+                'visibility' => 'private',
+                'serve' => false,
+                'throw' => true,
+                'report' => false,
+            ],
+
     ],
 
     /*

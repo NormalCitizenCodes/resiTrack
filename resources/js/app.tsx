@@ -15,9 +15,12 @@ createInertiaApp({
     title: (title) => (title ? `${title} | ${appName}` : appName),
     layout: (name) => {
         switch (true) {
+            // No app shell. The registration form brings its own: until staff approve it, the
+            // rest of the app is closed to that account.
             case name === 'welcome':
             case name === 'error':
             case name === 'reports/print':
+            case name === 'registration-form':
             case name.startsWith('legal/'):
                 return null;
             case name.startsWith('auth/'):
