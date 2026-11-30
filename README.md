@@ -3,7 +3,7 @@
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111827)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-130%20passing-22C55E)
+![Tests](https://img.shields.io/badge/tests-503%20passing-22C55E)
 
 **A Web- and Mobile-Based Resident Profiling System for Data-Driven Decision-Making and Equitable Distribution of Social Services Across Barangays.**
 
@@ -180,7 +180,8 @@ Seeded reference barangays include Barangays 21, 22, 23, and 24. Test data may a
 
 ### Module 1 - Resident Profiling & Duplicate Detection (Objective 1)
 - **Household registration** (RBI Form A) and **resident registration** (RBI Form B) with point-of-entry data validation (format, range, and cross-field consistency checks).
-- **Rule-based compound-vulnerability classification** - a resident may belong to several sectors at once. Senior Citizen and Out-of-School Youth are derived from age/education; PWD, Solo Parent, and Pregnant are certified flags. Rules live in the `sector_criteria` table (`App\Services\SectorClassificationService`).
+- **Rule-based compound-vulnerability classification** - a resident may belong to several sectors at once. Senior Citizen and Out-of-School Youth are derived from age/education; PWD, Solo Parent, and Pregnant are certified flags. A tag the rules add is only *eligible* until staff verify it (see *Sector Verification and Sector Lists*). Rules live in the `sector_criteria` table (`App\Services\SectorClassificationService`).
+- **Years in the barangay** - staff record the date a resident started living in the barangay (`residents.residency_start_date`), and the whole years since then show on the staff profile, the resident's dashboard and My Profile (`components/residency-years.tsx`).
 - **Duplicate & cross-barangay transfer detection** - every new/edited resident is screened across *all* barangays (PhilSys number, name + DOB, name + address). Matches in another barangay are surfaced as transfers (`App\Services\DuplicateDetectionService`). A review UI lets staff resolve (keep one, deactivate the other) or dismiss false positives, and a BHW can escalate a case they cannot settle to the barangay admin (see *Duplicate Review and Escalation*).
 - **Barangay dashboard** - total residents, total households, pending alerts, age distribution, and per-sector counts.
 
@@ -189,7 +190,8 @@ Seeded reference barangays include Barangays 21, 22, 23, and 24. Test data may a
 - **Sector-based eligibility matching** (`App\Services\ProgramEligibilityService`) connects a program to the residents who qualify - the bridge from Module 1's classification to service delivery.
 - **Barangay targeting** - a program can optionally be restricted to one barangay (`programs.barangay_id`, null = city-wide). resiTrack is one shared system across every barangay that adopts it (not a separate deployment per barangay - that's what makes cross-barangay duplicate/transfer detection possible at all), so without this, a Barangay-22-only relief fund would show as "eligible" to every other barangay's residents too. Agencies pick a target barangay the same way they pick target sectors.
 - **Barangay staff** browse programs, see their sector-eligible residents, and endorse them (apply on their behalf, reflecting the low-digital-literacy field context).
-- **Residents** browse programs matched to their sectors (and barangay, if targeted), apply, and track application status under *My Applications*.
+- **Residents** browse programs matched to their sectors (and barangay, if targeted), apply, and track application status under *My Applications*. Programs they may qualify for have a highlighted border and a label, and ones they applied to are marked *Applied*.
+- **Editing or cancelling an application** - while it is still pending, a resident can add or change a message to the agency (`program_applications.notes`) or cancel it, from My Applications or the program pop-up. Cancelling deletes the application, so they can apply again; the Activity Log keeps the record. Once the agency decides, it is locked. The agency sees the message when it reviews.
 - **Application review** - agencies approve (creates a `beneficiary` record and fills a slot) or reject applications, with ownership enforced so an agency only reviews its own programs.
 
 ### Module 3 - Reporting & Visualization Dashboard (Objective 3)
@@ -198,8 +200,28 @@ Seeded reference barangays include Barangays 21, 22, 23, and 24. Test data may a
 - **Exports for LGU compliance** - the *Sector Dashboard* report as a printable **PDF** (`barryvdh/laravel-dompdf`, pure-PHP) and a *Resident Population* roster as **CSV** (streamed).
 - **Real audit trail** (`App\Services\AuditLogger`) - meaningful mutations across Modules 1 & 2 (resident/household create & update, duplicate resolve/dismiss, program apply/approve/reject) and report generation are recorded in `audit_logs`, which also powers the "previously generated reports" history table.
 - All stats are barangay-scoped (super admin sees city-wide), reusing `DashboardStatsService` to avoid duplicating aggregation logic.
-- **Staff dashboard** opens with a *Needs attention* strip (pending duplicate alerts, plus resident accounts to verify for BHWs, or account deletion and reactivation requests for admins), each linking to its page and scoped to the user's barangay. Below it, an **Age and Sex** population pyramid (male and female per age group, with children, working-age and senior totals) and **Vulnerable Sectors** ranked largest first with their share of residents.
+- **Staff dashboard** opens with a *Needs attention* strip (pending duplicate alerts and resident accounts to verify for BHWs and barangay admins, plus account deletion and reactivation requests for admins), each linking to its page and scoped to the user's barangay. Below it, an **Age and Sex** population pyramid (male and female per age group, with children, working-age and senior totals) and **Vulnerable Sectors** ranked largest first with their share of residents.
 - **Compound vulnerability** is shown on the dashboard, not just computed: how many residents belong to two or more sectors and the most common pairings (`DashboardStatsService::compoundVulnerability`). Sector counts overlap by design, which is why they add up to more than the number of residents.
+
+### Online Registration (RBI Form B)
+A resident who signs up online no longer has to visit the Barangay Hall to be profiled.
+- **On first log-in** the account opens only `/registration-form` (`EnsureRegistrationComplete`, which runs before the email verification check) until barangay staff approve it.
+- **The same form as staff**: the resident's page and *Register resident* are built from one set of sections (`components/resident-fields.tsx`) and one set of rules (`ResidentDetailRules`), so they have the same fields and cannot drift apart. The resident's copy is translated (English, Filipino, Bisaya), shows the log-in email locked, and adds the uploads.
+- **Documents**: one valid ID is required, plus proof for each sector claimed (PWD ID or medical certificate, Solo Parent ID, prenatal record). JPG, PNG, WEBP or PDF, up to 5 MB each. They are kept on a private disk and streamed only to the resident who sent them and to the barangay admins and BHWs of that barangay. Every time staff open one it is written to the Activity Log. The super admin sees none.
+- **Household**: the resident says it is registered (with the household number, or the head's name), new (purok and number of people), or that they are not sure, and whether they are the head. The number matches the one staff typed or the generated ID such as `HH-000012`, with or without spaces, hyphens or the HH. Staff-typed numbers are not unique, so more than one household can match.
+- **Family**: the resident types the names of their mother, father and guardian.
+- **Records are never searched by the resident.** Anyone can sign up, so the form gives the same answer whether or not a household number exists, and the household and resident searches stay closed to an account that is not approved.
+- **Review** (*Pending Resident Accounts*, for barangay admins and BHWs of that barangay): the form, the documents, possible duplicate records, and the households and people its answers point at (`RegistrationMatcher`). A number that matches exactly one household is already selected; anything less certain is left for staff to choose. A warning shows other waiting forms that look like the same household. Staff add the resident to a household, create one, or leave it for later, choose the parents, and tick the sector tags whose proof they checked.
+- **Approving** creates the resident record and Resident ID, links and verifies the account, and saves only the household and family staff chose, never what was typed. It runs under a row lock, so two people cannot both approve one form. 4Ps is never taken from a resident, and the relationship to the head is a clue for staff that is not stored on the record. **Sending it back** needs a note; the resident corrects the same form and sends it again.
+- **Profiling in person** still works for anyone who cannot do it online. The super admin can look at a form but not act on it.
+- Tests: `tests/Feature/RegistrationSubmissionTest.php`. **After pulling this change, run `composer install`, `npm install`, `php artisan migrate` and `php artisan psgc:import`.**
+
+### Sector Verification and Sector Lists
+- A tag the rules add starts as **eligible** ("Eligible Senior Citizen", drawn with a dashed outline). Once a barangay admin or BHW verifies it, the resident is that sector's **beneficiary** ("Senior Citizen Beneficiary"). `resident_sectors.verified_at` and `verified_by` hold that. This is separate from a *program* beneficiary, who was accepted into an agency's program.
+- **Only verified tags count** for programs, announcements, notifications, reports and the ID card. `Resident::sectors()` returns verified tags only; `sectorTags()` returns all of them, for display.
+- Tags earned by a staff member's own entry (registering in person, editing a record, adding by hand) are verified by that person. Tags that come from a resident's own edit or online form wait as eligible. The migration marked every tag that already existed as verified.
+- **Sector Lists** (`/sector-lists`, `SectorListController`): one list per sector, with *Beneficiaries* and *Awaiting verification* views and a sidebar badge for tags waiting. Staff verify, remove (the tag goes back to eligible), or add a resident by hand: adding to PWD or Solo Parent sets that flag, Pregnant needs the expected month, and Senior Citizen and Out-of-School Youth are refused unless the resident already meets the rule. Each barangay sees only its own lists; the super admin can read every list but change none.
+- Tests: `tests/Feature/SectorListTest.php`.
 
 ### Community Features
 - **Family links** (`FamilyTies`): the resident form's *Family* section records a person's mother, father and guardian, each picked from active residents of the same barangay (type-ahead over `residents/search`). Children, grandchildren, grandparents, siblings and in-laws are worked out from those links, never stored. The household page shows each member's relationship to the household head (Son, Daughter-in-law, Granddaughter, In their care), or how they are linked to another member when there is no head ("Mother of Kristine and Paolo"), and the resident profile has a *Family* card. Saving refuses a man as a mother or a woman as a father, a parent younger than the child, a guardian under 18 or one who is already the mother or father, and anyone from another barangay. Program eligibility does not use the links yet.
@@ -209,6 +231,7 @@ Seeded reference barangays include Barangays 21, 22, 23, and 24. Test data may a
   - The expiry is a Philippine calendar day: the post stays up until 11:59 PM Manila on that day (stored as the end of that day in UTC), and today is allowed.
   - **Editing** (barangay admins of the post's barangay, and the super admin): title, text, type and expiry can change; who it was sent to cannot (delete and post again if the audience was wrong). Residents see an *Edited* label, the Activity Log records which parts changed, and nobody is notified again unless staff tick *Notify residents again*. A post whose expiry has passed can still be corrected without bringing it back.
   - **End now** on an active emergency clears it at once, from the list and from every resident's dashboard.
+  - **Pinning and reading** (`announcement_user`, one row per person and post): a resident can pin a post to the top of their own list, below any active emergency. Unread posts are highlighted and marked *New*, and turn grey once opened or marked as read. Both marks are private to that resident and change nothing for anyone else.
 - **In-app Notifications** (`App\Services\NotificationService`) - notifications use contextual `action_url` destinations, are pressable from the notification page and dashboard feed, mark themselves read on navigation, and support `read_at` timestamps. BHW and admin notifications open the exact registration, profiling form, recovery request, deletion request, or reactivation request.
 
 ### Account Deletion and Reactivation
@@ -290,11 +313,12 @@ The super admin represents the city or municipality, so the role is deliberately
 - **List search and filters** on Residents and Households. Search splits what is typed into words and every word must match, so "Corbin Eichmann", "eichmann, corbin" and "corb eich" all work; it covers first, middle and last names, suffix and resident ID (plus PhilSys number and email on Residents, and any member's name, the household number and the address on Households, which then says which member matched). Capital letters never matter, on SQLite or Postgres (`whereLike`, which is `ilike` on Postgres). Residents also filter by purok, sex and age group (0 to 5, 6 to 17, 18 to 59, 60 and up). Filters in use show as removable tags with Clear all, the count reads "Showing 208 of 1,015", and on phones the dropdowns fold behind a Filters button (`components/list-filters.tsx`).
 - **Household picker** in the resident form shows household number, family name, and address.
 - **Quick resident search** in the top bar for BHWs and admins, which opens the Residents list with the query (name, Resident ID, email, or PhilSys number).
-- **Sidebar badges** for pending duplicate alerts and pending resident accounts, and a role-aware quick action ("Register resident" for staff, "New program" for agencies). Counts are barangay-scoped and computed lazily in `HandleInertiaRequests`.
+- **Sidebar badges** for pending duplicate alerts, pending resident accounts (BHWs and barangay admins) and sector tags awaiting verification, and a role-aware quick action ("Register resident" for staff, "New program" for agencies). Counts are barangay-scoped and computed lazily in `HandleInertiaRequests`.
 - **Cascading address pickers** (Region, Province, City or Municipality, Barangay, then street and zip) for a resident's home address, place of birth and previous address, and for a household's address. The lists come from the PSA's Philippine Standard Geographic Code (PSGC), stored in the `psgc_locations` table (about 43,800 places) and served by `PsgcController`. Picked places are saved as codes next to the readable line, which the server builds itself and checks (a barangay must belong to the chosen city). New records start on the staff member's own barangay.
   - The table is filled by `php artisan psgc:import` from `database/data/psgc.json.gz`. Render runs it on every boot (a no-op once loaded). **After pulling this change, run `php artisan migrate` and `php artisan psgc:import` on your own database.** Migrations deliberately do not load the data, so the test suite stays fast.
-  - Zip codes are typed, not looked up: PSGC has no zip data.
-- **Grouped sidebar** for staff: Records (Residents, Households, Duplicate Alerts, Reports), Outreach (Programs, Announcements, Partner Agencies), Services (Certificate Requests, Resident Reports, Hotlines) and Admin (Staff, Activity Log, account requests).
+  - The lists need only a sign-in, because a new account fills in its form before it is approved. An empty list is not cached, so it appears as soon as the import has run.
+  - Zip codes are typed, not looked up: PSGC has no zip data. The file has 17 regions and predates the Negros Island Region (2024).
+- **Grouped sidebar** for staff: Records (Residents, Pending Resident Accounts, Households, Sector Lists, Duplicate Alerts, Reports), Outreach (Programs, Announcements, Partner Agencies), Services (Certificate Requests, Resident Reports, Hotlines) and Admin (Staff, Activity Log, account requests).
 - **Residents table**: whole rows open the record, and only *Flagged* or *Inactive* is shown (next to the name), since "Active" on every row said nothing. The top-bar search is hidden on this page, which has its own.
 - Email is required when a BHW creates a resident portal account.
 - BHWs have no access to announcements.
@@ -350,6 +374,7 @@ A resident account or a visitor should not be able to flood staff queues, notifi
 | Request a certificate | 5 a minute, 10 a day |
 | Cancel a certificate request | 10 a minute, 20 a day |
 | Apply to a program | 10 a minute, 30 a day |
+| Send the online registration form | 6 a minute, 15 a day (failed tries count) |
 | Save My Profile or account details | 10 a minute, 30 an hour |
 | Change the household head | 6 an hour, 12 a day, shared by the whole household |
 | Ask to delete the account | 5 an hour |
@@ -374,12 +399,18 @@ A resident account or a visitor should not be able to flood staff queues, notifi
 php artisan test
 ```
 
-Feature tests cover role access control, automatic sector classification, compound-vulnerability detection, in-barangay duplicate flagging, cross-barangay transfer detection, duplicate escalation, super admin read-only access, resident dashboards, self-service edits, account deletion, account reactivation, barangay isolation, Partner Agency management, program targeting, the public landing page (aggregate totals only), the Needs attention counts and dashboard charts, address picking (codes stored, readable line built server-side, mismatched places rejected), agency applications and beneficiaries, and authorization boundaries, plus the spam limits (`AbuseProtectionTest`), cross-barangay checks on the resident form (`ResidentIsolationTest`), Philippine-time dates (`ManilaDatesTest`), announcement types, editing and emergencies, list search and filters, family links and the resident sidebar card.
+Feature tests cover role access control, automatic sector classification, compound-vulnerability detection, in-barangay duplicate flagging, cross-barangay transfer detection, duplicate escalation, super admin read-only access, resident dashboards, self-service edits, account deletion, account reactivation, barangay isolation, Partner Agency management, program targeting, the public landing page (aggregate totals only), the Needs attention counts and dashboard charts, address picking (codes stored, readable line built server-side, mismatched places rejected), agency applications and beneficiaries, and authorization boundaries, plus the spam limits (`AbuseProtectionTest`), cross-barangay checks on the resident form (`ResidentIsolationTest`), Philippine-time dates (`ManilaDatesTest`), announcement types, editing and emergencies, list search and filters, family links and the resident sidebar card, the resident portal features (`ResidentPortalFeaturesTest`), sector verification and lists (`SectorListTest`), and online registration with its documents, household and family matching (`RegistrationSubmissionTest`).
+
+PHP needs `mbstring`. If the whole suite stops with a memory error, run it with more: `php -d memory_limit=2G vendor/bin/pest`. Tests that open a page need a frontend build (`npm run build`) or a running Vite server.
 
 ## Known Issues
 
 - `composer types:check` (PHPStan level 7) reports existing issues in older code, mostly Eloquent property typing. CI's test job runs it, so expect it to flag until those are cleaned up.
 - `npm run lint:check` and `composer lint:check` report style issues in older files. CI's lint job runs the auto-fixers rather than the checkers, so it does not fail on them.
+- The sign-up page, FAQ and landing page still say profiling is finished in person at the Barangay Hall. Residents now send the form online.
+- The registration form accepts files up to 5 MB, but PHP's own default is 2 MB per file and the Dockerfile does not raise it, so larger photos are refused until `upload_max_filesize` and `post_max_size` are set.
+- CI's test matrix includes PHP 8.3, but the locked packages need PHP 8.4, so that job cannot install them.
+- Household numbers are typed by staff and are not unique.
 - The sign-in and sign-up copy is English only, so the language switcher is not shown on those pages yet.
 - The Privacy Notice and Terms of Use are drafts awaiting review.
 - Claim schedules notify beneficiaries when a date is posted or cancelled, but there is no reminder the day before: that needs a scheduled job, and Render's free plan has no cron.
@@ -408,8 +439,12 @@ One-time setup:
    off), then under Storage > S3 Connection create an access key. Put the endpoint shown there
    in `SUPABASE_S3_ENDPOINT` and the key pair in `SUPABASE_S3_KEY` / `SUPABASE_S3_SECRET`.
    The app streams each file only to the resident who sent it and to their barangay's staff;
-   nothing in the bucket is ever linked publicly.
-4. Redeploy once those are saved (Render doesn't restart automatically after an env var
+   nothing in the bucket is ever linked publicly. Check that `DOCUMENTS_DISK` is `supabase`:
+   otherwise files go to the container's own disk and are lost on the next restart.
+4. In Supabase, enable row level security on every table (Advisors > Security lists any that
+   are missing it). Laravel connects as the database owner, so it needs no policies. Do this
+   again whenever a migration adds a table.
+5. Redeploy once those are saved (Render doesn't restart automatically after an env var
    change made outside the initial blueprint run).
 
 Every deploy (`git push` to the connected branch) rebuilds the Docker image, runs
@@ -434,12 +469,13 @@ in-app notification (the bell) anyway. The two things email usually does are cov
 without it:
 
 - **Verifying a new account.** Only a resident who signed up with an email and password
-  is held on the verification page (`User::hasVerifiedEmail`). They verify by signing in
+  needs verifying (`User::hasVerifiedEmail`). They verify by signing in
   to the Google account of the *same* address ("Verify with Google"); a Google account
   with another address verifies nothing. A resident with no such Google account is
   verified by barangay staff ("Verify account" on the pending account page or on the
-  resident's profile), after checking who they are. Completing profiling in person
-  verifies the account too. Accounts created with "Continue with Google" are verified
+  resident's profile), after checking who they are. Approving their online registration
+  form, or profiling them in person, verifies the account too. Until then a new account
+  opens only its registration form, verified or not. Accounts created with "Continue with Google" are verified
   from the start.
 - **A forgotten password.** "Forgot password" offers "Continue with Google", which signs
   the resident straight in when the Google address matches their account (and verifies

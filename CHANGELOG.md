@@ -1,5 +1,46 @@
 # Change Record
 
+## 2026-11-30: Online registration, sector verification, and resident portal features
+
+Work from 2026-11-13 to 2026-11-30. Residents register online instead of at the Barangay Hall, sector tags are verified before they count, and the resident portal gains five features.
+
+**After pulling, run `composer install`, `npm install`, `php artisan migrate` and `php artisan psgc:import`.** Render needs a private Supabase Storage bucket and its keys (see the README, "Deployment").
+
+### Online registration (RBI Form B)
+- A new account opens only the registration form until barangay staff approve it. The resident fills in their record and uploads a valid ID, plus proof for each sector they claim.
+- The barangay secretary and BHWs review the form and documents, then approve it (which creates the resident record and Resident ID and verifies the account) or send it back with a note. Profiling in person still works.
+- The resident and staff forms are now built from the same sections and the same rules, with the same fields, order and progress bar. The resident's copy and the address lists are in English, Filipino and Bisaya.
+- Household: registered (with its number, or the head's name), new, or not sure. Family: the names of the mother, father and guardian. The resident never searches records and is never told whether a number exists.
+- The review page suggests the matching households and people of that barangay, warns about possible duplicate records and other waiting forms from the same household, and saves only what staff choose.
+- Documents are private: only the resident and their barangay's staff can open them, every staff view is logged, and the super admin sees none. Production keeps them in Supabase Storage (`league/flysystem-aws-s3-v3`).
+- The form can be sent 6 times a minute and 15 times a day.
+
+### Sector verification
+- A tag starts as eligible ("Eligible Senior Citizen") and becomes a beneficiary tag ("Senior Citizen Beneficiary") once the secretary or a BHW verifies it. Only verified tags count for programs, announcements, notifications, reports and the ID card. Tags that already existed were marked verified.
+- New Sector Lists page: one list per sector, with verify, remove and add by hand.
+- The barangay secretary now has the Pending Resident Accounts link, badge, dashboard item and notifications, which only BHWs had.
+
+### Resident portal
+- Total years lived in the barangay, on the dashboard, My Profile and the staff profile.
+- Programs the resident may qualify for are highlighted, and ones they applied to are marked.
+- A pending application can be edited (a message to the agency) or cancelled.
+- Announcements can be pinned to the top of a resident's own list. Unread ones are highlighted and turn grey once read.
+
+### Fixes
+- The address lists were closed to new accounts, so the registration form showed no regions and could not be sent.
+- An empty address list was cached by the browser for a day.
+- Saving the registration form again uploaded the same files twice.
+- Long city and region names were cut off in the address lists.
+- The registration form counted failed tries toward 3 a minute, so correcting a few mistakes locked people out. It is now 6.
+
+### Database
+- `residents.residency_start_date`, `program_applications.notes`, `resident_sectors.verified_at` and `verified_by`.
+- New tables: `announcement_user`, `registration_submissions`, `registration_documents`.
+- The sample database was regenerated.
+
+### Tests
+- New: `ResidentPortalFeaturesTest`, `SectorListTest`, `RegistrationSubmissionTest`. 503 tests pass.
+
 ## 2026-10-13: Resident portal redesign, emergency announcements, family links, spam protection
 
 Everything since the not-an-official-government-site disclaimer: a redesigned resident portal, typed and editable announcements with emergency alerts, family links between residents, list search and filters, protection against residents or guests flooding the system, and the fixes found by a full review before deploying.
