@@ -74,6 +74,11 @@ Route::middleware(['auth', 'throttle:resident-writes'])->group(function () {
         ->middleware('throttle:registration-form')
         ->name('registration-form.store');
     Route::get('registration-documents/{document}', [RegistrationSubmissionController::class, 'document'])->name('registration-documents.show');
+
+    // Address lists for the cascading pickers (region > province > city > barangay). Public
+    // reference data, and the registration form needs them before the account is approved.
+    Route::get('psgc/regions', [PsgcController::class, 'regions'])->name('psgc.regions');
+    Route::get('psgc/{code}/children', [PsgcController::class, 'children'])->name('psgc.children');
 });
 
 Route::middleware(['auth', 'registration.complete', 'verified', 'throttle:resident-writes'])->group(function () {
@@ -82,10 +87,6 @@ Route::middleware(['auth', 'registration.complete', 'verified', 'throttle:reside
     Route::get('help', [HelpController::class, 'index'])->name('help');
     Route::post('onboarding/dismiss', [HelpController::class, 'dismissOnboarding'])->middleware('throttle:onboarding')->name('onboarding.dismiss');
     Route::post('onboarding/restore', [HelpController::class, 'restoreOnboarding'])->middleware('throttle:onboarding')->name('onboarding.restore');
-
-    // Address lists for the cascading pickers (region > province > city > barangay).
-    Route::get('psgc/regions', [PsgcController::class, 'regions'])->name('psgc.regions');
-    Route::get('psgc/{code}/children', [PsgcController::class, 'children'])->name('psgc.children');
 
     // Writing resident/household records is barangay-level work; the super admin
     // has read-only, city-wide oversight. Registered before the read routes so

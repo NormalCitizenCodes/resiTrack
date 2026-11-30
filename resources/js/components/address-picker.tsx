@@ -9,6 +9,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 
 export type AddressValue = {
     region: string;
@@ -160,6 +161,7 @@ export function AddressPicker({
     showBarangay = true,
     showStreetAndZip = true,
     streetLabel = 'House no., street or purok',
+    narrow = false,
 }: {
     idPrefix: string;
     value: AddressValue;
@@ -168,6 +170,8 @@ export function AddressPicker({
     showBarangay?: boolean;
     showStreetAndZip?: boolean;
     streetLabel?: string;
+    /** Two lists to a row at most, for a narrow page where four would cut the names off. */
+    narrow?: boolean;
 }) {
     const regions = usePlaces('/psgc/regions');
     const underRegion = usePlaces(
@@ -218,7 +222,12 @@ export function AddressPicker({
 
     return (
         <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+            <div
+                className={cn(
+                    'grid gap-3 sm:grid-cols-2',
+                    !narrow && 'lg:grid-cols-[1.5fr_1fr_1fr_1fr]',
+                )}
+            >
                 <PlaceSelect
                     id={`${idPrefix}-region`}
                     label="Region"

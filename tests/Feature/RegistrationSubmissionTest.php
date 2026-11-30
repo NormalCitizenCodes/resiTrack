@@ -257,3 +257,22 @@ it('warns the reviewer when the person may already have a resident record', func
 it('still lets staff profile a pending account in person', function () {
     $this->actingAs($this->bhw)->get("/residents/create?linked_user={$this->account->id}")->assertOk();
 });
+
+it('lets a brand new account load every level of the address lists its form needs', function () {
+    $levels = ['regions' => '100000000', '100000000/children' => '104300000', '104300000/children' => '104305000', '104305000/children' => '104305018'];
+
+    foreach ($levels as $path => $code) {
+        $this->actingAs($this->account)->getJson("/psgc/{$path}")->assertOk()->assertJsonFragment(['code' => $code]);
+    }
+});
+
+it('keeps the address lists to signed-in people', function () {
+    $this->getJson('/psgc/regions')->assertUnauthorized();
+});
+
+it('does not let the browser keep an empty address list', function () {
+    PsgcLocation::query()->delete();
+
+    expect($this->actingAs($this->account)->getJson('/psgc/regions')->assertOk()->assertExactJson([])->headers->get('Cache-Control'))
+        ->toContain('no-store');
+});

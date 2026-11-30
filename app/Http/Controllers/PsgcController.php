@@ -34,8 +34,11 @@ class PsgcController extends Controller
      */
     private function respond($query): JsonResponse
     {
+        $places = $query->get(['code', 'name', 'level']);
+
+        // An empty list means the import has not run yet, so the browser must ask again.
         return response()
-            ->json($query->get(['code', 'name', 'level']))
-            ->header('Cache-Control', 'private, max-age=86400');
+            ->json($places)
+            ->header('Cache-Control', $places->isEmpty() ? 'no-store' : 'private, max-age=86400');
     }
 }

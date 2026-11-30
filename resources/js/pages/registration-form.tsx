@@ -117,6 +117,14 @@ type FormFields = {
     remove_documents: number[];
 };
 
+const noFiles = (): FormFields['documents'] => ({
+    valid_id: [],
+    pwd_id: [],
+    solo_parent_id: [],
+    prenatal_record: [],
+    other: [],
+});
+
 const text = (value: unknown): string =>
     value === null || value === undefined ? '' : String(value);
 
@@ -175,13 +183,7 @@ function initialFields(props: Props): FormFields {
         birth_province_code: text(saved.birth_province_code),
         birth_city_code: text(saved.birth_city_code),
         birth_barangay_code: text(saved.birth_barangay_code),
-        documents: {
-            valid_id: [],
-            pwd_id: [],
-            solo_parent_id: [],
-            prenatal_record: [],
-            other: [],
-        },
+        documents: noFiles(),
         remove_documents: [],
     };
 }
@@ -333,6 +335,13 @@ function RegistrationForm(props: Props) {
         post('/registration-form', {
             forceFormData: true,
             preserveScroll: true,
+            // They are listed as already sent now; left here, the next save would send them twice.
+            onSuccess: () =>
+                setData((current) => ({
+                    ...current,
+                    documents: noFiles(),
+                    remove_documents: [],
+                })),
         });
     };
 
@@ -558,6 +567,7 @@ function RegistrationForm(props: Props) {
                                 </Label>
                                 <AddressPicker
                                     idPrefix="birth"
+                                    narrow
                                     value={readAddress('birth')}
                                     onChange={setAddress('birth')}
                                     showBarangay={false}
@@ -578,6 +588,7 @@ function RegistrationForm(props: Props) {
                             </p>
                             <AddressPicker
                                 idPrefix="address"
+                                narrow
                                 value={readAddress('address')}
                                 onChange={setAddress('address')}
                                 error={
