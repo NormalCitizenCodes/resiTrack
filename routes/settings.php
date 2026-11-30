@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\ConfirmablePasswordController;
 
 Route::middleware(['auth', 'throttle:resident-writes'])->group(function () {
-    Route::redirect('settings', '/settings/profile');
+    Route::get('settings', fn () => to_route('profile.edit'));
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->middleware('throttle:profile-edits')->name('profile.update');
