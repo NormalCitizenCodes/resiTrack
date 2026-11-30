@@ -55,7 +55,39 @@ class RegistrationSubmission extends Model
         'address_region_code', 'address_province_code', 'address_city_code', 'address_barangay_code',
         'address_street', 'address_zip',
         'birth_region_code', 'birth_province_code', 'birth_city_code', 'birth_barangay_code',
+        'previous_region_code', 'previous_province_code', 'previous_city_code', 'previous_barangay_code',
+        'previous_street', 'previous_zip', 'previous_address',
     ];
+
+    /** What the resident says about their household. */
+    public const HOUSEHOLD_REGISTERED = 'registered';
+
+    public const HOUSEHOLD_NEW = 'new';
+
+    public const HOUSEHOLD_UNSURE = 'unsure';
+
+    /** How they are related to the household head: a clue for staff, never stored on the record. */
+    public const RELATIONSHIPS = ['spouse', 'child', 'parent', 'sibling', 'grandchild', 'relative', 'boarder', 'other'];
+
+    /**
+     * Drops answers to questions the resident's final choice no longer asks, so staff never match
+     * on a household number left over from a choice they changed.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withoutStaleHousehold(array $data): array
+    {
+        $stale = ($data['household_status'] ?? null) === self::HOUSEHOLD_NEW
+            ? ['household_number']
+            : ['household_zone_id', 'household_member_count'];
+
+        if ($data['is_household_head'] ?? false) {
+            array_push($stale, 'household_head_name', 'household_relationship');
+        }
+
+        return [...$data, ...array_fill_keys($stale, null)];
+    }
 
     protected $fillable = [
         'user_id',

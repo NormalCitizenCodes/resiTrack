@@ -4,10 +4,12 @@ namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\HasStructuredAddresses;
 use App\Http\Requests\Concerns\ResidentDetailRules;
+use App\Models\Household;
 use App\Models\RegistrationSubmission;
 use App\Services\PregnancyStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
@@ -43,6 +45,24 @@ class SubmitRegistrationRequest extends FormRequest
             // Staff need to know where the resident lives to check it is their barangay.
             'address_barangay_code' => ['required', 'string', 'size:9'],
 
+            // Described, not searched: only staff may look through the barangay's households and
+            // people, and they match these answers to a record when they review the form.
+            'household_status' => ['required', Rule::in([
+                RegistrationSubmission::HOUSEHOLD_REGISTERED,
+                RegistrationSubmission::HOUSEHOLD_NEW,
+                RegistrationSubmission::HOUSEHOLD_UNSURE,
+            ])],
+            // Never checked against the records here: an answer would tell a stranger which numbers exist.
+            'household_number' => ['nullable', 'string', 'max:50'],
+            'household_head_name' => ['nullable', 'string', 'max:150'],
+            'household_relationship' => ['nullable', Rule::in(RegistrationSubmission::RELATIONSHIPS)],
+            'household_zone_id' => ['nullable', 'integer', Rule::exists('barangay_zones', 'id')->where('barangay_id', $this->user()?->barangay_id)],
+            'household_member_count' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'is_household_head' => ['boolean'],
+            'mother_name' => ['nullable', 'string', 'max:150'],
+            'father_name' => ['nullable', 'string', 'max:150'],
+            'guardian_name' => ['nullable', 'string', 'max:150'],
+
             'documents' => ['nullable', 'array'],
             'documents.valid_id' => ['nullable', 'array', 'max:2'],
             'documents.valid_id.*' => self::FILE_RULES,
@@ -66,6 +86,7 @@ class SubmitRegistrationRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'household_status.required' => 'Say whether your household is already registered.',
             'address_barangay_code.required' => 'Choose your barangay in your home address.',
             'documents.*.*.mimes' => 'Upload a photo (JPG, PNG or WEBP) or a PDF.',
             'documents.*.*.max' => 'Each file must be 5 MB or smaller. Take the photo again at a lower size.',
@@ -78,6 +99,7 @@ class SubmitRegistrationRequest extends FormRequest
         return [
             'address' => ['column' => 'address', 'street' => true, 'barangay' => true],
             'birth' => ['column' => 'place_of_birth', 'street' => false, 'barangay' => false],
+            'previous' => ['column' => 'previous_address', 'street' => true, 'barangay' => true],
         ];
     }
 
@@ -87,6 +109,7 @@ class SubmitRegistrationRequest extends FormRequest
             'is_pwd' => $this->boolean('is_pwd'),
             'is_solo_parent' => $this->boolean('is_solo_parent'),
             'is_pregnant' => $this->boolean('is_pregnant'),
+            'is_household_head' => $this->boolean('is_household_head'),
         ]);
     }
 
@@ -105,6 +128,15 @@ class SubmitRegistrationRequest extends FormRequest
                 is_string($this->input('sex')) ? $this->input('sex') : null,
                 $birthDate,
             );
+
+            if ($this->input('household_status') === RegistrationSubmission::HOUSEHOLD_REGISTERED
+                && ! $this->filled('household_number') && ! $this->filled('household_head_name') && ! $this->boolean('is_household_head')) {
+                $validator->errors()->add('household_number', 'Enter your household number, or the name of your household head if you do not know it.');
+            }
+
+            if ($this->boolean('is_household_head') && $birthDate !== null && $birthDate->age < Household::LEADER_MIN_AGE) {
+                $validator->errors()->add('is_household_head', 'A household head must be 18 or older.');
+            }
 
             // Each proof has to be there: already sent and kept, or attached now.
             $required = ['valid_id' => 'Attach at least one valid ID (front, and back if it has one).'];

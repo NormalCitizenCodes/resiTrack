@@ -1,4 +1,6 @@
 import { Check, CircleCheck } from 'lucide-react';
+import { english } from '@/lib/translations';
+import type { Translate } from '@/lib/translations';
 import { cn } from '@/lib/utils';
 
 export type FormSection = {
@@ -23,10 +25,15 @@ export function FormProgress({
     done,
     total,
     sections,
+    t = english,
+    readyKey = 'rbi.progressReady',
 }: {
     done: number;
     total: number;
     sections: FormSection[];
+    /** Staff pages leave this out and stay in English. */
+    t?: Translate;
+    readyKey?: string;
 }) {
     const percent = total === 0 ? 100 : Math.round((done / total) * 100);
     const complete = done >= total;
@@ -48,7 +55,7 @@ export function FormProgress({
     return (
         <div className="sticky top-0 z-20 rounded-xl border border-border bg-card/95 px-4 py-2.5 shadow-md shadow-brand-navy/10 backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:rounded-2xl sm:px-5 sm:py-4 sm:shadow-lg">
             <p className="hidden text-xs font-medium text-muted-foreground sm:block">
-                Registration progress
+                {t('rbi.progress')}
             </p>
             <div className="flex items-end justify-between gap-3 sm:mt-1">
                 <p
@@ -57,19 +64,21 @@ export function FormProgress({
                         complete ? 'text-success-text' : 'text-primary',
                     )}
                 >
-                    {complete ? 'Ready to save' : `${percent}% complete`}
+                    {complete
+                        ? t(readyKey)
+                        : t('rbi.progressPercent', { percent })}
                 </p>
                 <p className="flex items-center gap-1.5 pb-0.5 text-sm font-medium text-muted-foreground tabular-nums">
                     <CircleCheck
                         className="hidden size-4 sm:block"
                         aria-hidden="true"
                     />
-                    {done} of {total} required
+                    {t('rbi.progressCount', { done, total })}
                 </p>
             </div>
             <div
                 role="progressbar"
-                aria-label="Required details filled in"
+                aria-label={t('rbi.progressBar')}
                 aria-valuemin={0}
                 aria-valuemax={total}
                 aria-valuenow={done}
@@ -113,10 +122,10 @@ export function FormProgress({
                             {section.label}
                             <span className="sr-only">
                                 {section.state === 'done'
-                                    ? ', filled in'
+                                    ? t('rbi.progressDone')
                                     : section.state === 'todo'
-                                      ? ', needs required details'
-                                      : ', optional'}
+                                      ? t('rbi.progressTodo')
+                                      : t('rbi.progressOpen')}
                             </span>
                         </button>
                     </li>

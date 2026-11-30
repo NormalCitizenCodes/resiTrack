@@ -3,6 +3,8 @@
 use App\Models\AppNotification;
 use App\Models\AuditLog;
 use App\Models\Barangay;
+use App\Models\BarangayZone;
+use App\Models\Household;
 use App\Models\PsgcLocation;
 use App\Models\RegistrationDocument;
 use App\Models\RegistrationSubmission;
@@ -53,6 +55,7 @@ function rbiForm(array $overrides = []): array
         'civil_status' => 'widowed',
         'citizenship' => 'Filipino',
         'contact_number' => '09171234567',
+        'household_status' => 'unsure',
         'address_region_code' => '100000000',
         'address_province_code' => '104300000',
         'address_city_code' => '104305000',
@@ -275,4 +278,208 @@ it('does not let the browser keep an empty address list', function () {
 
     expect($this->actingAs($this->account)->getJson('/psgc/regions')->assertOk()->assertExactJson([])->headers->get('Cache-Control'))
         ->toContain('no-store');
+});
+
+// --- Household and family, described by the resident and matched by staff ---
+
+/** Sends the form, then opens the review page's props as the BHW. */
+function reviewProps($test, array $form): array
+{
+    $test->actingAs($test->account)->post('/registration-form', rbiForm($form))->assertSessionHasNoErrors();
+
+    return $test->actingAs($test->bhw)->get("/resident-registrations/{$test->account->id}")->assertOk()->viewData('page')['props']['submission'];
+}
+
+it('asks about the household, and for a registered one needs its number or the head', function () {
+    $this->actingAs($this->account)->post('/registration-form', rbiForm(['household_status' => null]))->assertSessionHasErrors('household_status');
+    $this->actingAs($this->account)->post('/registration-form', rbiForm(['household_status' => 'registered']))->assertSessionHasErrors('household_number');
+
+    foreach ([['household_number' => 'HH-1'], ['household_head_name' => 'Pedro Santos'], ['is_household_head' => true]] as $answer) {
+        $this->actingAs($this->account->fresh())->post('/registration-form', rbiForm(['household_status' => 'registered', ...$answer]))->assertSessionHasNoErrors();
+        RegistrationSubmission::query()->delete();
+    }
+});
+
+it('answers the resident the same way whether or not the household number exists', function () {
+    Household::factory()->create(['barangay_id' => $this->b22->id, 'household_number' => 'HH-777']);
+
+    foreach (['HH-777', 'HH-000000'] as $number) {
+        $this->actingAs($this->account->fresh())->post('/registration-form', rbiForm(['household_status' => 'registered', 'household_number' => $number]))
+            ->assertSessionHasNoErrors()->assertRedirect('/registration-form');
+        $page = $this->actingAs($this->account->fresh())->get('/registration-form')->viewData('page')['props'];
+
+        expect($page['submission'])->not->toHaveKey('matches')
+            ->and($page)->toHaveKeys(['account', 'zones'])
+            ->and($page)->not->toHaveKeys(['households', 'residents']);
+        RegistrationSubmission::query()->delete();
+    }
+});
+
+it('keeps the record searches closed to an account that is not approved', function () {
+    foreach (['/households/search?q=a', '/residents/search?q=a'] as $url) {
+        $this->actingAs($this->account)->getJson($url)->assertForbidden();
+    }
+});
+
+it('finds the household by number however it is typed, in this barangay only', function (string $typed) {
+    $mine = Household::factory()->create(['barangay_id' => $this->b22->id, 'household_number' => 'HH-0777']);
+    Household::factory()->create(['barangay_id' => $this->b23->id, 'household_number' => 'HH-0777']);
+
+    $households = reviewProps($this, ['household_status' => 'registered', 'household_number' => $typed])['matches']['households'];
+
+    expect(collect($households)->pluck('id')->all())->toBe([$mine->id])
+        ->and($households[0]['clue'])->toBe('number');
+})->with(['HH-0777', 'hh 0777', 'HH0777', '0777']);
+
+it('finds the household by its generated ID', function () {
+    $mine = Household::factory()->create(['barangay_id' => $this->b22->id, 'household_number' => null]);
+    $mine->assignPublicId();
+
+    $households = reviewProps($this, ['household_status' => 'registered', 'household_number' => $mine->getAttribute('household_id')])['matches']['households'];
+
+    expect(collect($households)->pluck('id')->all())->toBe([$mine->id]);
+});
+
+it('shows every household with the number when staff used it twice', function () {
+    Household::factory()->count(2)->create(['barangay_id' => $this->b22->id, 'household_number' => 'HH-5']);
+
+    expect(reviewProps($this, ['household_status' => 'registered', 'household_number' => 'HH-5'])['matches']['households'])->toHaveCount(2);
+});
+
+it('suggests households and parents by name, from this barangay only', function () {
+    $home = Household::factory()->create(['barangay_id' => $this->b22->id]);
+    $mother = Resident::factory()->create(['barangay_id' => $this->b22->id, 'household_id' => $home->id, 'first_name' => 'Lorna', 'middle_name' => null, 'last_name' => 'Santos', 'sex' => 'female', 'is_active' => true]);
+    Resident::factory()->create(['barangay_id' => $this->b23->id, 'first_name' => 'Lorna', 'middle_name' => null, 'last_name' => 'Santos', 'sex' => 'female', 'is_active' => true]);
+
+    $matches = reviewProps($this, ['household_head_name' => 'Lorna Santos', 'mother_name' => 'Lorna Santos', 'father_name' => 'Lorna Santos'])['matches'];
+
+    expect(collect($matches['mother'])->pluck('id')->all())->toBe([$mother->id])
+        ->and($matches['father'])->toBe([])
+        ->and(collect($matches['households'])->pluck('id')->all())->toBe([$home->id]);
+});
+
+it('warns about another waiting form from the same address', function () {
+    $sibling = User::factory()->create(['name' => 'Jun Santos', 'role' => User::ROLE_RESIDENT, 'barangay_id' => $this->b22->id, 'resident_id' => null, 'registration_id' => 'REG-000124']);
+    $this->actingAs($sibling)->post('/registration-form', rbiForm(['first_name' => 'Jun', 'address_street' => 'purok 3']))->assertSessionHasNoErrors();
+
+    $forms = reviewProps($this, [])['matches']['other_forms'];
+
+    expect($forms)->toHaveCount(1)->and($forms[0]['name'])->toBe('Jun Santos')->and($forms[0]['reason'])->toBe('same address');
+
+    // Profiled in person since: no longer waiting, and its page would not open.
+    $sibling->update(['resident_id' => Resident::factory()->create(['barangay_id' => $this->b22->id])->id]);
+    expect(reviewProps($this, [])['matches']['other_forms'])->toBe([]);
+});
+
+it('shows no matches to the super admin, who cannot act on them', function () {
+    $this->actingAs($this->account)->post('/registration-form', rbiForm());
+    $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
+
+    $this->actingAs($superAdmin)->get("/resident-registrations/{$this->account->id}")
+        ->assertInertia(fn ($page) => $page->where('submission.matches', null));
+});
+
+it('adds the resident to the household and family staff chose, never to what they typed', function () {
+    $typed = Household::factory()->create(['barangay_id' => $this->b22->id, 'household_number' => 'HH-1']);
+    $chosen = Household::factory()->create(['barangay_id' => $this->b22->id, 'household_number' => 'HH-2']);
+    $mother = Resident::factory()->create(['barangay_id' => $this->b22->id, 'sex' => 'female', 'date_of_birth' => now()->subYears(90), 'is_active' => true]);
+    reviewProps($this, ['household_status' => 'registered', 'household_number' => 'HH-1', 'mother_name' => 'Someone Else']);
+
+    $this->actingAs($this->bhw)->post("/resident-registrations/{$this->account->id}/approve", [
+        'household_action' => 'existing', 'household_id' => $chosen->id, 'mother_resident_id' => $mother->id,
+    ])->assertSessionHasNoErrors();
+
+    $resident = Resident::findOrFail($this->account->fresh()->resident_id);
+    expect($resident->household_id)->toBe($chosen->id)
+        ->and($resident->mother_resident_id)->toBe($mother->id)
+        ->and($typed->residents()->count())->toBe(0)
+        ->and(AuditLog::where('table_affected', 'households')->where('record_id', $chosen->id)->exists())->toBeTrue();
+});
+
+it('creates the household from the form, with its head, and never takes 4Ps from a resident', function () {
+    $zone = BarangayZone::where('barangay_id', $this->b22->id)->firstOrFail();
+    reviewProps($this, ['household_status' => 'new', 'household_zone_id' => $zone->id, 'household_member_count' => 4, 'is_household_head' => true, 'is_4ps_beneficiary' => true]);
+
+    $this->actingAs($this->bhw)->post("/resident-registrations/{$this->account->id}/approve", [
+        'household_action' => 'create', 'new_household_number' => 'HH-900', 'set_household_head' => true,
+    ])->assertSessionHasNoErrors();
+
+    $resident = Resident::findOrFail($this->account->fresh()->resident_id);
+    $household = Household::findOrFail($resident->household_id);
+    expect($household->barangay_id)->toBe($this->b22->id)
+        ->and($household->zone_id)->toBe($zone->id)
+        ->and($household->member_count)->toEqual(4)
+        ->and($household->household_number)->toBe('HH-900')
+        ->and($household->getAttribute('household_id'))->toBe(sprintf('HH-%06d', $household->id))
+        ->and($household->address)->toContain('Purok 3')
+        ->and((bool) $household->is_4ps_beneficiary)->toBeFalse()
+        ->and($household->leader_resident_id)->toBe($resident->id);
+});
+
+it('approves with no household when staff leave it for later', function () {
+    reviewProps($this, []);
+    $this->actingAs($this->bhw)->post("/resident-registrations/{$this->account->id}/approve", ['household_action' => 'none'])->assertSessionHasNoErrors();
+
+    expect(Resident::findOrFail($this->account->fresh()->resident_id)->household_id)->toBeNull();
+});
+
+it('refuses a household or parent of another barangay, approving nothing', function () {
+    $outside = Household::factory()->create(['barangay_id' => $this->b23->id]);
+    $stranger = Resident::factory()->create(['barangay_id' => $this->b23->id, 'sex' => 'female', 'date_of_birth' => now()->subYears(90), 'is_active' => true]);
+    reviewProps($this, []);
+    $url = "/resident-registrations/{$this->account->id}/approve";
+
+    $this->actingAs($this->bhw)->post($url, ['household_action' => 'existing', 'household_id' => $outside->id])->assertSessionHasErrors('household_id');
+    $this->actingAs($this->bhw)->post($url, ['household_action' => 'existing'])->assertSessionHasErrors('household_id');
+    $this->actingAs($this->bhw)->post($url, ['mother_resident_id' => $stranger->id])->assertSessionHasErrors('mother_resident_id');
+
+    expect($this->account->fresh()->resident_id)->toBeNull();
+});
+
+it('holds the family staff choose to the same rules as the staff form', function () {
+    $man = Resident::factory()->create(['barangay_id' => $this->b22->id, 'sex' => 'male', 'date_of_birth' => now()->subYears(90), 'is_active' => true]);
+    $younger = Resident::factory()->create(['barangay_id' => $this->b22->id, 'sex' => 'male', 'date_of_birth' => now()->subYears(20), 'is_active' => true]);
+    reviewProps($this, []);
+
+    $this->actingAs($this->bhw)->post("/resident-registrations/{$this->account->id}/approve", ['mother_resident_id' => $man->id, 'father_resident_id' => $younger->id])
+        ->assertSessionHasErrors(['mother_resident_id', 'father_resident_id']);
+});
+
+it('does not let a minor be the household head', function () {
+    $minor = ['date_of_birth' => now()->subYears(16)->toDateString(), 'civil_status' => 'single'];
+    $this->actingAs($this->account)->post('/registration-form', rbiForm([...$minor, 'is_household_head' => true]))->assertSessionHasErrors('is_household_head');
+
+    reviewProps($this, $minor);
+    $this->actingAs($this->bhw)->post("/resident-registrations/{$this->account->id}/approve", ['household_action' => 'create', 'set_household_head' => true])
+        ->assertSessionHasErrors('set_household_head');
+});
+
+it('drops answers left over from a household choice that was changed', function () {
+    $zone = BarangayZone::where('barangay_id', $this->b22->id)->firstOrFail();
+    $data = reviewProps($this, ['household_status' => 'new', 'household_number' => 'HH-1', 'household_zone_id' => $zone->id])['data'];
+
+    expect($data['household_number'])->toBeNull()->and((int) $data['household_zone_id'])->toBe($zone->id);
+});
+
+it('refuses a purok of another barangay', function () {
+    $zone = BarangayZone::create(['barangay_id' => $this->b23->id, 'zone_name' => 'Purok Elsewhere']);
+
+    $this->actingAs($this->account)->post('/registration-form', rbiForm(['household_status' => 'new', 'household_zone_id' => $zone->id]))
+        ->assertSessionHasErrors('household_zone_id');
+});
+
+it('carries the previous address onto the resident record', function () {
+    reviewProps($this, ['previous_region_code' => '100000000', 'previous_province_code' => '104300000', 'previous_city_code' => '104305000', 'previous_barangay_code' => '104305018', 'previous_street' => 'Old Street']);
+    $this->actingAs($this->bhw)->post("/resident-registrations/{$this->account->id}/approve")->assertSessionHasNoErrors();
+
+    expect(Resident::findOrFail($this->account->fresh()->resident_id)->previous_address)->toContain('Old Street');
+});
+
+it('still opens a form sent before the household question existed', function () {
+    reviewProps($this, []);
+    $submission = RegistrationSubmission::firstOrFail();
+    $submission->update(['data' => array_diff_key($submission->data, array_flip(['household_status', 'household_number', 'household_head_name', 'mother_name', 'is_household_head']))]);
+
+    $this->actingAs($this->bhw)->get("/resident-registrations/{$this->account->id}")->assertOk();
+    $this->actingAs($this->bhw)->post("/resident-registrations/{$this->account->id}/approve")->assertSessionHasNoErrors();
 });

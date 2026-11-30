@@ -113,7 +113,7 @@ class HouseholdController extends Controller
         $household = new Household($request->validated());
         $household->barangay_id = $user->barangay_id ?? Barangay::value('id');
         $household->save();
-        $household->update(['household_id' => sprintf('HH-%06d', $household->id)]);
+        $household->assignPublicId();
 
         AuditLogger::record('create', 'households', $household->id, null, [
             'household_number' => $household->household_number,

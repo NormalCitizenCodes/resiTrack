@@ -71,7 +71,7 @@ class ResidentController extends Controller
             ->limit(15)
             ->get();
 
-        return response()->json($residents->map(fn (Resident $resident) => $this->personOption($resident))->values());
+        return response()->json($residents->map(fn (Resident $resident) => $resident->pickerOption())->values());
     }
 
     public function index(Request $request): Response
@@ -474,7 +474,7 @@ class ResidentController extends Controller
                 ->with('household:id,household_number')
                 ->whereIn('id', $linked)
                 ->get()
-                ->map(fn (Resident $person) => $this->personOption($person))
+                ->map(fn (Resident $person) => $person->pickerOption())
                 ->values(),
         ]);
     }
@@ -677,24 +677,6 @@ class ResidentController extends Controller
             ->first();
 
         return $household ? [$household->pickerOption()] : [];
-    }
-
-    /**
-     * A resident as the family pickers show them: the name, then the resident ID, age and household number.
-     *
-     * @return array{id: int, name: string, detail: string}
-     */
-    private function personOption(Resident $person): array
-    {
-        return [
-            'id' => $person->id,
-            'name' => $person->full_name,
-            'detail' => collect([
-                Resident::formatOfficialId($person->resident_id),
-                $person->age !== null ? "{$person->age} years old" : null,
-                $person->household?->getAttribute('household_number'),
-            ])->filter()->implode(' · '),
-        ];
     }
 
     /**

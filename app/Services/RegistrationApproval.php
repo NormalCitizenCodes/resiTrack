@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Household;
 use App\Models\RegistrationSubmission;
 use App\Models\Resident;
 use App\Models\ResidentSector;
@@ -28,13 +29,17 @@ class RegistrationApproval
      * tags the form earns start as eligible; the ones in $verifyCodes (the staff member checked
      * their proof while reviewing) are verified at once.
      *
+     * The household and family are the ones the reviewer picked (ApproveRegistrationRequest checked
+     * they are this barangay's), never what the resident typed.
+     *
      * @param  array<int, string>  $verifyCodes
+     * @param  array<string, mixed>  $links
      * @return Resident|null null when the registration was already handled (another staff
      *                       member approved it first, or it is no longer waiting)
      */
-    public function approve(RegistrationSubmission $submission, User $staff, array $verifyCodes = []): ?Resident
+    public function approve(RegistrationSubmission $submission, User $staff, array $verifyCodes = [], array $links = []): ?Resident
     {
-        $resident = DB::transaction(function () use ($submission, $staff) {
+        $resident = DB::transaction(function () use ($submission, $staff, $links) {
             // Two staff members can open the same registration; only the first approval counts.
             $account = User::query()->whereKey($submission->user_id)->lockForUpdate()->first();
             $fresh = RegistrationSubmission::query()->whereKey($submission->id)->lockForUpdate()->first();
@@ -57,9 +62,17 @@ class RegistrationApproval
                 'registered_at' => Carbon::now(),
                 'profiled_by_user_id' => $staff->id,
                 'profiled_at' => Carbon::now(),
+                ...Arr::only($links, ['mother_resident_id', 'father_resident_id', 'guardian_resident_id']),
             ]);
+
+            $household = $this->household($fresh, $links);
+            $resident->fill(['household_id' => $household?->id]);
             $resident->save();
             $resident->assignOfficialId();
+
+            if ($household !== null) {
+                $this->recordHousehold($household, $resident, (bool) ($links['set_household_head'] ?? false));
+            }
 
             $this->linkAccount($account, $resident);
 
@@ -91,6 +104,60 @@ class RegistrationApproval
         $this->duplicates->scan($resident);
 
         return $resident;
+    }
+
+    /**
+     * The household the reviewer chose, or a new one made from the form's own address.
+     *
+     * @param  array<string, mixed>  $links
+     */
+    private function household(RegistrationSubmission $submission, array $links): ?Household
+    {
+        $action = $links['household_action'] ?? null;
+
+        if ($action === 'existing') {
+            return Household::query()->where('barangay_id', $submission->barangay_id)->findOrFail((int) $links['household_id']);
+        }
+
+        if ($action !== 'create') {
+            return null;
+        }
+
+        $household = new Household(Arr::only($submission->data, [
+            'address', 'address_region_code', 'address_province_code', 'address_city_code',
+            'address_barangay_code', 'address_street', 'address_zip',
+        ]));
+        $household->fill([
+            'barangay_id' => $submission->barangay_id,
+            'zone_id' => $submission->data['household_zone_id'] ?? null,
+            'member_count' => $submission->data['household_member_count'] ?? null,
+            'household_number' => $links['new_household_number'] ?? null,
+            // Checked by staff on the household form, never taken from what a resident says.
+            'is_4ps_beneficiary' => false,
+        ]);
+        $household->save();
+        $household->assignPublicId();
+
+        return $household;
+    }
+
+    private function recordHousehold(Household $household, Resident $resident, bool $setHead): void
+    {
+        $number = $household->getAttribute('household_number') ?? $household->getAttribute('household_id');
+
+        if ($household->wasRecentlyCreated) {
+            AuditLogger::record('create', 'households', $household->id, null, ['household_number' => $number]);
+        }
+
+        $changed = "{$resident->full_name} added as a member";
+
+        // A just-created resident has not read its database defaults (is_active) back yet.
+        if ($setHead && Household::canLead($resident->refresh(), $household)) {
+            $household->update(['leader_resident_id' => $resident->id]);
+            $changed .= ' and set as household head';
+        }
+
+        AuditLogger::record('update', 'households', $household->id, null, ['household_number' => $number, 'changed' => $changed]);
     }
 
     /**

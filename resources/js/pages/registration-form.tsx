@@ -8,25 +8,37 @@ import {
     Undo2,
     X,
 } from 'lucide-react';
-import type { FormEventHandler, ReactNode } from 'react';
-import { AddressPicker, emptyAddress } from '@/components/address-picker';
-import type { AddressValue } from '@/components/address-picker';
+import type { FormEventHandler } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import { FormProgress } from '@/components/form-progress';
+import type { FormSection } from '@/components/form-progress';
 import InputError from '@/components/input-error';
 import { LanguageSwitcher } from '@/components/language-switcher';
-import type { AddressDefaults } from '@/components/resident-form';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+    AddressSection,
+    CheckboxField,
+    ChoiceField,
+    ContactSection,
+    Field,
+    flattenAddress,
+    FormCard,
+    PersonalSection,
+    readAddress,
+    SectorsSection,
+    SelectField,
+    TextField,
+    toAddress,
+} from '@/components/resident-fields';
+import type {
+    AddressDefaults,
+    FieldsProps,
+    Prefix,
+    ResidentFieldValues,
+} from '@/components/resident-fields';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { useComfortableScale } from '@/hooks/use-comfortable-scale';
 import { LanguageProvider, useTranslation } from '@/hooks/use-translation';
 import { cn } from '@/lib/utils';
 import { logout } from '@/routes';
@@ -51,12 +63,30 @@ type Submission = {
     documents: SentDocument[];
 };
 
+type Zone = { id: number; zone_name: string };
+
 type Props = {
     account: { name: string; email: string | null };
     barangayName: string | null;
     submission: Submission | null;
     addressDefaults: AddressDefaults | null;
+    zones: Zone[];
 };
+
+type HouseholdStatus = 'registered' | 'new' | 'unsure';
+
+const HOUSEHOLD_CHOICES: HouseholdStatus[] = ['registered', 'new', 'unsure'];
+
+const RELATIONSHIPS = [
+    'spouse',
+    'child',
+    'parent',
+    'sibling',
+    'grandchild',
+    'relative',
+    'boarder',
+    'other',
+];
 
 const DOCUMENT_ORDER: DocumentType[] = [
     'valid_id',
@@ -67,7 +97,9 @@ const DOCUMENT_ORDER: DocumentType[] = [
 ];
 
 // A claim needs its proof; the other two kinds are always shown.
-const CLAIM_FOR_DOCUMENT: Partial<Record<DocumentType, keyof FormFields>> = {
+const CLAIM_FOR_DOCUMENT: Partial<
+    Record<DocumentType, 'is_pwd' | 'is_solo_parent' | 'is_pregnant'>
+> = {
     pwd_id: 'is_pwd',
     solo_parent_id: 'is_solo_parent',
     prenatal_record: 'is_pregnant',
@@ -81,41 +113,25 @@ const MAX_FILES: Record<DocumentType, number> = {
     other: 3,
 };
 
-type FormFields = {
-    last_name: string;
-    first_name: string;
-    middle_name: string;
-    suffix: string;
-    date_of_birth: string;
-    sex: string;
-    civil_status: string;
-    religion: string;
-    citizenship: string;
-    philsys_card_no: string;
-    residency_start_date: string;
-    contact_number: string;
-    occupation: string;
-    employment_status: string;
-    monthly_income: string;
-    education_level: string;
-    education_status: string;
-    is_pwd: boolean;
-    is_solo_parent: boolean;
-    is_pregnant: boolean;
-    pregnancy_expected_month: string;
-    address_region_code: string;
-    address_province_code: string;
-    address_city_code: string;
-    address_barangay_code: string;
-    address_street: string;
-    address_zip: string;
-    birth_region_code: string;
-    birth_province_code: string;
-    birth_city_code: string;
-    birth_barangay_code: string;
-    documents: Record<DocumentType, File[]>;
-    remove_documents: number[];
-};
+type FormFields = ResidentFieldValues &
+    Record<`${'address' | 'previous'}_${'street' | 'zip'}`, string> &
+    Record<
+        `${Prefix}_${'region' | 'province' | 'city' | 'barangay'}_code`,
+        string
+    > & {
+        household_status: HouseholdStatus | '';
+        household_number: string;
+        household_head_name: string;
+        household_relationship: string;
+        household_zone_id: string;
+        household_member_count: string;
+        is_household_head: boolean;
+        mother_name: string;
+        father_name: string;
+        guardian_name: string;
+        documents: Record<DocumentType, File[]>;
+        remove_documents: number[];
+    };
 
 const noFiles = (): FormFields['documents'] => ({
     valid_id: [],
@@ -130,59 +146,52 @@ const text = (value: unknown): string =>
 
 function initialFields(props: Props): FormFields {
     const saved = props.submission?.data ?? {};
+    const value = (key: string) => text(saved[key]);
     const [first, ...rest] = props.account.name.trim().split(/\s+/);
-    const has = (key: string) => text(saved[key]) !== '';
 
     // A first visit starts on the resident's own barangay; a saved form shows what was saved.
-    const home: AddressValue = has('address_city_code')
-        ? {
-              region: text(saved.address_region_code),
-              province: text(saved.address_province_code),
-              city: text(saved.address_city_code),
-              barangay: text(saved.address_barangay_code),
-              street: text(saved.address_street),
-              zip: text(saved.address_zip),
-          }
-        : {
-              ...emptyAddress,
-              region: props.addressDefaults?.region ?? '',
-              province: props.addressDefaults?.province ?? '',
-              city: props.addressDefaults?.city ?? '',
-              barangay: props.addressDefaults?.barangay ?? '',
-          };
+    const home = value('address_city_code')
+        ? readAddress(saved, 'address')
+        : toAddress(props.addressDefaults);
 
     return {
-        last_name: has('last_name') ? text(saved.last_name) : rest.join(' '),
-        first_name: has('first_name') ? text(saved.first_name) : (first ?? ''),
-        middle_name: text(saved.middle_name),
-        suffix: text(saved.suffix),
-        date_of_birth: text(saved.date_of_birth).substring(0, 10),
-        sex: text(saved.sex),
-        civil_status: text(saved.civil_status),
-        religion: text(saved.religion),
-        citizenship: has('citizenship') ? text(saved.citizenship) : 'Filipino',
-        philsys_card_no: text(saved.philsys_card_no),
-        residency_start_date: text(saved.residency_start_date).substring(0, 10),
-        contact_number: text(saved.contact_number),
-        occupation: text(saved.occupation),
-        employment_status: text(saved.employment_status),
-        monthly_income: text(saved.monthly_income),
-        education_level: text(saved.education_level),
-        education_status: text(saved.education_status),
+        ...(flattenAddress('address', home) as FormFields),
+        ...flattenAddress('birth', readAddress(saved, 'birth')),
+        ...flattenAddress('previous', readAddress(saved, 'previous')),
+        philsys_card_no: value('philsys_card_no'),
+        last_name: value('last_name') || rest.join(' '),
+        first_name: value('first_name') || (first ?? ''),
+        middle_name: value('middle_name'),
+        suffix: value('suffix'),
+        date_of_birth: value('date_of_birth').substring(0, 10),
+        place_of_birth: value('place_of_birth'),
+        sex: value('sex'),
+        civil_status: value('civil_status'),
+        religion: value('religion'),
+        citizenship: value('citizenship') || 'Filipino',
+        contact_number: value('contact_number'),
+        address: value('address'),
+        previous_address: value('previous_address'),
+        residency_start_date: value('residency_start_date').substring(0, 10),
+        occupation: value('occupation'),
+        employment_status: value('employment_status'),
+        education_level: value('education_level'),
+        education_status: value('education_status'),
+        monthly_income: value('monthly_income'),
         is_pwd: Boolean(saved.is_pwd),
         is_solo_parent: Boolean(saved.is_solo_parent),
         is_pregnant: Boolean(saved.is_pregnant),
-        pregnancy_expected_month: text(saved.pregnancy_expected_month),
-        address_region_code: home.region,
-        address_province_code: home.province,
-        address_city_code: home.city,
-        address_barangay_code: home.barangay,
-        address_street: home.street,
-        address_zip: home.zip,
-        birth_region_code: text(saved.birth_region_code),
-        birth_province_code: text(saved.birth_province_code),
-        birth_city_code: text(saved.birth_city_code),
-        birth_barangay_code: text(saved.birth_barangay_code),
+        pregnancy_expected_month: value('pregnancy_expected_month'),
+        household_status: value('household_status') as HouseholdStatus | '',
+        household_number: value('household_number'),
+        household_head_name: value('household_head_name'),
+        household_relationship: value('household_relationship'),
+        household_zone_id: value('household_zone_id'),
+        household_member_count: value('household_member_count'),
+        is_household_head: Boolean(saved.is_household_head),
+        mother_name: value('mother_name'),
+        father_name: value('father_name'),
+        guardian_name: value('guardian_name'),
         documents: noFiles(),
         remove_documents: [],
     };
@@ -193,100 +202,169 @@ const fileSize = (bytes: number) =>
         ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
         : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
-function Field({
-    id,
-    label,
-    error,
-    className,
-    children,
-}: {
-    id?: string;
-    label: string;
-    error?: string;
-    className?: string;
-    children: ReactNode;
-}) {
-    return (
-        <div className={cn('min-w-0', className)}>
-            <Label htmlFor={id} className="mb-1.5 block">
-                {label}
-            </Label>
-            {children}
-            <InputError message={error} className="mt-1" />
-        </div>
-    );
-}
-
-function Choice({
-    label,
-    value,
-    options,
-    onChange,
-    error,
-}: {
-    label: string;
-    value: string;
-    options: { value: string; label: string }[];
-    onChange: (value: string) => void;
-    error?: string;
-}) {
-    const { t } = useTranslation();
+/**
+ * The household as the resident describes it. There is no search and no answer about whether a
+ * number exists: only barangay staff look through the records, when they review the form.
+ */
+function HouseholdSection({
+    zones,
+    ...fields
+}: FieldsProps & { zones: Zone[] }) {
+    const { data, update, errors, t } = fields;
+    const status = text(data.household_status);
+    const isHead = Boolean(data.is_household_head);
+    const known = status === 'registered' || status === 'unsure';
 
     return (
-        <Field label={label} error={error}>
-            <Select value={value} onValueChange={onChange}>
-                <SelectTrigger className="w-full" aria-label={label}>
-                    <SelectValue placeholder={t('rbi.select')} />
-                </SelectTrigger>
-                <SelectContent>
-                    {options.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                        </SelectItem>
+        <FormCard
+            id="section-household"
+            title={t('rbi.sectionHousehold')}
+            className="space-y-4"
+        >
+            <fieldset>
+                <legend className="mb-2 text-sm font-medium">
+                    {t('rbi.householdQuestion')}{' '}
+                    <span className="text-red-500">*</span>
+                </legend>
+                <div className="grid gap-2 md:grid-cols-3">
+                    {HOUSEHOLD_CHOICES.map((choice) => (
+                        <label
+                            key={choice}
+                            className={cn(
+                                'flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm transition-colors focus-within:ring-[3px] focus-within:ring-ring/50',
+                                status === choice
+                                    ? 'border-primary bg-primary/5 font-medium'
+                                    : 'hover:bg-accent',
+                            )}
+                        >
+                            <input
+                                type="radio"
+                                name="household_status"
+                                value={choice}
+                                checked={status === choice}
+                                onChange={() =>
+                                    update({ household_status: choice })
+                                }
+                                className="size-4 accent-primary outline-none"
+                            />
+                            {t(`rbi.household.${choice}`)}
+                        </label>
                     ))}
-                </SelectContent>
-            </Select>
-        </Field>
+                </div>
+                <InputError
+                    message={errors.household_status}
+                    className="mt-1"
+                />
+            </fieldset>
+
+            {known && (
+                <TextField
+                    {...fields}
+                    name="household_number"
+                    label={t('rbi.householdNumber')}
+                    placeholder="HH-000012"
+                    maxLength={50}
+                    hint={t('rbi.householdNumberHint')}
+                    className="max-w-xl"
+                />
+            )}
+
+            {status === 'new' && (
+                <div className="grid gap-4 md:grid-cols-3">
+                    {zones.length > 0 && (
+                        <Field
+                            id="household_zone_id"
+                            label={t('rbi.householdZone')}
+                            error={errors.household_zone_id}
+                        >
+                            <SelectField
+                                id="household_zone_id"
+                                value={text(data.household_zone_id)}
+                                onChange={(value) =>
+                                    update({ household_zone_id: value })
+                                }
+                                options={zones.map((zone) => ({
+                                    value: String(zone.id),
+                                    label: zone.zone_name,
+                                }))}
+                                placeholder={t('rbi.select')}
+                            />
+                        </Field>
+                    )}
+                    <TextField
+                        {...fields}
+                        name="household_member_count"
+                        label={t('rbi.householdMembers')}
+                        type="number"
+                        min="1"
+                        max="50"
+                        inputMode="numeric"
+                    />
+                </div>
+            )}
+
+            {status !== '' && (
+                <div>
+                    <CheckboxField
+                        id="is_household_head"
+                        label={t('rbi.isHouseholdHead')}
+                        checked={isHead}
+                        onChange={(value) =>
+                            update({ is_household_head: value })
+                        }
+                    />
+                    <InputError
+                        message={errors.is_household_head}
+                        className="mt-1"
+                    />
+                </div>
+            )}
+
+            {status !== '' && !isHead && (
+                <div className="grid gap-4 md:grid-cols-3">
+                    <TextField
+                        {...fields}
+                        name="household_head_name"
+                        label={t('rbi.householdHead')}
+                        maxLength={150}
+                        hint={
+                            status === 'registered'
+                                ? t('rbi.householdHeadHint')
+                                : undefined
+                        }
+                    />
+                    <ChoiceField
+                        {...fields}
+                        name="household_relationship"
+                        label={t('rbi.householdRelationship')}
+                        options={RELATIONSHIPS}
+                    />
+                </div>
+            )}
+        </FormCard>
     );
 }
 
 function RegistrationForm(props: Props) {
     const { t } = useTranslation();
+    useComfortableScale();
     const { submission } = props;
     const { data, setData, post, processing, errors, transform } =
         useForm<FormFields>(initialFields(props));
 
+    const fields: FieldsProps = {
+        data,
+        update: (changed) => setData((current) => ({ ...current, ...changed })),
+        errors: errors as FieldsProps['errors'],
+        t,
+    };
+
     // Inertia names nested file errors with dots; show each under its own list.
-    const fieldError = (key: string) =>
-        (errors as Record<string, string | undefined>)[key];
     const documentError = (type: DocumentType) =>
-        fieldError(`documents.${type}`) ??
-        Object.entries(errors as Record<string, string>).find(([key]) =>
+        fields.errors[`documents.${type}`] ??
+        Object.entries(fields.errors).find(([key]) =>
             key.startsWith(`documents.${type}.`),
         )?.[1];
-
-    const option = (key: string) => ({ value: key, label: t(`option.${key}`) });
-
-    const readAddress = (prefix: 'address' | 'birth'): AddressValue => ({
-        region: data[`${prefix}_region_code`],
-        province: data[`${prefix}_province_code`],
-        city: data[`${prefix}_city_code`],
-        barangay: data[`${prefix}_barangay_code`],
-        street: prefix === 'address' ? data.address_street : '',
-        zip: prefix === 'address' ? data.address_zip : '',
-    });
-
-    const setAddress = (prefix: 'address' | 'birth') => (value: AddressValue) =>
-        setData((current) => ({
-            ...current,
-            [`${prefix}_region_code`]: value.region,
-            [`${prefix}_province_code`]: value.province,
-            [`${prefix}_city_code`]: value.city,
-            [`${prefix}_barangay_code`]: value.barangay,
-            ...(prefix === 'address'
-                ? { address_street: value.street, address_zip: value.zip }
-                : {}),
-        }));
 
     const addFiles = (type: DocumentType, list: FileList | null) => {
         if (!list) {
@@ -351,9 +429,98 @@ function RegistrationForm(props: Props) {
         return !claim || data[claim];
     });
 
+    // Progress only reports what the server will require; it never blocks sending.
+    const has = (type: DocumentType) =>
+        data.documents[type].length > 0 ||
+        (submission?.documents ?? []).some(
+            (document) =>
+                document.type === type &&
+                !data.remove_documents.includes(document.id),
+        );
+    const personal = [
+        data.last_name,
+        data.first_name,
+        data.date_of_birth,
+        data.sex,
+        data.civil_status,
+    ].map((value) => value.trim() !== '');
+    const address = [data.address_barangay_code !== ''];
+    const household = [
+        data.household_status !== '',
+        ...(data.household_status === 'registered'
+            ? [
+                  data.is_household_head ||
+                      data.household_number.trim() !== '' ||
+                      data.household_head_name.trim() !== '',
+              ]
+            : []),
+    ];
+    const pregnancy = data.is_pregnant
+        ? [data.pregnancy_expected_month !== '']
+        : [];
+    const documents = shownTypes.filter((type) => type !== 'other').map(has);
+    const required = [
+        ...personal,
+        ...address,
+        ...household,
+        ...pregnancy,
+        ...documents,
+    ];
+    const state = (checks: boolean[]) =>
+        checks.every(Boolean) ? ('done' as const) : ('todo' as const);
+    const any = (...values: (string | boolean)[]) =>
+        values.some(Boolean) ? ('done' as const) : ('open' as const);
+    const sections: FormSection[] = [
+        {
+            id: 'section-personal',
+            label: t('rbi.chip.personal'),
+            state: state(personal),
+        },
+        {
+            id: 'section-address',
+            label: t('rbi.chip.address'),
+            state: state(address),
+        },
+        {
+            id: 'section-contact',
+            label: t('rbi.chip.contact'),
+            state: any(
+                data.contact_number,
+                data.occupation,
+                data.employment_status,
+                data.monthly_income,
+                data.education_level,
+                data.education_status,
+            ),
+        },
+        {
+            id: 'section-household',
+            label: t('rbi.chip.household'),
+            state: state(household),
+        },
+        {
+            id: 'section-family',
+            label: t('rbi.chip.family'),
+            state: any(data.mother_name, data.father_name, data.guardian_name),
+        },
+        {
+            id: 'section-sectors',
+            label: t('rbi.chip.sectors'),
+            state:
+                pregnancy.length > 0 && !pregnancy[0]
+                    ? 'todo'
+                    : any(data.is_pwd, data.is_solo_parent, data.is_pregnant),
+        },
+        {
+            id: 'section-documents',
+            label: t('rbi.chip.documents'),
+            state: state(documents),
+        },
+    ];
+
     return (
         <div className="flex min-h-screen flex-col bg-background bg-page-gradient text-foreground">
-            <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 p-4">
+            <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2 p-4">
                 <div className="flex items-center gap-2">
                     <AppLogoIcon className="size-9" />
                     <span className="text-lg font-semibold tracking-tight">
@@ -371,18 +538,19 @@ function RegistrationForm(props: Props) {
                 </div>
             </header>
 
-            <main className="mx-auto w-full max-w-3xl flex-1 space-y-4 px-4 pb-16">
+            <main className="mx-auto w-full max-w-5xl flex-1 space-y-4 px-4 pb-16">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight">
+                    <h1 className="text-xl font-semibold tracking-tight">
                         {t('rbi.title')}
                     </h1>
-                    <p className="mt-1 text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                         {t('rbi.subtitle')}
                     </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {props.account.email}
-                        {props.barangayName ? ` · ${props.barangayName}` : ''}
-                    </p>
+                    {props.barangayName && (
+                        <p className="mt-1 text-sm font-medium">
+                            {props.barangayName}
+                        </p>
+                    )}
                 </div>
 
                 {submission?.status === 'pending' && (
@@ -420,512 +588,209 @@ function RegistrationForm(props: Props) {
                 )}
 
                 <form onSubmit={submit} className="space-y-4">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('rbi.sectionPersonal')}</CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid gap-4 sm:grid-cols-2">
-                            <Field
-                                id="last_name"
-                                label={t('rbi.lastName')}
-                                error={errors.last_name}
-                            >
-                                <Input
-                                    id="last_name"
-                                    value={data.last_name}
-                                    onChange={(e) =>
-                                        setData('last_name', e.target.value)
-                                    }
-                                    required
-                                />
-                            </Field>
-                            <Field
-                                id="first_name"
-                                label={t('rbi.firstName')}
-                                error={errors.first_name}
-                            >
-                                <Input
-                                    id="first_name"
-                                    value={data.first_name}
-                                    onChange={(e) =>
-                                        setData('first_name', e.target.value)
-                                    }
-                                    required
-                                />
-                            </Field>
-                            <Field
-                                id="middle_name"
-                                label={t('rbi.middleName')}
-                                error={errors.middle_name}
-                            >
-                                <Input
-                                    id="middle_name"
-                                    value={data.middle_name}
-                                    onChange={(e) =>
-                                        setData('middle_name', e.target.value)
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                id="suffix"
-                                label={t('rbi.suffix')}
-                                error={errors.suffix}
-                            >
-                                <Input
-                                    id="suffix"
-                                    value={data.suffix}
-                                    onChange={(e) =>
-                                        setData('suffix', e.target.value)
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                id="date_of_birth"
-                                label={t('rbi.dateOfBirth')}
-                                error={errors.date_of_birth}
-                            >
-                                <Input
-                                    id="date_of_birth"
-                                    type="date"
-                                    value={data.date_of_birth}
-                                    onChange={(e) =>
-                                        setData('date_of_birth', e.target.value)
-                                    }
-                                    required
-                                />
-                            </Field>
-                            <Choice
-                                label={t('rbi.sex')}
-                                value={data.sex}
-                                options={[
-                                    { value: 'male', label: t('rbi.male') },
-                                    { value: 'female', label: t('rbi.female') },
-                                ]}
-                                onChange={(value) => setData('sex', value)}
-                                error={errors.sex}
-                            />
-                            <Choice
-                                label={t('field.civil_status')}
-                                value={data.civil_status}
-                                options={[
-                                    'single',
-                                    'married',
-                                    'widowed',
-                                    'separated',
-                                ].map(option)}
-                                onChange={(value) =>
-                                    setData('civil_status', value)
-                                }
-                                error={errors.civil_status}
-                            />
-                            <Field
-                                id="religion"
-                                label={t('rbi.religion')}
-                                error={errors.religion}
-                            >
-                                <Input
-                                    id="religion"
-                                    value={data.religion}
-                                    onChange={(e) =>
-                                        setData('religion', e.target.value)
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                id="citizenship"
-                                label={t('rbi.citizenship')}
-                                error={errors.citizenship}
-                            >
-                                <Input
-                                    id="citizenship"
-                                    value={data.citizenship}
-                                    onChange={(e) =>
-                                        setData('citizenship', e.target.value)
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                id="philsys_card_no"
-                                label={t('rbi.philsys')}
-                                error={errors.philsys_card_no}
-                            >
-                                <Input
-                                    id="philsys_card_no"
-                                    inputMode="numeric"
-                                    value={data.philsys_card_no}
-                                    onChange={(e) =>
-                                        setData(
-                                            'philsys_card_no',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <div className="sm:col-span-2">
-                                <Label className="mb-1.5 block">
-                                    {t('rbi.placeOfBirth')}
-                                </Label>
-                                <AddressPicker
-                                    idPrefix="birth"
-                                    narrow
-                                    value={readAddress('birth')}
-                                    onChange={setAddress('birth')}
-                                    showBarangay={false}
-                                    showStreetAndZip={false}
-                                    error={errors.birth_city_code}
-                                />
-                            </div>
-                        </CardContent>
-                    </Card>
+                    <FormProgress
+                        done={required.filter(Boolean).length}
+                        total={required.length}
+                        sections={sections}
+                        t={t}
+                        readyKey="rbi.progressReadySend"
+                    />
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('rbi.sectionAddress')}</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <p className="text-sm text-muted-foreground">
-                                {t('rbi.addressHint')}
+                    <PersonalSection {...fields} />
+
+                    <AddressSection
+                        {...fields}
+                        hint={t('rbi.addressHint')}
+                        movedLabel={t('rbi.movedHere')}
+                        residencyHint={t('rbi.residencyHint')}
+                    />
+
+                    <ContactSection {...fields}>
+                        <Field id="account_email" label={t('rbi.email')}>
+                            <Input
+                                id="account_email"
+                                value={props.account.email ?? ''}
+                                readOnly
+                                disabled
+                            />
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                {t('rbi.emailHint')}
                             </p>
-                            <AddressPicker
-                                idPrefix="address"
-                                narrow
-                                value={readAddress('address')}
-                                onChange={setAddress('address')}
-                                error={
-                                    errors.address_barangay_code ||
-                                    errors.address_city_code ||
-                                    errors.address_street ||
-                                    errors.address_zip
-                                }
-                            />
-                            <Field
-                                id="residency_start_date"
-                                label={t('rbi.residencySince')}
-                                error={errors.residency_start_date}
-                                className="max-w-xs"
-                            >
-                                <Input
-                                    id="residency_start_date"
-                                    type="date"
-                                    value={data.residency_start_date}
-                                    onChange={(e) =>
-                                        setData(
-                                            'residency_start_date',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                            </Field>
-                        </CardContent>
-                    </Card>
+                        </Field>
+                    </ContactSection>
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('rbi.sectionWork')}</CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid gap-4 sm:grid-cols-2">
-                            <Field
-                                id="contact_number"
-                                label={t('field.contact_number')}
-                                error={errors.contact_number}
-                            >
-                                <Input
-                                    id="contact_number"
-                                    inputMode="tel"
-                                    placeholder="09XXXXXXXXX"
-                                    value={data.contact_number}
-                                    onChange={(e) =>
-                                        setData(
-                                            'contact_number',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Field
-                                id="occupation"
-                                label={t('field.occupation')}
-                                error={errors.occupation}
-                            >
-                                <Input
-                                    id="occupation"
-                                    value={data.occupation}
-                                    onChange={(e) =>
-                                        setData('occupation', e.target.value)
-                                    }
-                                />
-                            </Field>
-                            <Choice
-                                label={t('field.employment_status')}
-                                value={data.employment_status}
-                                options={[
-                                    'employed',
-                                    'unemployed',
-                                    'self_employed',
-                                ].map(option)}
-                                onChange={(value) =>
-                                    setData('employment_status', value)
-                                }
-                                error={errors.employment_status}
-                            />
-                            <Field
-                                id="monthly_income"
-                                label={t('field.monthly_income')}
-                                error={errors.monthly_income}
-                            >
-                                <Input
-                                    id="monthly_income"
-                                    type="number"
-                                    min="0"
-                                    value={data.monthly_income}
-                                    onChange={(e) =>
-                                        setData(
-                                            'monthly_income',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                            </Field>
-                            <Choice
-                                label={t('field.education_level')}
-                                value={data.education_level}
-                                options={[
-                                    'elementary',
-                                    'highschool',
-                                    'college',
-                                    'vocational',
-                                    'none',
-                                ].map(option)}
-                                onChange={(value) =>
-                                    setData('education_level', value)
-                                }
-                                error={errors.education_level}
-                            />
-                            <Choice
-                                label={t('field.education_status')}
-                                value={data.education_status}
-                                options={[
-                                    'enrolled',
-                                    'not_enrolled',
-                                    'graduated',
-                                ].map(option)}
-                                onChange={(value) =>
-                                    setData('education_status', value)
-                                }
-                                error={errors.education_status}
-                            />
-                        </CardContent>
-                    </Card>
+                    <HouseholdSection {...fields} zones={props.zones} />
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('rbi.sectionSectors')}</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-3">
-                            <p className="text-sm text-muted-foreground">
-                                {t('rbi.sectorsHint')}
-                            </p>
-                            {(
-                                [
-                                    ['is_pwd', 'rbi.isPwd'],
-                                    ['is_solo_parent', 'rbi.isSoloParent'],
-                                    ...(data.sex === 'female'
-                                        ? [['is_pregnant', 'rbi.isPregnant']]
-                                        : []),
-                                ] as [
-                                    'is_pwd' | 'is_solo_parent' | 'is_pregnant',
-                                    string,
-                                ][]
-                            ).map(([key, label]) => (
-                                <div
-                                    key={key}
-                                    className="flex items-center gap-3"
-                                >
-                                    <Checkbox
-                                        id={key}
-                                        checked={data[key]}
-                                        onCheckedChange={(checked) =>
-                                            setData(key, checked === true)
-                                        }
+                    <FormCard
+                        id="section-family"
+                        title={t('rbi.sectionFamily')}
+                        className="space-y-4"
+                    >
+                        <p className="text-sm text-muted-foreground">
+                            {t('rbi.familyHint')}
+                        </p>
+                        <div className="grid gap-4 md:grid-cols-3">
+                            {(['mother', 'father', 'guardian'] as const).map(
+                                (who) => (
+                                    <TextField
+                                        key={who}
+                                        {...fields}
+                                        name={`${who}_name`}
+                                        label={t(`rbi.${who}`)}
+                                        maxLength={150}
                                     />
-                                    <Label htmlFor={key}>{t(label)}</Label>
-                                </div>
-                            ))}
-                            <InputError message={errors.is_pregnant} />
-                            {data.is_pregnant && data.sex === 'female' && (
-                                <Field
-                                    id="pregnancy_expected_month"
-                                    label={t('profile.expectedMonth')}
-                                    error={errors.pregnancy_expected_month}
-                                    className="max-w-xs"
-                                >
-                                    <Input
-                                        id="pregnancy_expected_month"
-                                        type="month"
-                                        value={data.pregnancy_expected_month}
-                                        onChange={(e) =>
-                                            setData(
-                                                'pregnancy_expected_month',
-                                                e.target.value,
-                                            )
-                                        }
-                                    />
-                                </Field>
+                                ),
                             )}
-                        </CardContent>
-                    </Card>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            {t('rbi.guardianHint')}
+                        </p>
+                    </FormCard>
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('rbi.sectionDocuments')}</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-5">
-                            <p className="text-sm text-muted-foreground">
-                                {t('rbi.docsHint')}
-                            </p>
-                            {shownTypes.map((type) => {
-                                const sent = (
-                                    submission?.documents ?? []
-                                ).filter((document) => document.type === type);
-                                const added = data.documents[type];
-                                const kept = sent.filter(
-                                    (document) =>
-                                        !data.remove_documents.includes(
-                                            document.id,
-                                        ),
-                                ).length;
-                                const full =
-                                    kept + added.length >= MAX_FILES[type];
+                    <SectorsSection {...fields} hint={t('rbi.sectorsHint')} />
 
-                                return (
-                                    <div key={type} className="space-y-2">
-                                        <div>
-                                            <p className="text-sm font-medium">
-                                                {t(`rbi.doc.${type}`)}
+                    <FormCard
+                        id="section-documents"
+                        title={t('rbi.sectionDocuments')}
+                        className="space-y-5"
+                    >
+                        <p className="text-sm text-muted-foreground">
+                            {t('rbi.docsHint')}
+                        </p>
+                        {shownTypes.map((type) => {
+                            const sent = (submission?.documents ?? []).filter(
+                                (document) => document.type === type,
+                            );
+                            const added = data.documents[type];
+                            const kept = sent.filter(
+                                (document) =>
+                                    !data.remove_documents.includes(
+                                        document.id,
+                                    ),
+                            ).length;
+                            const full = kept + added.length >= MAX_FILES[type];
+
+                            return (
+                                <div key={type} className="space-y-2">
+                                    <div>
+                                        <p className="text-sm font-medium">
+                                            {t(`rbi.doc.${type}`)}
+                                        </p>
+                                        {type === 'valid_id' && (
+                                            <p className="text-xs text-muted-foreground">
+                                                {t('rbi.doc.valid_idHint')}
                                             </p>
-                                            {type === 'valid_id' && (
-                                                <p className="text-xs text-muted-foreground">
-                                                    {t('rbi.doc.valid_idHint')}
-                                                </p>
-                                            )}
-                                        </div>
+                                        )}
+                                    </div>
 
-                                        {sent.map((document) => {
-                                            const removing =
-                                                data.remove_documents.includes(
-                                                    document.id,
-                                                );
+                                    {sent.map((document) => {
+                                        const removing =
+                                            data.remove_documents.includes(
+                                                document.id,
+                                            );
 
-                                            return (
-                                                <div
-                                                    key={document.id}
+                                        return (
+                                            <div
+                                                key={document.id}
+                                                className={cn(
+                                                    'flex items-center gap-2 rounded-md border px-3 py-2 text-sm',
+                                                    removing && 'opacity-60',
+                                                )}
+                                            >
+                                                <FileText className="size-4 shrink-0 text-muted-foreground" />
+                                                <a
+                                                    href={document.url}
+                                                    target="_blank"
+                                                    rel="noreferrer"
                                                     className={cn(
-                                                        'flex items-center gap-2 rounded-md border px-3 py-2 text-sm',
+                                                        'min-w-0 flex-1 truncate hover:underline',
                                                         removing &&
-                                                            'opacity-60',
+                                                            'line-through',
                                                     )}
                                                 >
-                                                    <FileText className="size-4 shrink-0 text-muted-foreground" />
-                                                    <a
-                                                        href={document.url}
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                        className={cn(
-                                                            'min-w-0 flex-1 truncate hover:underline',
-                                                            removing &&
-                                                                'line-through',
-                                                        )}
-                                                    >
-                                                        {document.original_name}
-                                                    </a>
-                                                    <span className="shrink-0 text-xs text-muted-foreground">
-                                                        {removing
-                                                            ? t(
-                                                                  'rbi.willRemove',
-                                                              )
-                                                            : t('rbi.sent')}
-                                                    </span>
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        onClick={() =>
-                                                            toggleRemoval(
-                                                                document.id,
-                                                            )
-                                                        }
-                                                    >
-                                                        {removing ? (
-                                                            <>
-                                                                <Undo2 className="size-4" />
-                                                                {t('rbi.undo')}
-                                                            </>
-                                                        ) : (
-                                                            <>
-                                                                <X className="size-4" />
-                                                                {t(
-                                                                    'rbi.remove',
-                                                                )}
-                                                            </>
-                                                        )}
-                                                    </Button>
-                                                </div>
-                                            );
-                                        })}
-
-                                        {added.map((file, index) => (
-                                            <div
-                                                key={`${file.name}-${index}`}
-                                                className="flex items-center gap-2 rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm"
-                                            >
-                                                <Paperclip className="size-4 shrink-0 text-primary" />
-                                                <span className="min-w-0 flex-1 truncate">
-                                                    {file.name}
-                                                </span>
+                                                    {document.original_name}
+                                                </a>
                                                 <span className="shrink-0 text-xs text-muted-foreground">
-                                                    {fileSize(file.size)}
+                                                    {removing
+                                                        ? t('rbi.willRemove')
+                                                        : t('rbi.sent')}
                                                 </span>
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
                                                     size="sm"
                                                     onClick={() =>
-                                                        dropFile(type, index)
+                                                        toggleRemoval(
+                                                            document.id,
+                                                        )
                                                     }
-                                                    aria-label={`${t('rbi.remove')} ${file.name}`}
                                                 >
-                                                    <X className="size-4" />
+                                                    {removing ? (
+                                                        <>
+                                                            <Undo2 className="size-4" />
+                                                            {t('rbi.undo')}
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <X className="size-4" />
+                                                            {t('rbi.remove')}
+                                                        </>
+                                                    )}
                                                 </Button>
                                             </div>
-                                        ))}
+                                        );
+                                    })}
 
-                                        {!full && (
-                                            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-dashed px-3 py-2 text-sm font-medium hover:bg-accent">
-                                                <Paperclip className="size-4" />
-                                                {t('rbi.addFiles')}
-                                                <input
-                                                    type="file"
-                                                    multiple
-                                                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                                                    className="sr-only"
-                                                    onChange={(event) => {
-                                                        addFiles(
-                                                            type,
-                                                            event.target.files,
-                                                        );
-                                                        event.target.value = '';
-                                                    }}
-                                                />
-                                            </label>
-                                        )}
-                                        <InputError
-                                            message={documentError(type)}
-                                        />
-                                    </div>
-                                );
-                            })}
-                        </CardContent>
-                    </Card>
+                                    {added.map((file, index) => (
+                                        <div
+                                            key={`${file.name}-${index}`}
+                                            className="flex items-center gap-2 rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm"
+                                        >
+                                            <Paperclip className="size-4 shrink-0 text-primary" />
+                                            <span className="min-w-0 flex-1 truncate">
+                                                {file.name}
+                                            </span>
+                                            <span className="shrink-0 text-xs text-muted-foreground">
+                                                {fileSize(file.size)}
+                                            </span>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() =>
+                                                    dropFile(type, index)
+                                                }
+                                                aria-label={`${t('rbi.remove')} ${file.name}`}
+                                            >
+                                                <X className="size-4" />
+                                            </Button>
+                                        </div>
+                                    ))}
+
+                                    {!full && (
+                                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-dashed px-3 py-2 text-sm font-medium hover:bg-accent">
+                                            <Paperclip className="size-4" />
+                                            {t('rbi.addFiles')}
+                                            <input
+                                                type="file"
+                                                multiple
+                                                accept="image/jpeg,image/png,image/webp,application/pdf"
+                                                className="sr-only"
+                                                onChange={(event) => {
+                                                    addFiles(
+                                                        type,
+                                                        event.target.files,
+                                                    );
+                                                    event.target.value = '';
+                                                }}
+                                            />
+                                        </label>
+                                    )}
+                                    <InputError message={documentError(type)} />
+                                </div>
+                            );
+                        })}
+                    </FormCard>
 
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-sm text-muted-foreground">
@@ -933,7 +798,6 @@ function RegistrationForm(props: Props) {
                         </p>
                         <Button
                             type="submit"
-                            size="lg"
                             disabled={processing}
                             className="shrink-0"
                         >

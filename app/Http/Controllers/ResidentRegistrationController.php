@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ApproveRegistrationRequest;
+use App\Models\BarangayZone;
 use App\Models\RegistrationDocument;
 use App\Models\RegistrationSubmission;
 use App\Models\Resident;
@@ -11,11 +13,11 @@ use App\Services\AuditLogger;
 use App\Services\NotificationService;
 use App\Services\PregnancyStatus;
 use App\Services\RegistrationApproval;
+use App\Services\RegistrationMatcher;
 use App\Services\SectorClassificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -78,7 +80,7 @@ class ResidentRegistrationController extends Controller
         ]);
     }
 
-    public function show(Request $request, User $registration): Response
+    public function show(Request $request, User $registration, RegistrationMatcher $matcher): Response
     {
         $this->authorizePendingRegistration($request, $registration);
 
@@ -110,6 +112,9 @@ class ResidentRegistrationController extends Controller
                 ])->values(),
                 'tags' => $this->predictedTags($submission),
                 'possible_duplicates' => $this->possibleDuplicates($submission, $viewer),
+                'zone' => BarangayZone::query()->whereKey($submission->data['household_zone_id'] ?? null)->value('zone_name'),
+                // Only for whoever can act on it: these are other people's households and names.
+                'matches' => $submission->isPending() && ! $viewer->isSuperAdmin() ? $matcher->for($submission) : null,
             ] : null,
         ]);
     }
@@ -119,18 +124,14 @@ class ResidentRegistrationController extends Controller
      * The sector tags it earns start as eligible, except those the reviewer ticked after
      * checking their proof.
      */
-    public function approve(Request $request, User $registration, RegistrationApproval $approval): RedirectResponse
+    public function approve(ApproveRegistrationRequest $request, User $registration, RegistrationApproval $approval): RedirectResponse
     {
         $this->authorizePendingRegistration($request, $registration);
         $submission = $this->pendingSubmission($registration);
 
-        $codes = VulnerabilitySector::query()->pluck('code')->all();
-        $validated = $request->validate([
-            'verify_sectors' => ['nullable', 'array'],
-            'verify_sectors.*' => ['string', Rule::in($codes)],
-        ]);
+        $validated = $request->validated();
 
-        $resident = $approval->approve($submission, $request->user(), $validated['verify_sectors'] ?? []);
+        $resident = $approval->approve($submission, $request->user(), $validated['verify_sectors'] ?? [], Arr::except($validated, ['verify_sectors']));
 
         if ($resident === null) {
             $linked = $registration->fresh()?->resident_id;

@@ -372,6 +372,24 @@ class Resident extends Model
         return array_values(array_unique([strtoupper(trim($typed)), self::normalizeOfficialId($typed)]));
     }
 
+    /**
+     * A resident as the family pickers show them: the name, then the resident ID, age and household number.
+     *
+     * @return array{id: int, name: string, detail: string}
+     */
+    public function pickerOption(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->full_name,
+            'detail' => collect([
+                self::formatOfficialId($this->resident_id),
+                $this->age !== null ? "{$this->age} years old" : null,
+                $this->household?->getAttribute('household_number'),
+            ])->filter()->implode(' · '),
+        ];
+    }
+
     public function assignOfficialId(): void
     {
         DB::transaction(function () {

@@ -9,7 +9,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
+import { english } from '@/lib/translations';
+import type { Translate } from '@/lib/translations';
 
 export type AddressValue = {
     region: string;
@@ -103,6 +104,7 @@ function PlaceSelect({
     loading,
     disabled,
     placeholder,
+    loadingText,
     onChange,
     extra,
 }: {
@@ -113,6 +115,7 @@ function PlaceSelect({
     loading: boolean;
     disabled?: boolean;
     placeholder: string;
+    loadingText: string;
     onChange: (code: string) => void;
     extra?: { value: string; label: string };
 }) {
@@ -126,7 +129,7 @@ function PlaceSelect({
             >
                 <SelectTrigger id={id} className="w-full overflow-hidden">
                     <SelectValue
-                        placeholder={loading ? 'Loading...' : placeholder}
+                        placeholder={loading ? loadingText : placeholder}
                     />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
@@ -160,8 +163,8 @@ export function AddressPicker({
     error,
     showBarangay = true,
     showStreetAndZip = true,
-    streetLabel = 'House no., street or purok',
-    narrow = false,
+    streetLabel,
+    t = english,
 }: {
     idPrefix: string;
     value: AddressValue;
@@ -170,8 +173,8 @@ export function AddressPicker({
     showBarangay?: boolean;
     showStreetAndZip?: boolean;
     streetLabel?: string;
-    /** Two lists to a row at most, for a narrow page where four would cut the names off. */
-    narrow?: boolean;
+    /** Staff pages leave this out and stay in English. */
+    t?: Translate;
 }) {
     const regions = usePlaces('/psgc/regions');
     const underRegion = usePlaces(
@@ -222,47 +225,48 @@ export function AddressPicker({
 
     return (
         <div className="space-y-3">
-            <div
-                className={cn(
-                    'grid gap-3 sm:grid-cols-2',
-                    !narrow && 'lg:grid-cols-[1.5fr_1fr_1fr_1fr]',
-                )}
-            >
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.3fr_1fr]">
                 <PlaceSelect
                     id={`${idPrefix}-region`}
-                    label="Region"
+                    label={t('address.region')}
                     value={value.region}
                     places={regions.places}
                     loading={regions.loading}
-                    placeholder="Select region"
+                    placeholder={t('address.selectRegion')}
+                    loadingText={t('address.loading')}
                     onChange={pickRegion}
                 />
                 {hasProvinces || underRegion.loading ? (
                     <PlaceSelect
                         id={`${idPrefix}-province`}
-                        label="Province"
+                        label={t('address.province')}
                         value={provinceValue}
                         places={provinces}
                         loading={underRegion.loading}
                         disabled={!value.region}
-                        placeholder="Select province"
+                        placeholder={t('address.selectProvince')}
+                        loadingText={t('address.loading')}
                         onChange={pickProvince}
                         extra={
                             directCities.length > 0
                                 ? {
                                       value: DIRECT,
-                                      label: 'No province (independent city)',
+                                      label: t('address.noProvince'),
                                   }
                                 : undefined
                         }
                     />
                 ) : (
                     <div className="grid min-w-0 gap-1.5">
-                        <Label htmlFor={`${idPrefix}-province`}>Province</Label>
+                        <Label htmlFor={`${idPrefix}-province`}>
+                            {t('address.province')}
+                        </Label>
                         <Input
                             id={`${idPrefix}-province`}
-                            value={value.region ? 'Not applicable' : ''}
-                            placeholder="Select region first"
+                            value={
+                                value.region ? t('address.notApplicable') : ''
+                            }
+                            placeholder={t('address.regionFirst')}
                             disabled
                             readOnly
                         />
@@ -270,7 +274,7 @@ export function AddressPicker({
                 )}
                 <PlaceSelect
                     id={`${idPrefix}-city`}
-                    label="City / Municipality"
+                    label={t('address.city')}
                     value={value.city}
                     places={cities}
                     loading={
@@ -282,18 +286,20 @@ export function AddressPicker({
                         !value.region ||
                         (hasProvinces && !direct && !value.province)
                     }
-                    placeholder="Select city or municipality"
+                    placeholder={t('address.selectCity')}
+                    loadingText={t('address.loading')}
                     onChange={pickCity}
                 />
                 {showBarangay && (
                     <PlaceSelect
                         id={`${idPrefix}-barangay`}
-                        label="Barangay"
+                        label={t('address.barangay')}
                         value={value.barangay}
                         places={barangays.places}
                         loading={barangays.loading}
                         disabled={!value.city}
-                        placeholder="Select barangay"
+                        placeholder={t('address.selectBarangay')}
+                        loadingText={t('address.loading')}
                         onChange={(barangay) =>
                             onChange({ ...value, barangay })
                         }
@@ -305,7 +311,7 @@ export function AddressPicker({
                 <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
                     <div className="grid min-w-0 gap-1.5">
                         <Label htmlFor={`${idPrefix}-street`}>
-                            {streetLabel}
+                            {streetLabel ?? t('address.street')}
                         </Label>
                         <Input
                             id={`${idPrefix}-street`}
@@ -317,7 +323,9 @@ export function AddressPicker({
                         />
                     </div>
                     <div className="grid min-w-0 gap-1.5">
-                        <Label htmlFor={`${idPrefix}-zip`}>Zip code</Label>
+                        <Label htmlFor={`${idPrefix}-zip`}>
+                            {t('address.zip')}
+                        </Label>
                         <Input
                             id={`${idPrefix}-zip`}
                             value={value.zip}
@@ -325,7 +333,7 @@ export function AddressPicker({
                             maxLength={4}
                             // The server wants all four digits; the browser can say so before saving.
                             pattern="[0-9]{4}"
-                            title="Four digits, for example 9000"
+                            title={t('address.zipHint')}
                             placeholder="9000"
                             onChange={(e) =>
                                 onChange({

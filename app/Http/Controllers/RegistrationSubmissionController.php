@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SubmitRegistrationRequest;
+use App\Models\BarangayZone;
 use App\Models\RegistrationDocument;
 use App\Models\RegistrationSubmission;
 use App\Models\User;
@@ -43,7 +44,7 @@ class RegistrationSubmissionController extends Controller
             'barangayName' => $user->barangay?->name,
             'submission' => $submission ? $this->submissionPayload($submission) : null,
             'addressDefaults' => app(PsgcAddress::class)->defaultsFor($user->barangay),
-            'documentTypes' => RegistrationSubmission::DOCUMENT_TYPES,
+            'zones' => BarangayZone::query()->where('barangay_id', $user->barangay_id)->orderBy('zone_name')->get(['id', 'zone_name']),
         ]);
     }
 
@@ -60,7 +61,7 @@ class RegistrationSubmissionController extends Controller
                     [
                         'barangay_id' => $user->barangay_id,
                         'status' => RegistrationSubmission::STATUS_PENDING,
-                        'data' => Arr::except($request->validated(), ['documents', 'remove_documents']),
+                        'data' => RegistrationSubmission::withoutStaleHousehold(Arr::except($request->validated(), ['documents', 'remove_documents'])),
                         'review_note' => null,
                         'submitted_at' => Carbon::now(),
                     ],

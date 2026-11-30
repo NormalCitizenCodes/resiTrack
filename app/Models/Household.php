@@ -111,6 +111,35 @@ class Household extends Model
         return $query;
     }
 
+    /** A household number as it is compared: "HH-000012", "hh 000012" and "HH000012" are the same. */
+    public static function normalizeNumber(string $number): string
+    {
+        return strtolower((string) preg_replace('/[\s-]+/', '', $number));
+    }
+
+    /**
+     * Households a number points at: the number staff gave it, or its generated ID, with or without
+     * the HH. Staff type the number and nothing keeps it unique, so more than one can match.
+     *
+     * @param  Builder<Household>  $query
+     * @return Builder<Household>
+     */
+    public function scopeWithNumber(Builder $query, string $number): Builder
+    {
+        $number = self::normalizeNumber($number);
+        $spellings = [$number, 'hh'.$number];
+
+        return $query->where(fn (Builder $inner) => $inner
+            ->whereRaw("replace(replace(lower(coalesce(household_number, '')), '-', ''), ' ', '') in (?, ?)", $spellings)
+            ->orWhereRaw("replace(replace(lower(coalesce(household_id, '')), '-', ''), ' ', '') in (?, ?)", $spellings));
+    }
+
+    /** The generated ID every household gets, like HH-000012. */
+    public function assignPublicId(): void
+    {
+        $this->update(['household_id' => sprintf('HH-%06d', $this->id)]);
+    }
+
     /**
      * Members whose name has every word of a search, for the list to say why a household
      * matched ("Corbin" finds the Eichmann household). Needs `residents` loaded with names.

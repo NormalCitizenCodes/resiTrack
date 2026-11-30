@@ -3,15 +3,21 @@ import { BadgeCheck, CircleAlert, FileText, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEventHandler, ReactNode } from 'react';
 import { confirmDialog } from '@/components/confirm-dialog';
+import { HouseholdPicker } from '@/components/household-picker';
+import type { HouseholdOption } from '@/components/household-picker';
 import InputError from '@/components/input-error';
+import { ResidentPicker } from '@/components/resident-picker';
+import type { PersonOption } from '@/components/resident-picker';
 import { SectorBadge } from '@/components/sector-badges';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { VerifyAccountButton } from '@/components/verify-account-button';
 import { formatDay, humanize } from '@/lib/humanize';
+import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 
 type Registration = {
@@ -47,6 +53,20 @@ type PossibleDuplicate = {
     reason: string;
 };
 
+type HouseholdMatch = HouseholdOption & {
+    head: string | null;
+    clue: 'number' | 'head' | 'address';
+};
+
+/** The barangay's own records the answers point at. Only sent to staff who can act on them. */
+type Matches = {
+    households: HouseholdMatch[];
+    other_forms: { name: string | null; url: string; reason: string }[];
+    mother: PersonOption[];
+    father: PersonOption[];
+    guardian: PersonOption[];
+};
+
 type Submission = {
     id: number;
     status: 'pending' | 'returned' | 'approved';
@@ -57,6 +77,8 @@ type Submission = {
     documents: SubmittedDocument[];
     tags: PredictedTag[];
     possible_duplicates: PossibleDuplicate[];
+    zone: string | null;
+    matches: Matches | null;
 };
 
 function Detail({ label, value }: { label: string; value?: ReactNode }) {
@@ -73,7 +95,8 @@ function Detail({ label, value }: { label: string; value?: ReactNode }) {
 }
 
 /** What the resident typed, laid out the way the staff resident form groups it. */
-function SubmittedDetails({ data }: { data: Submission['data'] }) {
+function SubmittedDetails({ submission }: { submission: Submission }) {
+    const { data } = submission;
     const value = (key: string) =>
         data[key] === null || data[key] === undefined
             ? null
@@ -149,6 +172,50 @@ function SubmittedDetails({ data }: { data: Submission['data'] }) {
                         label="School enrollment"
                         value={humanize(value('education_status'))}
                     />
+                </dl>
+                <dl className="grid gap-4 border-t pt-4 sm:grid-cols-2 md:grid-cols-3">
+                    <Detail
+                        label="Previous address"
+                        value={value('previous_address')}
+                    />
+                    <Detail label="Mother" value={value('mother_name')} />
+                    <Detail label="Father" value={value('father_name')} />
+                    <Detail label="Guardian" value={value('guardian_name')} />
+                    <Detail
+                        label="Household already registered?"
+                        value={
+                            {
+                                registered: 'Yes',
+                                new: 'No, a new household',
+                                unsure: 'Not sure',
+                            }[value('household_status') ?? '']
+                        }
+                    />
+                    <Detail
+                        label="Household number they gave"
+                        value={value('household_number')}
+                    />
+                    <Detail
+                        label="Household head"
+                        value={
+                            yes('is_household_head')
+                                ? 'Says they are the head'
+                                : value('household_head_name')
+                        }
+                    />
+                    <Detail
+                        label="Relationship to the head"
+                        value={humanize(value('household_relationship'))}
+                    />
+                    {value('household_status') === 'new' && (
+                        <>
+                            <Detail label="Purok" value={submission.zone} />
+                            <Detail
+                                label="People living there"
+                                value={value('household_member_count')}
+                            />
+                        </>
+                    )}
                 </dl>
                 <dl className="grid gap-4 border-t pt-4 sm:grid-cols-3">
                     <Detail
@@ -248,6 +315,300 @@ function Documents({ documents }: { documents: SubmittedDocument[] }) {
     );
 }
 
+const CLUES: Record<HouseholdMatch['clue'], string> = {
+    number: 'Same household number',
+    head: 'Has a member with the name they gave',
+    address: 'Same address',
+};
+
+type ApprovalForm = {
+    verify_sectors: string[];
+    household_action: 'none' | 'existing' | 'create';
+    household_id: string;
+    new_household_number: string;
+    set_household_head: boolean;
+    mother_resident_id: string;
+    father_resident_id: string;
+    guardian_resident_id: string;
+};
+
+/**
+ * What the reviewer starts from. A number that points at exactly one household is picked already;
+ * anything less certain is left for them to choose, so no one is added to a family by guesswork.
+ */
+function startingChoice(
+    submission: Submission,
+): Pick<ApprovalForm, 'household_action' | 'household_id'> {
+    const byNumber = (submission.matches?.households ?? []).filter(
+        (match) => match.clue === 'number',
+    );
+
+    return byNumber.length === 1
+        ? { household_action: 'existing', household_id: String(byNumber[0].id) }
+        : { household_action: 'none', household_id: '' };
+}
+
+/** Matching what the resident wrote about their household and family to the barangay's records. */
+function MatchRecords({
+    submission,
+    data,
+    errors,
+    change,
+}: {
+    submission: Submission;
+    data: ApprovalForm;
+    errors: Partial<Record<string, string>>;
+    change: (fields: Partial<ApprovalForm>) => void;
+}) {
+    const { matches } = submission;
+    const answer = (key: string) => String(submission.data[key] ?? '').trim();
+    const number = answer('household_number');
+    const byNumber = matches?.households.filter(
+        (match) => match.clue === 'number',
+    );
+    const saysHead = Boolean(submission.data.is_household_head);
+
+    return (
+        <>
+            <div className="space-y-3">
+                <p className="text-sm font-medium">Household</p>
+
+                {number !== '' && byNumber?.length === 0 && (
+                    <p className="text-sm text-warning-text">
+                        No household in this barangay has the number {number}.
+                    </p>
+                )}
+                {byNumber && byNumber.length > 1 && (
+                    <p className="text-sm text-warning-text">
+                        More than one household has the number {number}. Check
+                        which one is theirs.
+                    </p>
+                )}
+                {matches && matches.other_forms.length > 0 && (
+                    <div className="rounded-lg border border-warning/50 bg-warning/5 p-3 text-sm">
+                        <p className="font-medium">
+                            Other forms waiting that may be the same household
+                        </p>
+                        <ul>
+                            {matches.other_forms.map((form) => (
+                                <li key={form.url}>
+                                    <Link
+                                        href={form.url}
+                                        className="font-medium hover:underline"
+                                    >
+                                        {form.name}
+                                    </Link>{' '}
+                                    <span className="text-muted-foreground">
+                                        ({form.reason})
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                        <p className="text-muted-foreground">
+                            Create the household once, then add the others to
+                            it.
+                        </p>
+                    </div>
+                )}
+
+                <fieldset className="space-y-2">
+                    <legend className="sr-only">
+                        Household to add them to
+                    </legend>
+                    {(
+                        [
+                            ['existing', 'Add to a registered household'],
+                            ['create', 'Create a new household'],
+                            ['none', 'No household for now'],
+                        ] as const
+                    ).map(([action, label]) => (
+                        <label
+                            key={action}
+                            className="flex items-center gap-2.5 text-sm"
+                        >
+                            <input
+                                type="radio"
+                                name="household_action"
+                                value={action}
+                                checked={data.household_action === action}
+                                onChange={() =>
+                                    change({
+                                        household_action: action,
+                                        set_household_head:
+                                            action === 'create' && saysHead,
+                                    })
+                                }
+                                className="size-4 accent-primary"
+                            />
+                            {label}
+                        </label>
+                    ))}
+                </fieldset>
+
+                {data.household_action === 'existing' && (
+                    <div className="space-y-2">
+                        {matches?.households.map((match) => (
+                            <button
+                                key={match.id}
+                                type="button"
+                                onClick={() =>
+                                    change({ household_id: String(match.id) })
+                                }
+                                aria-pressed={
+                                    data.household_id === String(match.id)
+                                }
+                                className={cn(
+                                    'block w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors',
+                                    data.household_id === String(match.id)
+                                        ? 'border-primary bg-primary/5'
+                                        : 'hover:bg-accent',
+                                )}
+                            >
+                                <span className="font-medium">
+                                    {match.family_name
+                                        ? `${match.family_name} household`
+                                        : `Household #${match.id}`}
+                                </span>
+                                <span className="block text-xs text-muted-foreground">
+                                    {[
+                                        CLUES[match.clue],
+                                        match.household_number,
+                                        match.address,
+                                        match.head
+                                            ? `Head: ${match.head}`
+                                            : 'No head recorded',
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                </span>
+                            </button>
+                        ))}
+                        <HouseholdPicker
+                            value={data.household_id}
+                            initial={matches?.households ?? []}
+                            onChange={(id) => change({ household_id: id })}
+                        />
+                        <InputError message={errors.household_id} />
+                    </div>
+                )}
+
+                {data.household_action === 'create' && (
+                    <div className="max-w-xs">
+                        <Label
+                            htmlFor="new_household_number"
+                            className="mb-1.5 block"
+                        >
+                            Household number (optional)
+                        </Label>
+                        <Input
+                            id="new_household_number"
+                            value={data.new_household_number}
+                            maxLength={50}
+                            onChange={(event) =>
+                                change({
+                                    new_household_number: event.target.value,
+                                })
+                            }
+                        />
+                        <InputError message={errors.new_household_number} />
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            Uses the address above. House details and 4Ps are
+                            added on the household page.
+                        </p>
+                    </div>
+                )}
+
+                {data.household_action !== 'none' && (
+                    <label className="flex items-start gap-2 text-sm">
+                        <Checkbox
+                            className="mt-0.5"
+                            checked={data.set_household_head}
+                            onCheckedChange={(checked) =>
+                                change({ set_household_head: checked === true })
+                            }
+                        />
+                        <span>
+                            Make them the household head
+                            <span className="block text-xs text-muted-foreground">
+                                Only if the family chose them. They must be 18
+                                or older. It replaces a head already recorded.
+                            </span>
+                        </span>
+                    </label>
+                )}
+                {errors.set_household_head && (
+                    <InputError message={errors.set_household_head} />
+                )}
+            </div>
+
+            <div className="space-y-3 border-t pt-4">
+                <p className="text-sm font-medium">Family</p>
+                <div className="grid gap-4 md:grid-cols-3">
+                    {(
+                        [
+                            ['mother', 'Mother', 'female'],
+                            ['father', 'Father', 'male'],
+                            ['guardian', 'Guardian', undefined],
+                        ] as const
+                    ).map(([who, label, sex]) => {
+                        const field = `${who}_resident_id` as const;
+                        const wrote = answer(`${who}_name`);
+
+                        return (
+                            <div key={who} className="min-w-0">
+                                <Label className="mb-1.5 block">{label}</Label>
+                                <ResidentPicker
+                                    label={label}
+                                    value={data[field]}
+                                    initial={matches?.[who] ?? []}
+                                    onChange={(id) => change({ [field]: id })}
+                                    householdId={data.household_id}
+                                    sex={sex}
+                                    placeholder="Search by name or resident ID"
+                                />
+                                <InputError
+                                    message={errors[field]}
+                                    className="mt-1"
+                                />
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    {wrote
+                                        ? `They wrote: ${wrote}`
+                                        : 'They left this empty.'}
+                                    {wrote !== '' &&
+                                        matches?.[who].length === 0 &&
+                                        ' No one by that name is registered.'}
+                                </p>
+                                {data[field] === '' &&
+                                    matches?.[who].map((person) => (
+                                        <Button
+                                            key={person.id}
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            className="mt-1 h-auto w-full justify-start py-1 text-left whitespace-normal"
+                                            onClick={() =>
+                                                change({
+                                                    [field]: String(person.id),
+                                                })
+                                            }
+                                        >
+                                            <span>
+                                                {person.name}
+                                                <span className="block text-xs text-muted-foreground">
+                                                    {person.detail}
+                                                </span>
+                                            </span>
+                                        </Button>
+                                    ))}
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        </>
+    );
+}
+
 /** Approve (verifying the tags whose proof was checked) or send back with a note. */
 function ReviewActions({
     registration,
@@ -257,8 +618,14 @@ function ReviewActions({
     submission: Submission;
 }) {
     const [returning, setReturning] = useState(false);
-    const approval = useForm<{ verify_sectors: string[] }>({
+    const approval = useForm<ApprovalForm>({
         verify_sectors: [],
+        ...startingChoice(submission),
+        new_household_number: '',
+        set_household_head: false,
+        mother_resident_id: '',
+        father_resident_id: '',
+        guardian_resident_id: '',
     });
     const sendBack = useForm({ note: '' });
 
@@ -351,6 +718,22 @@ function ReviewActions({
                             ))}
                         </>
                     )}
+                </div>
+
+                <div className="space-y-4 border-t pt-4">
+                    <MatchRecords
+                        submission={submission}
+                        data={approval.data}
+                        errors={
+                            approval.errors as Partial<Record<string, string>>
+                        }
+                        change={(fields) =>
+                            approval.setData((current) => ({
+                                ...current,
+                                ...fields,
+                            }))
+                        }
+                    />
                 </div>
 
                 <div className="flex flex-wrap gap-2 border-t pt-4">
@@ -502,7 +885,7 @@ export default function ResidentRegistrationShow({
                         </Card>
                     )}
 
-                {submission && <SubmittedDetails data={submission.data} />}
+                {submission && <SubmittedDetails submission={submission} />}
                 {submission && <Documents documents={submission.documents} />}
                 {submission?.status === 'pending' && canVerify && (
                     <ReviewActions
