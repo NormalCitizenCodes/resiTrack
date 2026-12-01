@@ -69,7 +69,7 @@ For a clean local database, use `php artisan migrate:fresh --seed`. Do not use t
 
 ### Sample database
 
-`database/sample/resitrack-sample.sqlite` is a ready-made database with the test accounts below, 54 fake residents, 12 households, and 4 programs, so you can explore the app without seeding. It contains no real people and no login sessions.
+`database/sample/resitrack-sample.sqlite` is a ready-made database with the test accounts below, 55 fake residents, 12 households, and 4 programs, so you can explore the app without seeding. It contains no real people and no login sessions.
 
 ```bash
 copy database\sample\resitrack-sample.sqlite database\database.sqlite   # Windows PowerShell
@@ -208,11 +208,13 @@ A resident who signs up online no longer has to visit the Barangay Hall to be pr
 - **On first log-in** the account opens only `/registration-form` (`EnsureRegistrationComplete`, which runs before the email verification check) until barangay staff approve it.
 - **The same form as staff**: the resident's page and *Register resident* are built from one set of sections (`components/resident-fields.tsx`) and one set of rules (`ResidentDetailRules`), so they have the same fields and cannot drift apart. The resident's copy is translated (English, Filipino, Bisaya), shows the log-in email locked, and adds the uploads.
 - **Documents**: one valid ID is required, plus proof for each sector claimed (PWD ID or medical certificate, Solo Parent ID, prenatal record). JPG, PNG, WEBP or PDF, up to 5 MB each. They are kept on a private disk and streamed only to the resident who sent them and to the barangay admins and BHWs of that barangay. Every time staff open one it is written to the Activity Log. The super admin sees none.
-- **Household**: the resident says it is registered (with the household number, or the head's name), new (purok and number of people), or that they are not sure, and whether they are the head. The number matches the one staff typed or the generated ID such as `HH-000012`, with or without spaces, hyphens or the HH. Staff-typed numbers are not unique, so more than one household can match.
+- **Household**: the resident says it is registered (with the household number, or the head's name), new (purok and number of people), or that they are not sure, and whether they are the head. The number matches the one staff typed or the generated ID such as `HH-000012`, with or without spaces, hyphens or the HH. A new number must be unique in its barangay, but older ones can repeat, so more than one household can match.
 - **Family**: the resident types the names of their mother, father and guardian.
 - **Records are never searched by the resident.** Anyone can sign up, so the form gives the same answer whether or not a household number exists, and the household and resident searches stay closed to an account that is not approved.
 - **Review** (*Pending Resident Accounts*, for barangay admins and BHWs of that barangay): the form, the documents, possible duplicate records, and the households and people its answers point at (`RegistrationMatcher`). A number that matches exactly one household is already selected; anything less certain is left for staff to choose. A warning shows other waiting forms that look like the same household. Staff add the resident to a household, create one, or leave it for later, choose the parents, and tick the sector tags whose proof they checked.
-- **Approving** creates the resident record and Resident ID, links and verifies the account, and saves only the household and family staff chose, never what was typed. It runs under a row lock, so two people cannot both approve one form. 4Ps is never taken from a resident, and the relationship to the head is a clue for staff that is not stored on the record. **Sending it back** needs a note; the resident corrects the same form and sends it again.
+- **Approving** creates the resident record and Resident ID, links and verifies the account, and saves only the household and family staff chose, never what was typed. It runs under a row lock, so two people cannot both approve one form. 4Ps is never taken from a resident, and the relationship to the head is a clue for staff that is not stored on the record. **Sending it back** needs a note; the resident corrects the same form and sends it again. **Not accepting** it (someone else's details, a wrong barangay) also needs a reason: the account keeps it and cannot send again, unless staff open it again or profile them in person.
+- **Checks while approving**: a warning when the address is in another barangay; a tick to confirm a different person when a record looks the same; and, for a sector with no document attached, a tick that the proof was seen in person. All three are recorded.
+- **How long files are kept**: deleted 30 days after the decision (`registrations:purge-documents`, run daily), or at once when an account deletion request is approved or the record is permanently deleted. Photos are made smaller in the browser before they are sent (`lib/shrink-photo.ts`); PHP's limits are raised in the Dockerfile.
 - **Profiling in person** still works for anyone who cannot do it online. The super admin can look at a form but not act on it.
 - Tests: `tests/Feature/RegistrationSubmissionTest.php`. **After pulling this change, run `composer install`, `npm install`, `php artisan migrate` and `php artisan psgc:import`.**
 
@@ -221,6 +223,7 @@ A resident who signs up online no longer has to visit the Barangay Hall to be pr
 - **Only verified tags count** for programs, announcements, notifications, reports and the ID card. `Resident::sectors()` returns verified tags only; `sectorTags()` returns all of them, for display.
 - Tags earned by a staff member's own entry (registering in person, editing a record, adding by hand) are verified by that person. Tags that come from a resident's own edit or online form wait as eligible. The migration marked every tag that already existed as verified.
 - **Sector Lists** (`/sector-lists`, `SectorListController`): one list per sector, with *Beneficiaries* and *Awaiting verification* views and a sidebar badge for tags waiting. Staff verify, remove (the tag goes back to eligible), or add a resident by hand: adding to PWD or Solo Parent sets that flag, Pregnant needs the expected month, and Senior Citizen and Out-of-School Youth are refused unless the resident already meets the rule. Each barangay sees only its own lists; the super admin can read every list but change none.
+- **Age** (`sectors:refresh-ages`, run daily): someone who outgrows Out-of-School Youth loses the tag, and someone who turns 60 becomes an eligible senior waiting for verification. Programs already approved are kept.
 - Tests: `tests/Feature/SectorListTest.php`.
 
 ### Community Features
@@ -237,8 +240,9 @@ A resident who signs up online no longer has to visit the Barangay Hall to be pr
 ### Account Deletion and Reactivation
 - Residents cannot permanently delete their accounts through the normal interface. They submit an account deletion request with a reason.
 - Barangay Admins handle normal deletion and reactivation requests for their assigned barangay. Super Admins have system-wide oversight and escalation authority. BHWs cannot approve or reject these requests.
+- Staff close their own account in Settings: it is deactivated, never deleted, and the only active super admin cannot.
 - Approved deletion requests deactivate `users.is_active` while preserving the User, Resident, Resident ID, household, profiling, program, notification, and audit history.
-- Deactivated residents can request reactivation using their registered email or Resident ID. Duplicate pending requests are prevented.
+- Deactivated residents can request reactivation using their registered email or Resident ID. Duplicate pending requests are prevented. Like Forgot Password, the page gives everyone the same answer, so it never says who has an account.
 - Authorized administrators verify identity, add remarks, approve or reject, restore the existing account, and trigger a clickable resident notification. Reactivation never creates a replacement account or Resident ID.
 
 ### Partner Agency Management
@@ -295,6 +299,7 @@ Built after realizing residents who can't use a phone at all already have a safe
 
 ### Duplicate Review and Escalation
 - BHWs and barangay admins review duplicate and transfer alerts for their own barangay. Every alert action checks the alert belongs to the acting user's barangay, so an alert from another barangay cannot be resolved by passing its ID.
+- **Resolving deactivates a record, so only a barangay admin does it, and only for their own barangay's record.** A match with another barangay is settled by the barangay whose record is the redundant one (a confirmed transfer); either side can *Ask the other barangay*, which notifies the admins of both. Within one barangay, the login and program benefits of the redundant record move to the kept one. A decided alert is final.
 - A BHW who cannot settle a case can **escalate** it with an optional note. Every active barangay admin in that barangay is notified, the alert moves to an *Escalated* tab, and from then on only a barangay admin can resolve or dismiss it. Escalation is audit-logged (`duplicate_alerts.escalated_at`, `escalated_by`, `escalation_note`).
 - The super admin can view alerts city-wide but cannot act on them.
 - Alerts that share a person are grouped ("4 records may be the same person"), and fields that differ between two records (name, birth date, PhilSys number, barangay) are highlighted. Grouping covers the alerts on the current page.
@@ -348,7 +353,8 @@ The super admin represents the city or municipality, so the role is deliberately
 ### Sign In and Sign Up
 - Centered card with a Log in / Sign up switch (the highlight slides between the two), field icons, and Terms and Privacy links. The two columns have fixed proportions and every page reserves the scrollbar's width, so the divider does not jump when switching to the taller sign-up form.
 - The sign-up page shows a **live password checklist** built from the server's own password rules (`Password::defaults()`), so it always matches what the server enforces: 8 characters locally, and 12 with mixed case, a number, and a symbol in production.
-- Sign-up tells residents they verify their account with Google (same email) or at the Barangay Hall, and finish their profile in person there.
+- Sign-up tells residents to send their registration form and a photo of their valid ID, or visit the Barangay Hall.
+- **Limits**: five tries a minute, and thirty an hour per account from everywhere. A browser the account has signed in from keeps its own allowance (`App\Support\KnownDevice`), so a stranger cannot lock the owner out of it.
 
 ### Design System and Responsive Behavior
 - Brand tokens (navy, blue, cyan, green), status colors (success, warning, info), and Inter live in `resources/css/app.css`. **Light is the default theme**; dark mode is a switch in the account menu (click your name at the bottom of the sidebar), which stays open so you see the change (browsers that had the old "system" default are reset to light once). Restrained gradients are defined as utilities (`bg-sidebar-gradient`, `bg-brand-gradient`, `bg-page-gradient`, `bg-footer-gradient`).
@@ -399,18 +405,18 @@ A resident account or a visitor should not be able to flood staff queues, notifi
 php artisan test
 ```
 
-Feature tests cover role access control, automatic sector classification, compound-vulnerability detection, in-barangay duplicate flagging, cross-barangay transfer detection, duplicate escalation, super admin read-only access, resident dashboards, self-service edits, account deletion, account reactivation, barangay isolation, Partner Agency management, program targeting, the public landing page (aggregate totals only), the Needs attention counts and dashboard charts, address picking (codes stored, readable line built server-side, mismatched places rejected), agency applications and beneficiaries, and authorization boundaries, plus the spam limits (`AbuseProtectionTest`), cross-barangay checks on the resident form (`ResidentIsolationTest`), Philippine-time dates (`ManilaDatesTest`), announcement types, editing and emergencies, list search and filters, family links and the resident sidebar card, the resident portal features (`ResidentPortalFeaturesTest`), sector verification and lists (`SectorListTest`), and online registration with its documents, household and family matching (`RegistrationSubmissionTest`).
+Feature tests cover role access control, automatic sector classification, compound-vulnerability detection, in-barangay duplicate flagging, cross-barangay transfer detection, duplicate escalation, super admin read-only access, resident dashboards, self-service edits, account deletion, account reactivation, barangay isolation, Partner Agency management, program targeting, the public landing page (aggregate totals only), the Needs attention counts and dashboard charts, address picking (codes stored, readable line built server-side, mismatched places rejected), agency applications and beneficiaries, and authorization boundaries, plus the spam limits (`AbuseProtectionTest`), cross-barangay checks on the resident form (`ResidentIsolationTest`), Philippine-time dates (`ManilaDatesTest`), announcement types, editing and emergencies, list search and filters, family links and the resident sidebar card, the resident portal features (`ResidentPortalFeaturesTest`), sector verification and lists (`SectorListTest`), online registration with its documents, household and family matching (`RegistrationSubmissionTest`), and every fix from the December 2026 QA audit (`Audit*FixesTest`).
 
 PHP needs `mbstring`. If the whole suite stops with a memory error, run it with more: `php -d memory_limit=2G vendor/bin/pest`. Tests that open a page need a frontend build (`npm run build`) or a running Vite server.
 
 ## Known Issues
 
-- `composer types:check` (PHPStan level 7) reports existing issues in older code, mostly Eloquent property typing. CI's test job runs it, so expect it to flag until those are cleaned up.
-- `npm run lint:check` and `composer lint:check` report style issues in older files. CI's lint job runs the auto-fixers rather than the checkers, so it does not fail on them.
-- The sign-up page, FAQ and landing page still say profiling is finished in person at the Barangay Hall. Residents now send the form online.
-- The registration form accepts files up to 5 MB, but PHP's own default is 2 MB per file and the Dockerfile does not raise it, so larger photos are refused until `upload_max_filesize` and `post_max_size` are set.
-- CI's test matrix includes PHP 8.3, but the locked packages need PHP 8.4, so that job cannot install them.
-- Household numbers are typed by staff and are not unique.
+- `phpstan-baseline.neon` records 38 type errors in older code, so `composer types:check` fails only on new ones. Remove entries as they are fixed; do not add any.
+- Household numbers given before December 2026 can repeat within a barangay. New ones cannot.
+- Migration `2026_12_01_000001` adds unique rules (one beneficiary row per person and program, one login per record, one claim a day). Where existing data breaks a rule it is skipped and logged: `php artisan data:check-unique` lists the rows, and `--apply` adds the rule once they are fixed.
+- The content security policy does not limit scripts yet; that needs a nonce on every inline script first.
+- The container runs `php artisan serve` as root, one request at a time. Fine for a demo; move to nginx or FrankenPHP before real use.
+- Search is not accent-insensitive.
 - The sign-in and sign-up copy is English only, so the language switcher is not shown on those pages yet.
 - The Privacy Notice and Terms of Use are drafts awaiting review.
 - Claim schedules notify beneficiaries when a date is posted or cancelled, but there is no reminder the day before: that needs a scheduled job, and Render's free plan has no cron.
@@ -444,7 +450,12 @@ One-time setup:
 4. In Supabase, enable row level security on every table (Advisors > Security lists any that
    are missing it). Laravel connects as the database owner, so it needs no policies. Do this
    again whenever a migration adds a table.
-5. Redeploy once those are saved (Render doesn't restart automatically after an env var
+5. Render deploys a commit only after its GitHub checks pass (`autoDeployTrigger` in
+   `render.yaml`). A service made by hand instead of from the Blueprint has the same setting
+   under Settings > Build & Deploy > Auto-Deploy.
+6. Only Render's own proxies are trusted for the visitor's IP address (`TrustedProxies`).
+   On another host, set `TRUSTED_PROXIES`; never to `*`, which lets visitors choose their IP.
+7. Redeploy once those are saved (Render doesn't restart automatically after an env var
    change made outside the initial blueprint run).
 
 Every deploy (`git push` to the connected branch) rebuilds the Docker image, runs

@@ -41,14 +41,14 @@ function Column({
                         {link.href.includes('#') ? (
                             <a
                                 href={link.href}
-                                className="inline-block text-white/75 transition duration-200 hover:translate-x-1 hover:text-white motion-reduce:transition-none motion-reduce:hover:translate-x-0"
+                                className="inline-block py-0.5 text-white/75 transition duration-200 hover:translate-x-1 hover:text-white motion-reduce:transition-none motion-reduce:hover:translate-x-0"
                             >
                                 {link.label}
                             </a>
                         ) : (
                             <Link
                                 href={link.href}
-                                className="inline-block text-white/75 transition duration-200 hover:translate-x-1 hover:text-white motion-reduce:transition-none motion-reduce:hover:translate-x-0"
+                                className="inline-block py-0.5 text-white/75 transition duration-200 hover:translate-x-1 hover:text-white motion-reduce:transition-none motion-reduce:hover:translate-x-0"
                             >
                                 {link.label}
                             </Link>

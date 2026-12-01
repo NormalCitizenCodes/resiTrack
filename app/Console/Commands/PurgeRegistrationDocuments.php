@@ -21,7 +21,7 @@ class PurgeRegistrationDocuments extends Command
             ->whereRaw('coalesce(reviewed_at, updated_at) <= ?', [now()->subDays(RegistrationDocument::RETENTION_DAYS)->toDateTimeString()])
             ->whereHas('documents')
             ->with('user:id,name')
-            ->each(function (RegistrationSubmission $submission) use (&$removed): void {
+            ->eachById(function (RegistrationSubmission $submission) use (&$removed): void {
                 $removed += $submission->purgeDocuments(RegistrationDocument::RETENTION_DAYS.' days after the decision');
             });
 

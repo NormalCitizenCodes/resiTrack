@@ -320,7 +320,7 @@ function AnnouncementCard({
                                 markRead();
                                 setOpen((value) => !value);
                             }}
-                            className="mt-1 text-sm font-medium text-primary hover:underline"
+                            className="mt-1 py-1 text-sm font-medium text-primary hover:underline"
                             aria-expanded={open}
                         >
                             {open

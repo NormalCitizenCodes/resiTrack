@@ -62,7 +62,7 @@ createInertiaApp({
     },
     // The bar across the top while a page loads: brand blue, so it reads as "working" in both themes.
     progress: {
-        color: '#1565C0',
+        color: '#1259AD',
     },
 });
 

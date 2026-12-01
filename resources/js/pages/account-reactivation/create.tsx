@@ -83,7 +83,7 @@ export default function CreateReactivation({
                                                 type="submit"
                                                 disabled={processing}
                                             >
-                                                Submit Reactivation Request
+                                                Send request
                                             </Button>
                                         </div>
                                     </>

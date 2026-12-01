@@ -7,6 +7,7 @@ use App\Models\Program;
 use App\Models\ProgramClaim;
 use App\Models\Resident;
 use App\Models\User;
+use App\Models\VulnerabilitySector;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -99,7 +100,9 @@ it('opens the page when a filter is not a single value', function (string $url) 
 it('still reads the one filter that is a list', function () {
     Resident::factory()->create(['barangay_id' => $this->b22->id]);
 
-    $this->actingAs($this->agencyUser)->getJson('/programs/eligibility-preview?sector_ids[]=1')
+    $sector = VulnerabilitySector::where('code', 'PWD')->value('id');
+
+    $this->actingAs($this->agencyUser)->getJson("/programs/eligibility-preview?sector_ids[]={$sector}")
         ->assertOk()
         ->assertJson(['eligible' => 0, 'total' => 1]);
 });

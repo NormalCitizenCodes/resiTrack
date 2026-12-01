@@ -267,7 +267,10 @@ class Resident extends Model
      */
     public static function searchWords(string $term): array
     {
-        return array_slice(preg_split('/[\s,]+/', trim($term), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 6);
+        // % and a lone _ are wildcards to the database, never part of what people look for.
+        $words = preg_split('/[\s,%]+/', trim($term), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return array_slice(array_values(array_filter($words, fn (string $word) => trim($word, '_') !== '')), 0, 6);
     }
 
     /**

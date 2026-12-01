@@ -281,7 +281,7 @@ export default function SectorLists({
                                     className={cn(
                                         'rounded-full px-1.5 text-xs',
                                         active
-                                            ? 'bg-primary-foreground/20'
+                                            ? 'bg-primary-foreground/10'
                                             : 'bg-muted text-muted-foreground',
                                     )}
                                 >
