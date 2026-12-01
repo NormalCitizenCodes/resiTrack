@@ -2,12 +2,19 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int|null $barangay_id
+ * @property CarbonInterface|null $posted_at
+ * @property CarbonInterface|null $expires_at
+ * @property CarbonInterface|null $edited_at
+ */
 class Announcement extends Model
 {
     /** The types staff choose from. An emergency stands out and stays on top while it lasts. */
@@ -37,17 +44,23 @@ class Announcement extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'posted_by');
     }
 
-    /** Each user's read/pinned state for this post. */
+    /**
+     * Each user's read/pinned state for this post.
+     *
+     * @return HasMany<AnnouncementUserState, $this>
+     */
     public function userStates(): HasMany
     {
         return $this->hasMany(AnnouncementUserState::class);
     }
 
+    /** @return BelongsTo<Barangay, $this> */
     public function barangay(): BelongsTo
     {
         return $this->belongsTo(Barangay::class);
@@ -55,6 +68,8 @@ class Announcement extends Model
 
     /**
      * No sectors attached means broadcast to every resident in the barangay.
+     *
+     * @return BelongsToMany<VulnerabilitySector, $this>
      */
     public function sectors(): BelongsToMany
     {

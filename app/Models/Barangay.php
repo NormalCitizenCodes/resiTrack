@@ -20,16 +20,19 @@ class Barangay extends Model
         'psgc_code',
     ];
 
+    /** @return HasMany<BarangayZone, $this> */
     public function zones(): HasMany
     {
         return $this->hasMany(BarangayZone::class);
     }
 
+    /** @return HasMany<Household, $this> */
     public function households(): HasMany
     {
         return $this->hasMany(Household::class);
     }
 
+    /** @return HasMany<Resident, $this> */
     public function residents(): HasMany
     {
         return $this->hasMany(Resident::class);

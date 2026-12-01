@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Http\Requests\Concerns\HasStructuredAddresses;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreHouseholdRequest extends FormRequest
 {
@@ -43,7 +44,7 @@ class StoreHouseholdRequest extends FormRequest
         return ['address' => ['column' => 'address', 'street' => true, 'barangay' => true]];
     }
 
-    public function withValidator($validator): void
+    public function withValidator(Validator $validator): void
     {
         $this->validateAddressChains($validator);
     }

@@ -1,13 +1,15 @@
 <?php
 
+use App\Http\Middleware\DropNestedQuery;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureRegistrationComplete;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RunDailyHousekeeping;
-use App\Support\TrustedProxies;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,6 +19,7 @@ use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -34,12 +37,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // Only the host's own hops are trusted: its private network and Cloudflare, which is in
         // front of it. Both append to whatever X-Forwarded-For the visitor sent, so trusting
         // everything ('*') let anyone choose their own IP and walk past the per-IP limits.
-        // TRUSTED_PROXIES (comma separated) overrides the list for another host.
-        $middleware->trustProxies(at: array_map('trim', explode(',', (string) (env('TRUSTED_PROXIES') ?: TrustedProxies::DEFAULT))));
+        // The list itself is in config/trustedproxy.php, applied by AppServiceProvider.
+
+        $middleware->append(SecurityHeaders::class);
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'app_lang', 'resident_lang']);
 
         $middleware->web(append: [
+            DropNestedQuery::class,
             HandleAppearance::class,
             EnsureAccountIsActive::class,
             HandleInertiaRequests::class,
@@ -56,6 +61,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // PostgreSQL refuses an ID that is not a number, or too big to be one (/residents/abc), with
+        // a database error where SQLite just finds nothing. For a page visit both mean "not found".
+        $exceptions->map(fn (QueryException $e) => in_array((string) $e->getCode(), ['22P02', '22003'], true) && request()->isMethodSafe()
+            ? new NotFoundHttpException('Not found.', $e)
+            : $e);
 
         // A page the browser only PRE-loads (Inertia link hover) while nobody is signed
         // in, for example the split second after logging out, must not become the

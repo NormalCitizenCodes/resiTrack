@@ -222,11 +222,11 @@ class ProgramApplicationController extends Controller
     /**
      * Determine which resident the application is for and enforce barangay scope.
      */
-    private function resolveApplicant(Request $request, $user): ?Resident
+    private function resolveApplicant(Request $request, User $user): ?Resident
     {
         // Resident applying for themselves.
         if ($user->role === 'resident') {
-            return $user->resident_id ? Resident::find($user->resident_id) : null;
+            return $user->resident_id ? Resident::query()->whereKey($user->resident_id)->first() : null;
         }
 
         // Only barangay staff endorse, and only residents of their own barangay. An agency or the
@@ -237,7 +237,7 @@ class ProgramApplicationController extends Controller
             'resident_id' => ['required', 'integer', 'exists:residents,id'],
         ]);
 
-        $resident = Resident::find($validated['resident_id']);
+        $resident = Resident::query()->whereKey((int) $validated['resident_id'])->firstOrFail();
 
         if ($resident->barangay_id !== $user->barangay_id) {
             abort(403, 'You can only endorse residents from your own barangay.');

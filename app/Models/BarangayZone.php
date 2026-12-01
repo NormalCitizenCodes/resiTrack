@@ -16,11 +16,13 @@ class BarangayZone extends Model
         'boundary_coordinates',
     ];
 
+    /** @return BelongsTo<Barangay, $this> */
     public function barangay(): BelongsTo
     {
         return $this->belongsTo(Barangay::class);
     }
 
+    /** @return HasMany<Household, $this> */
     public function households(): HasMany
     {
         return $this->hasMany(Household::class, 'zone_id');

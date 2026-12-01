@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\AccountStatusGuard;
 use App\Services\AuditLogger;
 use App\Services\NotificationService;
+use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,6 +18,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Socialite\AbstractUser;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
 
 class GoogleAuthController extends Controller
@@ -54,7 +56,23 @@ class GoogleAuthController extends Controller
      */
     public function callback(Request $request): RedirectResponse
     {
-        $googleUser = Socialite::driver('google')->user();
+        // Pressing Cancel at Google, an old tab, or Google being unreachable: go back and say so.
+        try {
+            $googleUser = $request->has('error') ? null : Socialite::driver('google')->user();
+        } catch (InvalidStateException|GuzzleException $exception) {
+            if (! $exception instanceof InvalidStateException) {
+                report($exception);
+            }
+
+            $googleUser = null;
+        }
+
+        if ($googleUser === null) {
+            return redirect()
+                ->route($request->user() instanceof User ? 'verification.notice' : 'login')
+                ->with('error', 'Google sign-in was not completed. Please try again.');
+        }
+
         $email = $googleUser->getEmail();
         // Google reports whether it has confirmed the address; only an explicit "no" counts against it.
         $raw = $googleUser instanceof AbstractUser ? $googleUser->getRaw() : [];

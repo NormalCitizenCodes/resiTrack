@@ -102,11 +102,18 @@ trait HasStructuredAddresses
      */
     private function codesFor(string $prefix): array
     {
+        // Anything that is not text is reported by the field's own rule, and counts as not picked here.
+        $code = function (string $level) use ($prefix): ?string {
+            $value = $this->input("{$prefix}_{$level}_code");
+
+            return is_string($value) ? $value : null;
+        };
+
         return [
-            'region' => $this->input("{$prefix}_region_code"),
-            'province' => $this->input("{$prefix}_province_code"),
-            'city' => $this->input("{$prefix}_city_code"),
-            'barangay' => $this->input("{$prefix}_barangay_code"),
+            'region' => $code('region'),
+            'province' => $code('province'),
+            'city' => $code('city'),
+            'barangay' => $code('barangay'),
         ];
     }
 }

@@ -24,11 +24,13 @@ class AnnouncementUserState extends Model
         ];
     }
 
+    /** @return BelongsTo<Announcement, $this> */
     public function announcement(): BelongsTo
     {
         return $this->belongsTo(Announcement::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

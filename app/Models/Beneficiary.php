@@ -24,21 +24,25 @@ class Beneficiary extends Model
         ];
     }
 
+    /** @return BelongsTo<Program, $this> */
     public function program(): BelongsTo
     {
         return $this->belongsTo(Program::class);
     }
 
+    /** @return BelongsTo<Resident, $this> */
     public function resident(): BelongsTo
     {
         return $this->belongsTo(Resident::class);
     }
 
+    /** @return BelongsTo<ProgramApplication, $this> */
     public function application(): BelongsTo
     {
         return $this->belongsTo(ProgramApplication::class, 'application_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function addedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'added_by');

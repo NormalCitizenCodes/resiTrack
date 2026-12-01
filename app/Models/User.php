@@ -125,11 +125,13 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(AuditLog::class);
     }
 
+    /** @return BelongsTo<PartnerAgency, $this> */
     public function agency(): BelongsTo
     {
         return $this->belongsTo(PartnerAgency::class, 'agency_id');
     }
 
+    /** @return BelongsTo<Resident, $this> */
     public function resident(): BelongsTo
     {
         return $this->belongsTo(Resident::class, 'resident_id');
@@ -145,11 +147,13 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasOne(RegistrationSubmission::class);
     }
 
+    /** @return HasMany<AccountReactivationRequest, $this> */
     public function reactivationRequests(): HasMany
     {
         return $this->hasMany(AccountReactivationRequest::class);
     }
 
+    /** @return HasMany<AccountDeletionRequest, $this> */
     public function deletionRequests(): HasMany
     {
         return $this->hasMany(AccountDeletionRequest::class);

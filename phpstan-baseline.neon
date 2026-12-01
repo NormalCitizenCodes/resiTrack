@@ -1,0 +1,193 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Cannot cast array\|bool\|float\|int\|string\|null to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: app/Console/Commands/SeedDataset.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:family\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/HouseholdController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Resident\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/MyProfileController.php
+
+		-
+			message: '#^Property App\\Models\\Program\:\:\$posted_by \(int\<0, max\>\|null\) does not accept int\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Http/Controllers/ProgramController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\ReportController\:\:exportPdf\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/ReportController.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fclose expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/ReportController.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fputcsv expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Http/Controllers/ReportController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Http/Controllers/ReportController.php
+
+		-
+			message: '#^Parameter \#1 \$at of closure expects Carbon\\CarbonInterface\|null, string\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Http/Controllers/ResidentController.php
+
+		-
+			message: '#^Property App\\Models\\Resident\:\:\$profiled_by_user_id \(int\<0, max\>\|null\) does not accept int\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Http/Controllers/ResidentController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>household_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/ResidentController.php
+
+		-
+			message: '#^Method App\\Models\\Household\:\:membersMatching\(\) should return list\<string\> but returns array\<int, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/Household.php
+
+		-
+			message: '#^PHPDoc tag @use has invalid type Database\\Factories\\PartnerAgencyFactory\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Models/PartnerAgency.php
+
+		-
+			message: '#^Type Database\\Factories\\PartnerAgencyFactory in generic type Illuminate\\Database\\Eloquent\\Factories\\HasFactory\<Database\\Factories\\PartnerAgencyFactory\> in PHPDoc tag @use is not subtype of template type TFactory of Illuminate\\Database\\Eloquent\\Factories\\Factory of trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory\.$#'
+			identifier: generics.notSubtype
+			count: 1
+			path: app/Models/PartnerAgency.php
+
+		-
+			message: '#^Method App\\Models\\Resident\:\:age\(\) return type with generic class Illuminate\\Database\\Eloquent\\Casts\\Attribute does not specify its types\: TGet, TSet$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Resident.php
+
+		-
+			message: '#^Method App\\Models\\Resident\:\:fullName\(\) return type with generic class Illuminate\\Database\\Eloquent\\Casts\\Attribute does not specify its types\: TGet, TSet$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Resident.php
+
+		-
+			message: '#^Method App\\Models\\Resident\:\:yearsOfResidency\(\) return type with generic class Illuminate\\Database\\Eloquent\\Casts\\Attribute does not specify its types\: TGet, TSet$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Resident.php
+
+		-
+			message: '#^Property ''age'' does not exist in model\.$#'
+			identifier: rules.modelAppends
+			count: 1
+			path: app/Models/Resident.php
+
+		-
+			message: '#^Property ''full_name'' does not exist in model\.$#'
+			identifier: rules.modelAppends
+			count: 1
+			path: app/Models/Resident.php
+
+		-
+			message: '#^Property ''years_of_residency'' does not exist in model\.$#'
+			identifier: rules.modelAppends
+			count: 1
+			path: app/Models/Resident.php
+
+		-
+			message: '#^PHPDoc tag @use has invalid type Database\\Factories\\VulnerabilitySectorFactory\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Models/VulnerabilitySector.php
+
+		-
+			message: '#^Type Database\\Factories\\VulnerabilitySectorFactory in generic type Illuminate\\Database\\Eloquent\\Factories\\HasFactory\<Database\\Factories\\VulnerabilitySectorFactory\> in PHPDoc tag @use is not subtype of template type TFactory of Illuminate\\Database\\Eloquent\\Factories\\Factory of trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory\.$#'
+			identifier: generics.notSubtype
+			count: 1
+			path: app/Models/VulnerabilitySector.php
+
+		-
+			message: '#^Method App\\Services\\ReportStatsService\:\:generatedReports\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Services/ReportStatsService.php
+
+		-
+			message: '#^Comparison operation "\>" between 9 and 0 is always true\.$#'
+			identifier: greater.alwaysTrue
+			count: 1
+			path: app/Services/ResidentDashboardService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>criteria" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/SectorClassificationService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>year" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: database/migrations/2026_09_05_000001_add_profiling_audit_and_notification_links.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: database/seeders/AuditLogSeeder.php
+
+		-
+			message: '#^Offset int\|null might not exist on array\<int, App\\Models\\User\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: database/seeders/LoadTestSeeder.php
+
+		-
+			message: '#^Offset int\|null might not exist on array\<int, array\<int, App\\Models\\User\>\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 3
+			path: database/seeders/LoadTestSeeder.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between App\\Models\\User and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: database/seeders/ResidentServicesSeeder.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: database/seeders/SampleResidentSeeder.php

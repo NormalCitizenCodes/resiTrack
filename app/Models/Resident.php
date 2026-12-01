@@ -28,6 +28,7 @@ use Illuminate\Support\Str;
  * @property bool $is_active
  * @property Carbon|null $date_of_birth
  * @property Carbon|null $registered_at
+ * @property Carbon|null $residency_start_date
  * @property Carbon|null $pregnancy_expected_month
  * @property Carbon|null $profiled_at
  */
@@ -191,6 +192,7 @@ class Resident extends Model
         return $this->belongsTo(Household::class);
     }
 
+    /** @return BelongsTo<Barangay, $this> */
     public function barangay(): BelongsTo
     {
         return $this->belongsTo(Barangay::class);
@@ -341,11 +343,13 @@ class Resident extends Model
             && self::foldName($this->last_name) === self::foldName($lastName);
     }
 
+    /** @return HasOne<User, $this> */
     public function portalAccount(): HasOne
     {
         return $this->hasOne(User::class, 'resident_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function profiledBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'profiled_by_user_id');
@@ -442,6 +446,7 @@ class Resident extends Model
         });
     }
 
+    /** @return BelongsTo<Barangay, $this> */
     public function transferBarangay(): BelongsTo
     {
         return $this->belongsTo(Barangay::class, 'transferred_to_barangay');
@@ -483,11 +488,13 @@ class Resident extends Model
         return $this->hasMany(ResidentSector::class);
     }
 
+    /** @return HasMany<ProgramApplication, $this> */
     public function programApplications(): HasMany
     {
         return $this->hasMany(ProgramApplication::class);
     }
 
+    /** @return HasMany<Beneficiary, $this> */
     public function beneficiaries(): HasMany
     {
         return $this->hasMany(Beneficiary::class);

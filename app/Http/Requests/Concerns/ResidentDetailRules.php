@@ -11,6 +11,9 @@ use Illuminate\Validation\Rule;
  */
 trait ResidentDetailRules
 {
+    /** Letters of any alphabet, with the marks Filipino names use: Ma. Luisa, Dela Cruz-Peña, D'Souza. */
+    private const NAME = "regex:/^[\pL\pM][\pL\pM .,'’-]*$/u";
+
     /**
      * @return array<string, mixed>
      */
@@ -18,9 +21,9 @@ trait ResidentDetailRules
     {
         return [
             'philsys_card_no' => ['nullable', 'string', 'max:32', 'regex:/^[0-9\- ]+$/'],
-            'last_name' => ['required', 'string', 'max:100'],
-            'first_name' => ['required', 'string', 'max:100'],
-            'middle_name' => ['nullable', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100', self::NAME],
+            'first_name' => ['required', 'string', 'max:100', self::NAME],
+            'middle_name' => ['nullable', 'string', 'max:100', self::NAME],
             'suffix' => ['nullable', 'string', 'max:20'],
             'date_of_birth' => ['required', 'date', 'before_or_equal:today', 'after:1900-01-01'],
             'place_of_birth' => ['nullable', 'string', 'max:150'],

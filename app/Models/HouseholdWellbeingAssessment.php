@@ -22,16 +22,19 @@ class HouseholdWellbeingAssessment extends Model
         ];
     }
 
+    /** @return BelongsTo<Household, $this> */
     public function household(): BelongsTo
     {
         return $this->belongsTo(Household::class);
     }
 
+    /** @return BelongsTo<WellbeingLevel, $this> */
     public function level(): BelongsTo
     {
         return $this->belongsTo(WellbeingLevel::class, 'level_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function assessor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assessed_by');

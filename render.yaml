@@ -11,6 +11,9 @@ services:
     runtime: docker
     plan: free
     region: singapore
+    # Deploy a commit only after its GitHub checks pass.
+    autoDeployTrigger: checksPass
+    healthCheckPath: /up
     dockerfilePath: ./Dockerfile
     envVars:
       - key: APP_NAME

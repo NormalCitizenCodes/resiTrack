@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\Validator;
 
 class StoreResidentRequest extends FormRequest
 {
@@ -115,7 +116,7 @@ class StoreResidentRequest extends FormRequest
             }
         }
 
-        $email = $this->string('email')->trim()->value();
+        $email = is_string($this->input('email')) ? trim($this->input('email')) : '';
         if ($email === '') {
             return null;
         }
@@ -132,7 +133,7 @@ class StoreResidentRequest extends FormRequest
         ]);
     }
 
-    public function withValidator($validator): void
+    public function withValidator(Validator $validator): void
     {
         $this->validateAddressChains($validator);
 

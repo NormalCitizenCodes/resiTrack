@@ -29,16 +29,19 @@ class AppNotification extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<Resident, $this> */
     public function resident(): BelongsTo
     {
         return $this->belongsTo(Resident::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function relatedUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'related_user_id');

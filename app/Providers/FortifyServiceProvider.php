@@ -8,8 +8,11 @@ use App\Models\Barangay;
 use App\Models\Resident;
 use App\Models\User;
 use App\Services\AccountStatusGuard;
+use App\Support\KnownDevice;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -47,10 +50,16 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
 
+        Event::listen(Login::class, function (Login $event): void {
+            if ($event->user instanceof User) {
+                KnownDevice::remember(array_map($this->accountKey(...), array_filter([$event->user->email, $event->user->resident?->resident_id])));
+            }
+        });
+
         // Default Fortify auth only checks email/password - deactivated staff
         // (see StaffController) must be rejected here too, not just once logged in.
         Fortify::authenticateUsing(function (Request $request) {
-            $identifier = trim((string) $request->input(Fortify::username()));
+            $identifier = $this->typed($request, Fortify::username());
             $user = User::where(function ($query) use ($identifier) {
                 if (str_contains($identifier, '@')) {
                     $query->where('email', $identifier);
@@ -61,7 +70,7 @@ class FortifyServiceProvider extends ServiceProvider
             })
                 ->first();
 
-            if (! $user || ! Hash::check($request->password, $user->password)) {
+            if (! $user || ! Hash::check($this->typed($request, 'password', trim: false), $user->password)) {
                 return null;
             }
 
@@ -108,6 +117,21 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
     }
 
+    /** What was typed in a sign-in field; anything that is not text counts as empty. */
+    private function typed(Request $request, string $field, bool $trim = true): string
+    {
+        $value = $request->input($field);
+        $text = is_string($value) ? $value : '';
+
+        return $trim ? trim($text) : $text;
+    }
+
+    /** One key per account, however its email or Resident ID was typed. */
+    private function accountKey(string $typed): string
+    {
+        return Str::transliterate(Str::lower(str_contains($typed, '@') ? $typed : Resident::normalizeOfficialId($typed)));
+    }
+
     /**
      * Configure rate limiting.
      */
@@ -120,13 +144,16 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             // Keyed by the account the input reaches, not by what was typed: a Resident ID signs
             // in with any spaces, hyphens or dots, and each spelling must not get fresh tries.
-            $typed = trim((string) $request->input(Fortify::username()));
-            $account = Str::transliterate(Str::lower(str_contains($typed, '@') ? $typed : Resident::normalizeOfficialId($typed)));
+            $account = $this->accountKey($this->typed($request, Fortify::username()));
+
+            // A browser this account has signed in from before keeps its own allowance, so a
+            // stranger failing on purpose cannot lock the owner out of their own device.
+            $device = KnownDevice::idFor($request, $account);
 
             return [
-                Limit::perMinute(5)->by($account.'|'.$request->ip()),
+                Limit::perMinute(5)->by($account.'|'.($device ?? $request->ip())),
                 // From every address at once, so guessing one account's password stays slow.
-                Limit::perHour(30)->by('account:'.$account),
+                Limit::perHour(30)->by($device === null ? 'account:'.$account : 'device:'.$account.'|'.$device),
             ];
         });
 

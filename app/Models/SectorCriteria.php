@@ -24,6 +24,7 @@ class SectorCriteria extends Model
         ];
     }
 
+    /** @return BelongsTo<VulnerabilitySector, $this> */
     public function sector(): BelongsTo
     {
         return $this->belongsTo(VulnerabilitySector::class, 'sector_id');

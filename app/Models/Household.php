@@ -49,11 +49,13 @@ class Household extends Model
         ];
     }
 
+    /** @return BelongsTo<Barangay, $this> */
     public function barangay(): BelongsTo
     {
         return $this->belongsTo(Barangay::class);
     }
 
+    /** @return BelongsTo<BarangayZone, $this> */
     public function zone(): BelongsTo
     {
         return $this->belongsTo(BarangayZone::class, 'zone_id');
@@ -189,6 +191,7 @@ class Household extends Model
         return is_string($common) ? $common : null;
     }
 
+    /** @return HasMany<HouseholdWellbeingAssessment, $this> */
     public function wellbeingAssessments(): HasMany
     {
         return $this->hasMany(HouseholdWellbeingAssessment::class);

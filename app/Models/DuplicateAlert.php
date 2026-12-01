@@ -38,16 +38,19 @@ class DuplicateAlert extends Model
         return $this->belongsTo(User::class, 'escalated_by');
     }
 
+    /** @return BelongsTo<Resident, $this> */
     public function residentOne(): BelongsTo
     {
         return $this->belongsTo(Resident::class, 'resident_id_1');
     }
 
+    /** @return BelongsTo<Resident, $this> */
     public function residentTwo(): BelongsTo
     {
         return $this->belongsTo(Resident::class, 'resident_id_2');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function resolver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'resolved_by');
@@ -57,6 +60,9 @@ class DuplicateAlert extends Model
      * Restrict to alerts where EITHER matched resident belongs to the barangay,
      * so a receiving barangay still sees an incoming transfer. A null barangay
      * (super admin / city-wide) applies no restriction.
+     *
+     * @param  Builder<DuplicateAlert>  $query
+     * @return Builder<DuplicateAlert>
      */
     public function scopeInBarangay(Builder $query, ?int $barangayId): Builder
     {

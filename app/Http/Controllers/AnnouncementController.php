@@ -301,7 +301,7 @@ class AnnouncementController extends Controller
     /**
      * @return array<int, int>
      */
-    private function residentSectorIds($user): array
+    private function residentSectorIds(User $user): array
     {
         if (! $user->resident_id) {
             return [];

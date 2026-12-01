@@ -13,6 +13,7 @@ class WellbeingLevel extends Model
         'description',
     ];
 
+    /** @return HasMany<HouseholdWellbeingAssessment, $this> */
     public function assessments(): HasMany
     {
         return $this->hasMany(HouseholdWellbeingAssessment::class, 'level_id');

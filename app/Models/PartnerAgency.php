@@ -31,11 +31,13 @@ class PartnerAgency extends Model
         ];
     }
 
+    /** @return HasMany<Program, $this> */
     public function programs(): HasMany
     {
         return $this->hasMany(Program::class, 'agency_id');
     }
 
+    /** @return HasMany<User, $this> */
     public function users(): HasMany
     {
         return $this->hasMany(User::class, 'agency_id');

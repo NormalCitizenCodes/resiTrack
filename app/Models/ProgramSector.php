@@ -12,11 +12,13 @@ class ProgramSector extends Model
         'sector_id',
     ];
 
+    /** @return BelongsTo<Program, $this> */
     public function program(): BelongsTo
     {
         return $this->belongsTo(Program::class);
     }
 
+    /** @return BelongsTo<VulnerabilitySector, $this> */
     public function sector(): BelongsTo
     {
         return $this->belongsTo(VulnerabilitySector::class, 'sector_id');

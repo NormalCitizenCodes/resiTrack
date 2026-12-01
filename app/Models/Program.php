@@ -42,6 +42,7 @@ class Program extends Model
         ];
     }
 
+    /** @return BelongsTo<PartnerAgency, $this> */
     public function agency(): BelongsTo
     {
         return $this->belongsTo(PartnerAgency::class, 'agency_id');
@@ -49,28 +50,34 @@ class Program extends Model
 
     /**
      * Null means city-wide - open to residents of every barangay.
+     *
+     * @return BelongsTo<Barangay, $this>
      */
     public function barangay(): BelongsTo
     {
         return $this->belongsTo(Barangay::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'posted_by');
     }
 
+    /** @return BelongsToMany<VulnerabilitySector, $this> */
     public function sectors(): BelongsToMany
     {
         return $this->belongsToMany(VulnerabilitySector::class, 'program_sectors', 'program_id', 'sector_id')
             ->withTimestamps();
     }
 
+    /** @return HasMany<ProgramApplication, $this> */
     public function applications(): HasMany
     {
         return $this->hasMany(ProgramApplication::class);
     }
 
+    /** @return HasMany<Beneficiary, $this> */
     public function beneficiaries(): HasMany
     {
         return $this->hasMany(Beneficiary::class);

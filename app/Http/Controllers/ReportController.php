@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Barangay;
 use App\Models\BarangayZone;
 use App\Models\Resident;
+use App\Models\User;
 use App\Models\VulnerabilitySector;
 use App\Services\AuditLogger;
 use App\Services\DashboardStatsService;
@@ -241,7 +242,7 @@ class ReportController extends Controller
                 ->orderBy('last_name')
                 ->chunk(200, function ($residents) use ($out) {
                     foreach ($residents as $resident) {
-                        fputcsv($out, [
+                        fputcsv($out, array_map(self::csvText(...), [
                             $resident->last_name,
                             $resident->first_name,
                             $resident->middle_name,
@@ -253,7 +254,7 @@ class ReportController extends Controller
                             $resident->household?->household_number,
                             $resident->sectors->pluck('sector_name')->implode('; '),
                             $resident->is_active ? 'Yes' : 'No',
-                        ]);
+                        ]));
                     }
                 });
 
@@ -263,7 +264,18 @@ class ReportController extends Controller
         ]);
     }
 
-    private function scopeId($user): ?int
+    /**
+     * A cell a spreadsheet can only read as text. Excel runs anything that starts like a formula,
+     * and residents type their own names and addresses.
+     */
+    private static function csvText(mixed $value): string
+    {
+        $text = (string) $value;
+
+        return preg_match('/^\s*[=+\-@\t\r]/', $text) === 1 ? "'".$text : $text;
+    }
+
+    private function scopeId(User $user): ?int
     {
         return $user->isSuperAdmin() ? null : $user->barangay_id;
     }

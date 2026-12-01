@@ -9,6 +9,7 @@ use App\Models\Resident;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\NotificationService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -71,15 +72,20 @@ class ProgramClaimController extends Controller
             throw ValidationException::withMessages(['resident_id' => "{$resident->full_name} already claimed on ".$existing->claimed_at->format('M j, Y g:i A').'.']);
         }
 
-        $claim = ProgramClaim::create([
-            'program_id' => $program->id,
-            'resident_id' => $resident->id,
-            'schedule_id' => $schedule?->id,
-            'claim_date' => today(),
-            'claimed_at' => now(),
-            'recorded_by' => $user->id,
-            'note' => $validated['note'] ?? null,
-        ]);
+        try {
+            $claim = ProgramClaim::create([
+                'program_id' => $program->id,
+                'resident_id' => $resident->id,
+                'schedule_id' => $schedule?->id,
+                'claim_date' => today(),
+                'claimed_at' => now(),
+                'recorded_by' => $user->id,
+                'note' => $validated['note'] ?? null,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Two counters recorded the same person at the same moment.
+            throw ValidationException::withMessages(['resident_id' => "{$resident->full_name} already claimed."]);
+        }
 
         AuditLogger::record('create', 'program_claims', $claim->id, null, [
             'name' => $resident->full_name,
