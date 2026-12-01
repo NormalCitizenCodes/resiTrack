@@ -143,7 +143,7 @@ class NotificationService
                 'is_read' => true,
                 'read_at' => now(),
                 'resident_id' => $resident->id,
-                'action_url' => route('residents.show', $resident),
+                'action_url' => AppNotification::path(route('residents.show', $resident)),
             ]);
     }
 
@@ -222,7 +222,7 @@ class NotificationService
             ->whereNotIn('id', AppNotification::query()
                 ->where('type', 'program_match')
                 ->where('resident_id', $resident->id)
-                ->where('action_url', route('programs.show', $program))
+                ->where('action_url', AppNotification::path(route('programs.show', $program)))
                 ->where('created_at', '>=', now()->subDay())
                 ->select('user_id'))
             ->get(['id'])

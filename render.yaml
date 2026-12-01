@@ -25,7 +25,7 @@ services:
       - key: APP_KEY
         sync: false # php artisan key:generate --show
       - key: APP_URL
-        sync: false # the real https://... URL Render assigns this service
+        value: https://resitrack-cn37.onrender.com # the address Render assigned; see App\Support\SiteUrl
       - key: CSP_SCRIPTS
         value: report # only logs; change to enforce once the log stays quiet (see README)
       - key: DB_CONNECTION
@@ -57,8 +57,6 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
-      - key: GOOGLE_REDIRECT_URI
-        sync: false # https://<your-render-url>/auth/google/callback
       # Residents' registration documents go to a private Supabase Storage bucket: this
       # container's disk is wiped on every deploy. Supabase > Storage > S3 Connection.
       - key: DOCUMENTS_DISK

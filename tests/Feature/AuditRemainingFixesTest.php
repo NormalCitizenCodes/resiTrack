@@ -10,11 +10,14 @@ use App\Models\Program;
 use App\Models\ProgramApplication;
 use App\Models\Resident;
 use App\Models\User;
+use App\Services\NotificationService;
+use App\Support\SiteUrl;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -339,4 +342,56 @@ it('counts only the applicants an agency account can see', function () {
     $agent = fn (?int $barangay) => User::factory()->create(['role' => User::ROLE_PARTNER_AGENCY, 'agency_id' => $this->agency->id, 'barangay_id' => $barangay]);
     $this->actingAs($agent($this->b22->id))->get('/notifications')->assertInertia(fn ($page) => $page->where('navCounts.pendingApplications', 1));
     $this->actingAs($agent(null))->get('/notifications')->assertInertia(fn ($page) => $page->where('navCounts.pendingApplications', 2));
+});
+
+// The live site moved to another address, and saved links kept pointing at the old one.
+it('opens saved notifications on this site, whatever address they were saved with', function (string $saved, ?string $path) {
+    $row = ($this->notice)($this->bhw);
+    DB::table('app_notifications')->where('id', $row->id)->update(['action_url' => $saved]);
+
+    $this->actingAs($this->bhw)->get('/notifications')->assertInertia(fn ($page) => $page->where('notifications.data.0.action_url', $path));
+})->with([
+    ['https://resitrack-vc8c.onrender.com/residents/5', '/residents/5'],
+    ['https://old.example/account-recovery?highlight=3#top', '/account-recovery?highlight=3#top'],
+    ['http://localhost:8000', '/'], ['/announcements', '/announcements'], ['//evil.example/x', '/x'], ['https://evil.example//x', '/x'], ['javascript:alert(1)', '/alert(1)'],
+]);
+
+it('saves notification links as paths, and still counts an application as one piece of news a day', function () {
+    $program = Program::create(['title' => 'Aid', 'agency_id' => $this->agency->id, 'status' => 'active', 'slots_available' => 5]);
+    $agent = User::factory()->create(['role' => User::ROLE_PARTNER_AGENCY, 'agency_id' => $this->agency->id, 'barangay_id' => null]);
+    $person = ($this->person)('Ana', 'Cruz');
+
+    foreach (range(1, 2) as $i) {
+        NotificationService::notifyNewApplication($program, $person);
+    }
+
+    expect(DB::table('app_notifications')->where('user_id', $agent->id)->pluck('action_url')->all())->toBe(["/programs/{$program->id}"]);
+});
+
+it('follows the address Render assigns unless a custom domain is set', function (?string $configured, ?string $render, string $url) {
+    expect(SiteUrl::resolve($configured, $render))->toBe($url);
+})->with([
+    'stale' => ['https://resitrack-vc8c.onrender.com', 'https://resitrack-cn37.onrender.com', 'https://resitrack-cn37.onrender.com'],
+    'missing' => [null, 'https://resitrack-cn37.onrender.com/', 'https://resitrack-cn37.onrender.com'],
+    'left as local' => ['http://localhost', 'https://resitrack-cn37.onrender.com', 'https://resitrack-cn37.onrender.com'],
+    'custom domain' => ['https://resitrack.ph/', 'https://resitrack-cn37.onrender.com', 'https://resitrack.ph'],
+    'look-alike' => ['https://notonrender.com', 'https://resitrack-cn37.onrender.com', 'https://notonrender.com'],
+    'this computer' => ['http://localhost:8000', null, 'http://localhost:8000'],
+    'nothing' => [null, null, 'http://localhost'],
+]);
+
+it('sends people back from Google to the address they are on', function () {
+    config(['services.google.client_id' => 'id', 'services.google.client_secret' => 'secret']);
+    $to = (string) $this->get('https://resitrack-cn37.onrender.com/auth/google/redirect')->headers->get('Location');
+
+    expect($to)->toContain('redirect_uri='.urlencode('https://resitrack-cn37.onrender.com/auth/google/callback'));
+});
+
+it('has no live address written in its code', function () {
+    $found = collect(['app', 'config', 'routes', 'bootstrap/app.php', 'resources', 'database/migrations', 'database/seeders'])
+        ->flatMap(fn (string $path) => is_dir(base_path($path)) ? File::allFiles(base_path($path)) : [new SplFileInfo(base_path($path))])
+        ->filter(fn (SplFileInfo $file) => preg_match('#https?://[\w-]+\.onrender\.com#', (string) file_get_contents($file->getPathname())) === 1)
+        ->map(fn (SplFileInfo $file) => $file->getPathname())->values()->all();
+
+    expect($found)->toBe([]);
 });

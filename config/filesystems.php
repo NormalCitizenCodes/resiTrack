@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\SiteUrl;
+
 return [
 
     /*
@@ -42,7 +44,7 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage',
+            'url' => SiteUrl::resolve(env('APP_URL'), env('RENDER_EXTERNAL_URL')).'/storage',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

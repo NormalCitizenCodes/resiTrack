@@ -3,11 +3,13 @@
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111827)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-503%20passing-22C55E)
+![Tests](https://img.shields.io/badge/tests-725%20passing-22C55E)
 
 **A Web- and Mobile-Based Resident Profiling System for Data-Driven Decision-Making and Equitable Distribution of Social Services Across Barangays.**
 
 *Track today. Brighter tomorrows.*
+
+**Live site:** https://resitrack-cn37.onrender.com
 
 resiTrack is a multi-barangay resident profiling and social services platform for barangay staff, residents, partner agencies, and city administrators. It is a capstone implementation for Cagayan de Oro City that turns the approved research proposal into a working system.
 
@@ -435,8 +437,7 @@ One-time setup:
 1. On Render, choose **New > Blueprint**, point it at this repo. It reads `render.yaml`
    and creates the web service automatically.
 2. In the service's Environment tab, fill in the variables marked `sync: false` in
-   `render.yaml`: `APP_KEY` (`php artisan key:generate --show` run locally), `APP_URL`
-   (the `https://...onrender.com` URL Render assigns), the Supabase `DB_HOST`/
+   `render.yaml`: `APP_KEY` (`php artisan key:generate --show` run locally), the Supabase `DB_HOST`/
    `DB_USERNAME`/`DB_PASSWORD` (same values as `.env.supabase` locally), the Google OAuth
    credentials (see "Google Sign-In" below). No mail credentials are needed: resiTrack
    sends no email (see "Accounts without email" below).
@@ -472,6 +473,18 @@ defense or demo.
 
 Keep `APP_KEY` fixed once the site is live. Besides sessions, it signs the QR code on every resident's digital ID card (`Resident::idSignature`), so changing it makes every existing card fail verification until residents reopen *My ID*.
 
+### When the live address changes
+
+The live site is `https://resitrack-cn37.onrender.com`. The code follows the address Render assigns
+(`App\Support\SiteUrl`, `RENDER_EXTERNAL_URL`) and notifications save paths, not full links. A new
+address still needs:
+
+1. The new `/auth/google/callback` address in the Google Cloud Console (see "Google Sign-In" below).
+2. `APP_URL` in Render and in `render.yaml`, and the addresses in this file.
+3. The same `APP_KEY` as before, and the same `DOCUMENTS_DISK` and `SUPABASE_S3_*` values.
+4. Residents reopening *My ID* and saving it again: a QR code already printed opens the old address.
+5. Anyone with a passkey adding it again (a passkey belongs to one address).
+
 ### Accounts without email
 
 resiTrack sends no email at all, and `MAIL_MAILER` stays `log`. Render's free plan blocks
@@ -501,7 +514,7 @@ send timed out on Render and bounced a finished registration back to the sign-up
 ### Google Sign-In
 
 The OAuth client itself has to be created in the Google Cloud Console, no domain needed
-(Render's `.onrender.com` URL is a valid redirect URI):
+(Render's `https://resitrack-cn37.onrender.com` is a valid redirect URI):
 
 1. In the [Google Cloud Console](https://console.cloud.google.com), create a project
    (any name, e.g. "resiTrack"), then **Google Auth Platform > Branding/Audience**: user
@@ -517,12 +530,10 @@ The OAuth client itself has to be created in the Google Cloud Console, no domain
 3. **APIs & Services > Credentials > Create Credentials > OAuth client ID**,
    application type **Web application**. Add both
    `http://localhost:8000/auth/google/callback` (local) and
-   `https://<your-render-url>/auth/google/callback` (production) under Authorized
+   `https://resitrack-cn37.onrender.com/auth/google/callback` (production) under Authorized
    redirect URIs, on the same client.
 4. Copy the Client ID and Client Secret. Locally, put them in `.env` as
-   `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (the `.env.example` `GOOGLE_REDIRECT_URI`
-   already points at localhost). In Render, set the same two plus
-   `GOOGLE_REDIRECT_URI=https://<your-render-url>/auth/google/callback`, then redeploy.
+   `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`. In Render, set the same two, then redeploy.
 
 The same `/auth/google/callback` also serves "Verify with Google" for a signed-in account,
 so no second redirect URI is needed.

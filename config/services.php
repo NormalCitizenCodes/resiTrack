@@ -34,7 +34,9 @@ return [
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-        'redirect' => env('GOOGLE_REDIRECT_URI'),
+        // A path, so Google always sends people back to the address they are on. A full address here
+        // once kept pointing at a site that had been replaced. Google must list each one (README).
+        'redirect' => '/auth/google/callback',
     ],
 
 ];
