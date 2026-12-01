@@ -6,6 +6,7 @@ use App\Models\Beneficiary;
 use App\Models\Program;
 use App\Models\ProgramApplication;
 use App\Models\Resident;
+use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\NotificationService;
 use App\Services\ProgramEligibilityService;
@@ -243,14 +244,17 @@ class ProgramApplicationController extends Controller
             return $user->resident_id ? Resident::find($user->resident_id) : null;
         }
 
-        // Barangay staff endorsing a resident from their own barangay.
+        // Only barangay staff endorse, and only residents of their own barangay. An agency or the
+        // super admin must never apply for someone (the answers would also name residents by ID).
+        abort_unless($user->hasRole(User::ROLE_BARANGAY_ADMIN, User::ROLE_BHW), 403, 'Only the resident or their barangay can apply.');
+
         $validated = $request->validate([
             'resident_id' => ['required', 'integer', 'exists:residents,id'],
         ]);
 
         $resident = Resident::find($validated['resident_id']);
 
-        if (! $user->isSuperAdmin() && $resident->barangay_id !== $user->barangay_id) {
+        if ($resident->barangay_id !== $user->barangay_id) {
             abort(403, 'You can only endorse residents from your own barangay.');
         }
 

@@ -38,7 +38,7 @@ beforeEach(function () {
 it('allows an inactive resident to submit one reactivation request', function () {
     $this->get('/account-reactivation/request?identifier=juan@example.com')
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->where('account.initials', 'J. D. C.')->where('account.email', 'j***@example.com')->where('account.barangay', 'Barangay 22'));
+        ->assertInertia(fn ($page) => $page->component('account-reactivation/create')->missing('account')->missing('pending'));
 
     $this->post('/account-reactivation/request', [
         'identifier' => 'juan@example.com',
@@ -51,8 +51,14 @@ it('allows an inactive resident to submit one reactivation request', function ()
     $this->post('/account-reactivation/request', [
         'identifier' => 'juan@example.com',
         'reason' => 'Please review again.',
-    ])->assertSessionHas('error');
+    ])->assertSessionHas('success');
 
+    expect(AccountReactivationRequest::count())->toBe(1);
+
+    // An unknown address, an active account and a repeat all get the very same answer.
+    $answer = session('success');
+    $this->post('/account-reactivation/request', ['identifier' => 'nobody@example.com', 'reason' => 'Please.'])->assertSessionHasNoErrors()->assertSessionHas('success', $answer);
+    $this->post('/account-reactivation/request', ['identifier' => $this->admin->email, 'reason' => 'Please.'])->assertSessionHas('success', $answer);
     expect(AccountReactivationRequest::count())->toBe(1);
 });
 

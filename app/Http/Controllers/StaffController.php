@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -56,6 +57,7 @@ class StaffController extends Controller
             'assignedBarangay' => $user->isSuperAdmin() ? null : $user->barangay?->only(['id', 'name']),
             'isSuperAdmin' => $user->isSuperAdmin(),
             'canCreateAdmin' => $user->isSuperAdmin(),
+            'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]);
     }
 
@@ -69,7 +71,7 @@ class StaffController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', Password::default()],
             'role' => ['required', Rule::in($allowedRoles)],
             'barangay_id' => $user->isSuperAdmin()
                 ? ['required', 'integer', 'exists:barangays,id']
@@ -141,9 +143,10 @@ class StaffController extends Controller
             return back()->with('error', 'Use your own account settings to change your password.');
         }
 
-        $validated = $request->validate(['password' => ['required', 'string', 'min:8']]);
+        $validated = $request->validate(['password' => ['required', 'string', Password::default()]]);
 
         $staff->update(['password' => Hash::make($validated['password'])]);
+        $staff->endSessions();
 
         AuditLogger::record('password_reset', 'users', $staff->id, null, ['name' => $staff->name]);
 

@@ -59,6 +59,9 @@ class SecurityController extends Controller
             'password' => $request->password,
         ]);
 
+        // Every other device signs in again with the new password.
+        $request->user()->endSessions($request->session()->getId());
+
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 
         return back();

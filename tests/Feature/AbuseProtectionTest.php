@@ -244,11 +244,7 @@ it('never shows a guest the full name or email of a deactivated account', functi
 
     $response = $this->get('/account-reactivation/request?identifier='.$this->resident->fresh()->resident_id)
         ->assertOk()
-        ->assertInertia(fn ($page) => $page
-            ->where('account.initials', 'J. S. R.')
-            ->where('account.email', 'j***@example.com')
-            ->where('account.barangay', 'Barangay 22')
-            ->missing('account.name'));
+        ->assertInertia(fn ($page) => $page->missing('account'));
 
     $response->assertDontSee('juana.reyes@example.com')
         ->assertDontSee('Juana Santos Reyes')

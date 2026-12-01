@@ -100,7 +100,7 @@ class ActivityLogPresenter
             'unverify|resident_sectors' => ['Removed a resident from a beneficiary list', $value('name'), trim(($value('sector') ?? '').($value('reason') ? ': '.$value('reason') : '')) ?: null, $id ? "/residents/{$id}" : null],
             'create|household_wellbeing_assessments' => ['Recorded a wellbeing assessment', null, null, $value('household_id') ? '/households/'.$value('household_id') : null],
 
-            'resolve|duplicate_alerts' => ['Resolved a duplicate alert', null, null, '/duplicate-alerts'],
+            'resolve|duplicate_alerts' => ['Resolved a duplicate alert', $value('name'), $value('name') ? 'Deactivated as a duplicate' : null, '/duplicate-alerts'],
             'dismiss|duplicate_alerts' => ['Marked a duplicate alert as not a duplicate', null, null, '/duplicate-alerts'],
             'escalate|duplicate_alerts' => ['Escalated a duplicate alert to the admin', null, $value('note'), '/duplicate-alerts'],
 
@@ -136,6 +136,8 @@ class ActivityLogPresenter
             'reactivate|users' => ['Reactivated the staff account of', $value('name'), null, null],
             'account_deactivated|users' => ['Deactivated a resident\'s login account', null, null, null],
             'account_reactivated|users' => ['Reactivated a resident\'s login account', null, null, null],
+            'move_account|users' => ['Moved a login to the kept record of', $value('name'), null, $value('resident_id') ? '/residents/'.$value('resident_id') : null],
+            'self_deactivate|users' => ['Deactivated their own staff account', null, null, null],
             'password_reset|users' => ['Set a new password for', $value('name'), null, null],
             'submit|registration_submissions' => [$value('resubmitted') ? 'Sent their corrected registration form' : 'Sent their registration form', null, null, null],
             'approve|registration_submissions' => ['Approved the online registration of', $value('name'), $value('verified_sectors') ? 'Verified: '.$value('verified_sectors') : null, $value('resident_id') ? '/residents/'.$value('resident_id') : null],

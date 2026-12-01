@@ -1,25 +1,16 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-// Partly hidden on purpose: this page is open to anyone, so it never shows a full name or email.
-type Account = {
-    initials: string;
-    email: string | null;
-    barangay: string | null;
-    identifier: string;
-};
-
+/** Open to anyone, so it never says whether an account exists: only barangay staff see that. */
 export default function CreateReactivation({
-    account,
-    pending,
+    status,
 }: {
-    account: Account | null;
-    pending: boolean;
+    status: string | null;
 }) {
     return (
         <>
@@ -27,24 +18,24 @@ export default function CreateReactivation({
             <div className="flex flex-col gap-6">
                 <Card>
                     <CardContent className="space-y-5 p-6">
-                        {pending && (
-                            <div className="flex gap-3 rounded-md border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
-                                <AlertTriangle className="size-5 shrink-0" />
-                                <p>
-                                    You already have a pending account
-                                    reactivation request. Please visit your
-                                    Barangay Hall and wait for the barangay
-                                    staff to review your request.
-                                </p>
+                        {status ? (
+                            <div
+                                role="status"
+                                className="flex gap-3 rounded-md bg-muted/50 p-4 text-sm"
+                            >
+                                <CheckCircle2
+                                    className="size-5 shrink-0 text-primary"
+                                    aria-hidden="true"
+                                />
+                                <p>{status}</p>
                             </div>
-                        )}
-                        {!account && !pending && (
+                        ) : (
                             <Form
                                 action="/account-reactivation/request"
-                                method="get"
-                                className="space-y-4"
+                                method="post"
+                                className="space-y-5"
                             >
-                                {({ errors }) => (
+                                {({ processing, errors }) => (
                                     <>
                                         <div className="grid gap-2">
                                             <Label htmlFor="identifier">
@@ -54,65 +45,13 @@ export default function CreateReactivation({
                                                 id="identifier"
                                                 name="identifier"
                                                 required
+                                                maxLength={150}
                                                 placeholder="email@example.com or RES0182600045"
                                             />
                                             <InputError
                                                 message={errors.identifier}
                                             />
                                         </div>
-                                        <Button type="submit">
-                                            Find My Account
-                                        </Button>
-                                    </>
-                                )}
-                            </Form>
-                        )}
-                        {account && !pending && (
-                            <Form
-                                action="/account-reactivation/request"
-                                method="post"
-                                className="space-y-5"
-                            >
-                                {({ processing, errors }) => (
-                                    <>
-                                        <div className="grid gap-3 rounded-md bg-muted/50 p-4">
-                                            <p className="flex items-center gap-2 font-medium">
-                                                <CheckCircle2 className="size-4 text-primary" />{' '}
-                                                Account found
-                                            </p>
-                                            <div>
-                                                <p className="text-xs text-muted-foreground">
-                                                    Initials
-                                                </p>
-                                                <p>{account.initials}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-xs text-muted-foreground">
-                                                    Registered Email
-                                                </p>
-                                                <p>
-                                                    {account.email ??
-                                                        'No email registered'}
-                                                </p>
-                                            </div>
-                                            <div>
-                                                <p className="text-xs text-muted-foreground">
-                                                    Barangay
-                                                </p>
-                                                <p>
-                                                    {account.barangay ?? 'None'}
-                                                </p>
-                                            </div>
-                                            <p className="text-xs text-muted-foreground">
-                                                Some details are hidden to
-                                                protect your privacy.
-                                            </p>
-                                        </div>
-                                        <input
-                                            type="hidden"
-                                            name="identifier"
-                                            value={account.identifier}
-                                        />
                                         <div className="grid gap-2">
                                             <Label htmlFor="reason">
                                                 Reason for Reactivation
@@ -130,7 +69,7 @@ export default function CreateReactivation({
                                                 message={errors.reason}
                                             />
                                         </div>
-                                        <div className="flex gap-2">
+                                        <div className="flex flex-wrap gap-2">
                                             <Button
                                                 asChild
                                                 type="button"

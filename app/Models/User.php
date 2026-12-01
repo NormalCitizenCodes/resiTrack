@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -160,6 +161,24 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function isBarangayStaff(): bool
     {
         return $this->hasRole(self::ROLE_SUPER_ADMIN, self::ROLE_BARANGAY_ADMIN, self::ROLE_BHW);
+    }
+
+    /**
+     * Signs this person out everywhere (except the given session, when they change their own
+     * password): whoever knew the old password must not stay signed in. Sessions are rows only
+     * with the database driver; the array and file drivers keep none to remove.
+     */
+    public function endSessions(?string $exceptSessionId = null): void
+    {
+        $this->forceFill(['remember_token' => Str::random(60)])->save();
+
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))
+                ->table(config('session.table', 'sessions'))
+                ->where('user_id', $this->id)
+                ->when($exceptSessionId !== null, fn ($query) => $query->where('id', '!=', $exceptSessionId))
+                ->delete();
+        }
     }
 
     public function isPendingProfiling(): bool

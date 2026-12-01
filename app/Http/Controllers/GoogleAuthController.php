@@ -10,7 +10,6 @@ use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -206,14 +205,12 @@ class GoogleAuthController extends Controller
 
     /**
      * A new random password and remember token, no two-factor or passkeys, and no other signed-in
-     * sessions. Sessions are rows only with the database driver (production); the array and
-     * file drivers used in tests and locally keep none to remove.
+     * sessions.
      */
     private function revokeOtherCredentials(User $user): void
     {
         $user->forceFill([
             'password' => Hash::make(Str::random(40)),
-            'remember_token' => Str::random(60),
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
@@ -221,12 +218,7 @@ class GoogleAuthController extends Controller
 
         $user->passkeys()->delete();
 
-        if (config('session.driver') === 'database') {
-            DB::connection(config('session.connection'))
-                ->table(config('session.table', 'sessions'))
-                ->where('user_id', $user->id)
-                ->delete();
-        }
+        $user->endSessions();
     }
 
     private function markVerified(User $user): void

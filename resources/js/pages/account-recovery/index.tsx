@@ -31,7 +31,7 @@ const DASHBOARD_LABEL: Record<string, string> = {
 };
 
 /** Shown inline under a request the moment it's approved, instead of navigating to a separate page. */
-function InlineNewPasswordForm({ token }: { token: string }) {
+function InlineNewPasswordForm({ requestId }: { requestId: number }) {
     const { data, setData, post, processing, errors } = useForm({
         password: '',
         password_confirmation: '',
@@ -39,7 +39,7 @@ function InlineNewPasswordForm({ token }: { token: string }) {
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        post(`/account-recovery/password/${token}`);
+        post(`/account-recovery/${requestId}/password`);
     };
 
     return (
@@ -82,12 +82,12 @@ export default function AccountRecovery({
     recoveryRequests,
     reviewerRole,
     highlight,
-    recoveryToken,
+    canSetPassword,
 }: {
     recoveryRequests: RecoveryRequest[];
     reviewerRole: string;
     highlight?: number | null;
-    recoveryToken?: string | null;
+    canSetPassword: number[];
 }) {
     const review = (request: RecoveryRequest, action: 'approve' | 'reject') => {
         router.post(
@@ -206,7 +206,7 @@ export default function AccountRecovery({
                                     </div>
                                 </CardContent>
                                 {request.id === highlight &&
-                                    recoveryToken &&
+                                    canSetPassword.includes(request.id) &&
                                     request.status === 'approved' && (
                                         <CardContent className="pt-0">
                                             <p className="text-xs text-muted-foreground">
@@ -219,7 +219,7 @@ export default function AccountRecovery({
                                                 below.
                                             </p>
                                             <InlineNewPasswordForm
-                                                token={recoveryToken}
+                                                requestId={request.id}
                                             />
                                         </CardContent>
                                     )}

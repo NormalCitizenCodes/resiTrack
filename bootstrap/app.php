@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RunDailyHousekeeping;
+use App\Support\TrustedProxies;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -28,9 +29,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // Render (and most PaaS hosts) terminate HTTPS at their edge and forward
         // plain HTTP to the container. Without this, Laravel doesn't know the
         // original request was HTTPS, which breaks asset URLs (mixed content)
-        // and secure cookies. '*' is safe here since the platform's own edge is
-        // the only thing that can reach this container directly.
-        $middleware->trustProxies(at: '*');
+        // and secure cookies.
+        //
+        // Only the host's own hops are trusted: its private network and Cloudflare, which is in
+        // front of it. Both append to whatever X-Forwarded-For the visitor sent, so trusting
+        // everything ('*') let anyone choose their own IP and walk past the per-IP limits.
+        // TRUSTED_PROXIES (comma separated) overrides the list for another host.
+        $middleware->trustProxies(at: array_map('trim', explode(',', (string) (env('TRUSTED_PROXIES') ?: TrustedProxies::DEFAULT))));
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'app_lang', 'resident_lang']);
 

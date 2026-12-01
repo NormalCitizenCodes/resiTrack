@@ -39,13 +39,21 @@ class PasswordResetTest extends TestCase
             ->assertSessionHas('status', fn (string $status): bool => str_contains($status, 'Barangay Office') && str_contains($status, 'BHW'));
     }
 
-    public function test_unknown_email_is_directed_to_barangay_for_registration(): void
+    public function test_unknown_email_gets_the_same_answer_as_a_registered_one(): void
     {
         $response = $this->from(route('password.request'))
             ->post(route('password.email'), ['email' => 'not-registered@example.com']);
 
         $response->assertRedirect(route('password.request'))
-            ->assertSessionHasErrors('email', 'No account is registered with this email address. Please visit the Barangay Office or ask a BHW to register for an account.');
+            ->assertSessionHasNoErrors();
+        $unknown = session('status');
+
+        $resident = User::factory()->create(['role' => User::ROLE_RESIDENT]);
+        $this->post(route('password.email'), ['email' => $resident->email])->assertSessionHas('status', $unknown);
+        // Asking again, and a closed account, answer the same too.
+        $this->post(route('password.email'), ['email' => $resident->email])->assertSessionHas('status', $unknown);
+        $closed = User::factory()->create(['role' => User::ROLE_RESIDENT, 'is_active' => false]);
+        $this->post(route('password.email'), ['email' => $closed->email])->assertSessionHas('status', $unknown);
     }
 
     public function test_bhw_can_approve_recovery_and_resident_can_set_a_new_password(): void
@@ -60,34 +68,26 @@ class PasswordResetTest extends TestCase
         expect($recoveryRequest->status)->toBe(PasswordRecoveryRequest::STATUS_PENDING);
         expect(AppNotification::where('user_id', $bhw->id)->where('type', 'password_recovery')->exists())->toBeTrue();
 
-        // Approving redirects back to the requests list (the new password form
-        // shows up inline there) rather than to a separate page. The token is
-        // a query param, not a one-time session flash, so it survives a
-        // refresh or a tab switch instead of vanishing after one request.
+        // Approving goes back to the requests list, where the new password form shows inline. The
+        // token stays in the reviewer's session: never in the address, never in the page.
         $response = $this->actingAs($bhw)->post(route('account-recovery.approve', $recoveryRequest));
-        $response->assertRedirect();
-        parse_str(parse_url($response->headers->get('Location'), PHP_URL_QUERY) ?? '', $query);
-        $token = $query['token'];
-        expect($token)->not->toBeEmpty();
+        $response->assertRedirect(route('account-recovery.index', ['highlight' => $recoveryRequest->id]));
 
         $recoveryRequest->refresh();
         expect($recoveryRequest->status)->toBe(PasswordRecoveryRequest::STATUS_APPROVED);
 
-        // Simulates refreshing the page (or switching tabs and coming back) -
-        // the token must still be there, not just on the immediate next request.
-        $this->actingAs($bhw)
-            ->get(route('account-recovery.index', ['highlight' => $recoveryRequest->id, 'token' => $token]))
-            ->assertInertia(fn ($page) => $page
-                ->component('account-recovery/index')
-                ->where('recoveryToken', $token));
-        $this->actingAs($bhw)
-            ->get(route('account-recovery.index', ['highlight' => $recoveryRequest->id, 'token' => $token]))
-            ->assertInertia(fn ($page) => $page
-                ->component('account-recovery/index')
-                ->where('recoveryToken', $token));
+        // It survives a refresh, or switching tabs and coming back.
+        foreach (range(1, 2) as $visit) {
+            $this->actingAs($bhw)
+                ->get(route('account-recovery.index', ['highlight' => $recoveryRequest->id]))
+                ->assertInertia(fn ($page) => $page
+                    ->component('account-recovery/index')
+                    ->where('canSetPassword', [$recoveryRequest->id])
+                    ->missing('recoveryToken'));
+        }
 
         $this->actingAs($bhw)
-            ->post(route('account-recovery.password.update', ['token' => $token]), [
+            ->post(route('account-recovery.password.update', $recoveryRequest), [
                 'password' => 'new-password-123',
                 'password_confirmation' => 'new-password-123',
             ])
@@ -187,7 +187,7 @@ class PasswordResetTest extends TestCase
 
         $this->from(route('password.request'))
             ->post(route('password.email'), ['email' => $superAdmin->email])
-            ->assertSessionHasErrors('email', 'Super Admin accounts cannot be recovered here. Contact the system administrator directly.');
+            ->assertSessionHasNoErrors();
 
         expect(PasswordRecoveryRequest::count())->toBe(0);
     }

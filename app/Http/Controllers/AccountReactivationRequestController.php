@@ -11,27 +11,19 @@ use App\Services\GuestFormThrottle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class AccountReactivationRequestController extends Controller
 {
-    public function create(Request $request): Response
-    {
-        $account = $this->inactiveAccount($request->string('identifier')->trim()->toString());
+    private const CONFIRMATION = 'If that email or Resident ID belongs to a deactivated account, your request was sent to your barangay. Please visit your Barangay Hall with a valid ID so they can check it is you.';
 
-        // Anyone can open this page without signing in, so it shows only enough for the owner
-        // to recognise their account: initials and a hidden email, never the full details.
+    public function create(): Response
+    {
+        // Anyone can open this page without signing in, so it looks nothing up: whether an email
+        // or Resident ID belongs to a deactivated account is for barangay staff to see.
         return Inertia::render('account-reactivation/create', [
-            'account' => $account ? [
-                'initials' => $this->initials($account->name),
-                'email' => $this->maskedEmail($account->email),
-                'barangay' => $account->barangay?->name,
-                'identifier' => $request->string('identifier')->trim()->toString(),
-            ] : null,
-            'pending' => $account?->reactivationRequests()->where('status', AccountReactivationRequest::STATUS_PENDING)->exists() ?? false,
+            'status' => session('success'),
         ]);
     }
 
@@ -48,12 +40,11 @@ class AccountReactivationRequestController extends Controller
         ]);
         $account = $this->inactiveAccount($validated['identifier']);
 
-        if (! $account) {
-            throw ValidationException::withMessages(['identifier' => 'We could not find a deactivated resident account with that identifier.']);
-        }
+        // The same answer whether or not there is such an account, and whether or not it already asked.
+        $answer = redirect()->route('account-reactivation.create')->with('success', self::CONFIRMATION);
 
-        if ($account->reactivationRequests()->where('status', AccountReactivationRequest::STATUS_PENDING)->exists()) {
-            return back()->with('error', 'You already have a pending account reactivation request. Please visit your Barangay Hall and wait for the barangay staff to review your request.');
+        if ($account === null || $account->reactivationRequests()->where('status', AccountReactivationRequest::STATUS_PENDING)->exists()) {
+            return $answer;
         }
 
         $reactivationRequest = AccountReactivationRequest::create([
@@ -86,7 +77,7 @@ class AccountReactivationRequestController extends Controller
             'reason' => $reactivationRequest->reason,
         ]);
 
-        return redirect()->route('account-reactivation.create')->with('success', 'Your account reactivation request has been submitted for administrator review.');
+        return $answer;
     }
 
     public function index(Request $request): Response
@@ -147,32 +138,6 @@ class AccountReactivationRequestController extends Controller
         return back()->with('success', 'The reactivation request was rejected.');
     }
 
-    /**
-     * "Juan Dela Cruz" becomes "J. D. C.".
-     */
-    private function initials(string $name): string
-    {
-        return collect(preg_split('/\s+/u', trim($name)) ?: [])
-            ->filter()
-            ->map(fn (string $part) => Str::upper(mb_substr($part, 0, 1)).'.')
-            ->implode(' ');
-    }
-
-    /**
-     * "juan@example.com" becomes "j***@example.com": the first letter and the domain only,
-     * with a fixed number of stars so the length is not given away either.
-     */
-    private function maskedEmail(?string $email): ?string
-    {
-        if (! $email || ! str_contains($email, '@')) {
-            return $email ? '***' : null;
-        }
-
-        [$local, $domain] = explode('@', $email, 2);
-
-        return mb_substr($local, 0, 1).'***@'.$domain;
-    }
-
     private function inactiveAccount(string $identifier): ?User
     {
         if ($identifier === '') {
@@ -182,7 +147,7 @@ class AccountReactivationRequestController extends Controller
         return User::query()->with('barangay:id,name')->where('role', User::ROLE_RESIDENT)
             ->where('is_active', false)
             ->where(function ($query) use ($identifier) {
-                $query->where('email', $identifier)->orWhereHas('resident', fn ($resident) => $resident->whereIn('resident_id', Resident::officialIdSpellings($identifier)));
+                $query->whereRaw('lower(email) = ?', [strtolower($identifier)])->orWhereHas('resident', fn ($resident) => $resident->whereIn('resident_id', Resident::officialIdSpellings($identifier)));
             })->first();
     }
 

@@ -21,10 +21,10 @@ use App\Services\ActivityLogPresenter;
 use App\Services\AuditLogger;
 use App\Services\DuplicateDetectionService;
 use App\Services\FamilyTies;
-use App\Services\NotificationService;
 use App\Services\PregnancyStatus;
 use App\Services\PsgcAddress;
 use App\Services\RegistrationApproval;
+use App\Services\ResidentStatus;
 use App\Services\SectorClassificationService;
 use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
@@ -560,9 +560,7 @@ class ResidentController extends Controller
         $this->authorizeStatusManagement($request);
 
         // Deactivate rather than hard-delete to preserve records for audit.
-        $resident->update(['is_active' => false]);
-        $this->syncLinkedAccountStatus($resident, false, $request->user()->id);
-        AuditLogger::record('deactivate', 'residents', $resident->id, null, ['name' => $resident->full_name]);
+        app(ResidentStatus::class)->deactivate($resident, $request->user());
 
         return redirect()
             ->route('residents.index')
@@ -574,38 +572,9 @@ class ResidentController extends Controller
         $this->authorizeBarangay($request, $resident);
         $this->authorizeStatusManagement($request);
 
-        $resident->update(['is_active' => ! $resident->is_active]);
-
-        User::query()
-            ->where('resident_id', $resident->id)
-            ->update(['is_active' => $resident->is_active]);
-
-        $linkedAccount = User::query()->where('resident_id', $resident->id)->first();
-        if ($linkedAccount) {
-            $linkedAccount->update([
-                'deactivated_at' => $resident->is_active ? null : now(),
-                'deactivated_by' => $resident->is_active ? null : $request->user()->id,
-            ]);
-        }
-
-        AuditLogger::record(
-            $resident->is_active ? 'activate' : 'deactivate',
-            'residents',
-            $resident->id,
-            null,
-            ['name' => $resident->full_name],
-        );
-        AuditLogger::record(
-            $resident->is_active ? 'account_reactivated' : 'account_deactivated',
-            'users',
-            $linkedAccount?->id,
-            ['is_active' => ! $resident->is_active],
-            ['is_active' => $resident->is_active, 'barangay_id' => $resident->barangay_id, 'actor_id' => $request->user()->id],
-        );
-
-        if ($resident->is_active && $linkedAccount) {
-            NotificationService::notifyAccountReactivated($linkedAccount);
-        }
+        $resident->is_active
+            ? app(ResidentStatus::class)->deactivate($resident, $request->user())
+            : app(ResidentStatus::class)->restore($resident, $request->user());
 
         return redirect()
             ->route('residents.show', $resident)
@@ -697,29 +666,6 @@ class ResidentController extends Controller
             $request->user()->hasRole(User::ROLE_BARANGAY_ADMIN),
             403,
             'Only a Barangay Admin can change resident status.',
-        );
-    }
-
-    private function syncLinkedAccountStatus(Resident $resident, bool $active, int $actorId): void
-    {
-        $account = User::query()->where('resident_id', $resident->id)->first();
-
-        if (! $account) {
-            return;
-        }
-
-        $account->update([
-            'is_active' => $active,
-            'deactivated_at' => $active ? null : now(),
-            'deactivated_by' => $active ? null : $actorId,
-        ]);
-
-        AuditLogger::record(
-            $active ? 'account_reactivated' : 'account_deactivated',
-            'users',
-            $account->id,
-            ['is_active' => ! $active],
-            ['is_active' => $active, 'barangay_id' => $resident->barangay_id, 'actor_id' => $actorId],
         );
     }
 

@@ -13,6 +13,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
+use Illuminate\Validation\Rules\Password;
 
 class StoreResidentRequest extends FormRequest
 {
@@ -78,7 +79,7 @@ class StoreResidentRequest extends FormRequest
             'password' => [
                 'nullable',
                 'string',
-                'min:8',
+                Password::default(),
                 'confirmed',
                 Rule::requiredIf(fn () => $this->boolean('create_account') && $this->pendingAccountToLink() === null),
             ],

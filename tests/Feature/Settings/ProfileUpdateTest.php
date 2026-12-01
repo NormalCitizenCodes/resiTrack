@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -61,9 +62,9 @@ class ProfileUpdateTest extends TestCase
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
 
-    public function test_user_can_delete_their_account()
+    public function test_staff_can_close_their_account_and_the_record_stays()
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => User::ROLE_BHW]);
 
         $response = $this
             ->actingAs($user)
@@ -76,7 +77,25 @@ class ProfileUpdateTest extends TestCase
             ->assertRedirect(route('home'));
 
         $this->assertGuest();
-        $this->assertNull($user->fresh());
+        $this->assertNotNull($user->fresh());
+        $this->assertFalse($user->fresh()->is_active);
+        $this->assertSame($user->id, AuditLog::where('action', 'self_deactivate')->value('user_id'));
+    }
+
+    public function test_the_only_active_super_admin_cannot_close_their_account()
+    {
+        $user = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
+        User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'is_active' => false]);
+
+        $this->actingAs($user)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertSessionHasErrors('password');
+
+        $this->assertTrue($user->fresh()->is_active);
+
+        User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
+        $this->actingAs($user)->delete(route('profile.destroy'), ['password' => 'password'])->assertSessionHasNoErrors();
+        $this->assertFalse($user->fresh()->is_active);
     }
 
     public function test_correct_password_must_be_provided_to_delete_account()

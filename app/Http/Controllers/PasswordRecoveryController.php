@@ -12,12 +12,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PasswordRecoveryController extends Controller
 {
+    private const CONFIRMATION = 'If that email address has a resiTrack account, a recovery request was sent. Please visit your Barangay Office with a valid ID. Residents can ask a Barangay Health Worker (BHW), and staff can ask their admin, to check their identity and set a new password.';
+
     public function index(Request $request): Response
     {
         $user = $request->user();
@@ -33,10 +35,10 @@ class PasswordRecoveryController extends Controller
             'recoveryRequests' => $recoveryRequests,
             'reviewerRole' => $user->role,
             'highlight' => $request->integer('highlight') ?: null,
-            // Passed as a query param (not a one-time session flash) so the
-            // inline password form keeps working across a refresh or a tab
-            // switch, not just the single request right after approving.
-            'recoveryToken' => $request->string('token')->value() ?: null,
+            // The requests this reviewer approved and may still set a password for. The token stays
+            // in their session (never in the address or the page), so it survives a refresh but
+            // cannot be copied, logged or used by anyone else.
+            'canSetPassword' => $recoveryRequests->filter(fn (PasswordRecoveryRequest $item) => $this->holdsToken($request, $item))->pluck('id')->values(),
         ]);
     }
 
@@ -47,25 +49,19 @@ class PasswordRecoveryController extends Controller
         $request->validate(['email' => ['required', 'string', 'email']]);
 
         $email = $request->string('email')->toString();
-        $account = User::where('email', $email)->first();
+        $account = User::whereRaw('lower(email) = ?', [Str::lower(trim($email))])->first();
 
-        if (! $account) {
-            throw ValidationException::withMessages([
-                'email' => 'No account is registered with this email address. Please visit the Barangay Office or ask a BHW to register for an account.',
-            ]);
-        }
-
-        if ($account->isSuperAdmin()) {
-            throw ValidationException::withMessages([
-                'email' => 'Super Admin accounts cannot be recovered here. Contact the system administrator directly.',
-            ]);
+        // Every address gets the same answer, so this form never tells a stranger who has an
+        // account. A super admin is recovered by the system administrator, not here.
+        if ($account === null || ! $account->is_active || $account->isSuperAdmin()) {
+            return back()->with('status', self::CONFIRMATION);
         }
 
         // Repeated submissions for the same account (someone double-clicking, or a
         // script probing) used to create a fresh row and re-notify every reviewer
         // each time. One pending request per account is enough.
         if (PasswordRecoveryRequest::where('user_id', $account->id)->where('status', PasswordRecoveryRequest::STATUS_PENDING)->exists()) {
-            return back()->with('status', $this->confirmationMessage($account));
+            return back()->with('status', self::CONFIRMATION);
         }
 
         [$reviewerRole, $reviewers] = $this->reviewersFor($account);
@@ -89,7 +85,7 @@ class PasswordRecoveryController extends Controller
             'is_read' => false,
         ]));
 
-        return back()->with('status', $this->confirmationMessage($account));
+        return back()->with('status', self::CONFIRMATION);
     }
 
     /**
@@ -116,14 +112,6 @@ class PasswordRecoveryController extends Controller
         return [User::ROLE_SUPER_ADMIN, User::where('role', User::ROLE_SUPER_ADMIN)->get()];
     }
 
-    private function confirmationMessage(User $account): string
-    {
-        return match (true) {
-            $account->role === User::ROLE_RESIDENT => 'Account Found. Please visit the Barangay Office and ask a Barangay Health Worker (BHW) for account recovery assistance. The BHW will verify your identity and approve your password recovery request.',
-            default => 'Account Found. A request has been sent for review. You will need to be verified before your password can be reset.',
-        };
-    }
-
     public function approve(Request $request, PasswordRecoveryRequest $recoveryRequest): RedirectResponse
     {
         $this->ensureOwnBarangay($request, $recoveryRequest);
@@ -142,7 +130,9 @@ class PasswordRecoveryController extends Controller
         ]);
         AuditLogger::record('approve', 'password_recovery_requests', $recoveryRequest->id, null, ['name' => $recoveryRequest->user?->name]);
 
-        return redirect()->route('account-recovery.index', ['highlight' => $recoveryRequest->id, 'token' => $token]);
+        $request->session()->put($this->tokenKey($recoveryRequest), $token);
+
+        return redirect()->route('account-recovery.index', ['highlight' => $recoveryRequest->id]);
     }
 
     public function reject(Request $request, PasswordRecoveryRequest $recoveryRequest): RedirectResponse
@@ -163,25 +153,19 @@ class PasswordRecoveryController extends Controller
         return back()->with('success', 'Recovery request rejected. The account password stays the same.');
     }
 
-    public function password(string $token): Response
+    public function updatePassword(Request $request, PasswordRecoveryRequest $recoveryRequest): RedirectResponse
     {
-        $recoveryRequest = $this->requestForToken($token);
-
-        return Inertia::render('account-recovery/password', [
-            'token' => $token,
-            'email' => $recoveryRequest->user->email,
-        ]);
-    }
-
-    public function updatePassword(Request $request, string $token): RedirectResponse
-    {
-        $recoveryRequest = $this->requestForToken($token);
+        $this->ensureOwnBarangay($request, $recoveryRequest);
+        abort_unless($this->holdsToken($request, $recoveryRequest), 404, 'This recovery request is invalid or has expired.');
 
         $validated = $request->validate([
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', Password::default(), 'confirmed'],
         ]);
 
         $recoveryRequest->user->update(['password' => Hash::make($validated['password'])]);
+        $recoveryRequest->user->endSessions();
+        $request->session()->forget($this->tokenKey($recoveryRequest));
+
         AuditLogger::record('password_reset', 'users', $recoveryRequest->user->id, null, ['name' => $recoveryRequest->user->name]);
         $recoveryRequest->update([
             'recovery_token_hash' => null,
@@ -195,20 +179,21 @@ class PasswordRecoveryController extends Controller
             ->with('success', "Password changed. {$recoveryRequest->user->name} can now log in with the new password.");
     }
 
-    private function requestForToken(string $token): PasswordRecoveryRequest
+    private function tokenKey(PasswordRecoveryRequest $recoveryRequest): string
     {
-        $recoveryRequest = PasswordRecoveryRequest::query()
-            ->with('user:id,name,email')
-            ->where('status', PasswordRecoveryRequest::STATUS_APPROVED)
-            ->where('token_expires_at', '>', now())
-            ->get()
-            ->first(fn (PasswordRecoveryRequest $request): bool => hash_equals($request->recovery_token_hash ?? '', hash('sha256', $token)));
+        return 'account_recovery.'.$recoveryRequest->id;
+    }
 
-        if (! $recoveryRequest) {
-            abort(404, 'This recovery request is invalid or has expired.');
-        }
+    /** Whether this browser session is the one that approved the request, in the last 15 minutes. */
+    private function holdsToken(Request $request, PasswordRecoveryRequest $recoveryRequest): bool
+    {
+        $token = $request->session()->get($this->tokenKey($recoveryRequest));
 
-        return $recoveryRequest;
+        return is_string($token)
+            && $recoveryRequest->status === PasswordRecoveryRequest::STATUS_APPROVED
+            && $recoveryRequest->recovery_token_hash !== null
+            && $recoveryRequest->token_expires_at?->isFuture()
+            && hash_equals($recoveryRequest->recovery_token_hash, hash('sha256', $token));
     }
 
     private function ensureOwnBarangay(Request $request, PasswordRecoveryRequest $recoveryRequest): void

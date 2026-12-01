@@ -225,7 +225,14 @@ export default function DuplicateAlertsIndex({
     counts,
     filters,
 }: Props) {
-    const role = usePage().props.auth.user?.role;
+    const viewer = usePage().props.auth.user;
+    const role = viewer?.role;
+
+    // Keeping one record deactivates the other, which only the admin of that other record's barangay may do.
+    const canKeep = (other?: Person) =>
+        role === 'barangay_admin' &&
+        other !== undefined &&
+        other.barangay_id === viewer?.barangay_id;
 
     const setStatus = (status: string) => {
         router.get(
@@ -441,7 +448,11 @@ export default function DuplicateAlertsIndex({
                                                     }
                                                     other={alert.resident_two}
                                                     canAct={
-                                                        isPending && canReview
+                                                        isPending &&
+                                                        canReview &&
+                                                        canKeep(
+                                                            alert.resident_two,
+                                                        )
                                                     }
                                                     onKeep={() =>
                                                         resolve(
@@ -459,7 +470,11 @@ export default function DuplicateAlertsIndex({
                                                     }
                                                     other={alert.resident_one}
                                                     canAct={
-                                                        isPending && canReview
+                                                        isPending &&
+                                                        canReview &&
+                                                        canKeep(
+                                                            alert.resident_one,
+                                                        )
                                                     }
                                                     onKeep={() =>
                                                         resolve(
@@ -470,9 +485,22 @@ export default function DuplicateAlertsIndex({
                                                 />
                                             </div>
 
+                                            {isPending &&
+                                                role === 'bhw' &&
+                                                !isEscalated && (
+                                                    <p className="text-xs text-muted-foreground">
+                                                        Deactivating a duplicate
+                                                        record is for the
+                                                        barangay admin. Escalate
+                                                        it if these are the same
+                                                        person.
+                                                    </p>
+                                                )}
+
                                             {isPending && canReview && (
                                                 <div className="flex flex-wrap justify-end gap-2">
-                                                    {role === 'bhw' &&
+                                                    {(role === 'bhw' ||
+                                                        isTransfer) &&
                                                         !isEscalated && (
                                                             <Button
                                                                 variant="outline"
@@ -483,8 +511,9 @@ export default function DuplicateAlertsIndex({
                                                                     )
                                                                 }
                                                             >
-                                                                Escalate to
-                                                                admin
+                                                                {isTransfer
+                                                                    ? 'Ask the other barangay'
+                                                                    : 'Escalate to admin'}
                                                             </Button>
                                                         )}
                                                     <Button
@@ -525,11 +554,17 @@ export default function DuplicateAlertsIndex({
                 >
                     <DialogHeader>
                         <DialogTitle>
-                            Escalate to the barangay admin
+                            {escalating?.match_basis ===
+                            'cross_barangay_transfer'
+                                ? 'Ask the other barangay to confirm'
+                                : 'Escalate to the barangay admin'}
                         </DialogTitle>
                         <DialogDescription>
-                            The admin will be notified to review this case. Add
-                            anything that helps them decide, such as who you
+                            {escalating?.match_basis ===
+                            'cross_barangay_transfer'
+                                ? 'The admins of both barangays will be notified. Each barangay can deactivate only its own record.'
+                                : 'The admin will be notified to review this case.'}{' '}
+                            Add anything that helps them decide, such as who you
                             spoke to.
                         </DialogDescription>
                     </DialogHeader>

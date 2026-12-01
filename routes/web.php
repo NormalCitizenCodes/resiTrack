@@ -103,7 +103,7 @@ Route::middleware(['auth', 'registration.complete', 'verified', 'throttle:reside
         Route::post('sector-lists/{code}/residents/{resident}/unverify', [SectorListController::class, 'unverify'])->name('sector-lists.unverify');
         Route::post('duplicate-alerts/{alert}/resolve', [DuplicateAlertController::class, 'resolve'])->name('duplicate-alerts.resolve');
         Route::post('duplicate-alerts/{alert}/dismiss', [DuplicateAlertController::class, 'dismiss'])->name('duplicate-alerts.dismiss');
-        Route::post('duplicate-alerts/{alert}/escalate', [DuplicateAlertController::class, 'escalate'])->middleware('role:bhw')->name('duplicate-alerts.escalate');
+        Route::post('duplicate-alerts/{alert}/escalate', [DuplicateAlertController::class, 'escalate'])->name('duplicate-alerts.escalate');
         Route::get('households/search', [HouseholdController::class, 'search'])->name('households.search');
         Route::resource('households', HouseholdController::class)->only(['create', 'store', 'edit', 'update']);
         Route::put('households/{household}/leader', [HouseholdController::class, 'setLeader'])->name('households.leader.update');
@@ -158,8 +158,7 @@ Route::middleware(['auth', 'registration.complete', 'verified', 'throttle:reside
         Route::get('account-recovery', [PasswordRecoveryController::class, 'index'])->name('account-recovery.index');
         Route::post('account-recovery/{recoveryRequest}/approve', [PasswordRecoveryController::class, 'approve'])->name('account-recovery.approve');
         Route::post('account-recovery/{recoveryRequest}/reject', [PasswordRecoveryController::class, 'reject'])->name('account-recovery.reject');
-        Route::get('account-recovery/password/{token}', [PasswordRecoveryController::class, 'password'])->name('account-recovery.password');
-        Route::post('account-recovery/password/{token}', [PasswordRecoveryController::class, 'updatePassword'])->name('account-recovery.password.update');
+        Route::post('account-recovery/{recoveryRequest}/password', [PasswordRecoveryController::class, 'updatePassword'])->name('account-recovery.password.update');
     });
 
     // Partner-agency programs module.
@@ -197,7 +196,8 @@ Route::middleware(['auth', 'registration.complete', 'verified', 'throttle:reside
         Route::delete('programs/{program}/claims/{claim}', [ProgramClaimController::class, 'destroy'])->name('program-claims.destroy');
     });
 
-    Route::post('programs/{program}/apply', [ProgramApplicationController::class, 'store'])->middleware('throttle:program-apply')->name('programs.apply');
+    // A resident for themselves, or barangay staff endorsing a resident of their own barangay.
+    Route::post('programs/{program}/apply', [ProgramApplicationController::class, 'store'])->middleware(['role:resident,barangay_admin,bhw', 'throttle:program-apply'])->name('programs.apply');
 
     // Announcements - BHWs have no access; posting/deleting restricted to admins.
     Route::get('announcements', [AnnouncementController::class, 'index'])
