@@ -327,22 +327,72 @@ class LoadTestSeeder extends Seeder
             ]);
             $household->forceFill(['household_id' => sprintf('HH-%06d', $household->id), 'created_at' => $registered, 'updated_at' => $registered])->save();
 
+            $people = [];
+
             foreach ($members as $member) {
-                $residents[] = $this->resident($member, $lastName, $barangay, $household, $registered, $bhw);
+                $people[] = $residents[] = $this->resident($member, $lastName, $barangay, $household, $registered, $bhw);
             }
+
+            $this->linkFamily($household, $members, $people, $registered, $bhw);
         }
 
         return $residents;
     }
 
     /**
-     * @return array<int, array{age: int, sex: string, civil: string, solo: bool}>
+     * Records the family the way staff would: children linked to the parents they live with,
+     * an elder linked as the parent of the adult they live with, and a head the family chose.
+     * About one child and one household in five are left for staff, so the "not linked yet"
+     * and "No leader yet" filters have something to show.
+     *
+     * @param  array<int, array{age: int, sex: string, role: string}>  $members
+     * @param  array<int, Resident>  $people
+     */
+    private function linkFamily(Household $household, array $members, array $people, CarbonInterface $registered, User $bhw): void
+    {
+        $find = fn (array $roles, string $sex) => collect($members)->keys()->first(fn (int $i) => in_array($members[$i]['role'], $roles, true) && $members[$i]['sex'] === $sex);
+        $parents = ['female' => $find(['head', 'spouse'], 'female'), 'male' => $find(['head', 'spouse'], 'male')];
+        $elder = collect($members)->keys()->first(fn (int $i) => $members[$i]['role'] === 'elder');
+        $head = collect($members)->keys()->first(fn (int $i) => $members[$i]['role'] === 'head');
+
+        foreach ($members as $i => $member) {
+            $links = [];
+
+            if ($member['role'] === 'child' && ($member['age'] >= 18 || $this->chance(80))) {
+                $links = ['mother_resident_id' => $parents['female'], 'father_resident_id' => $parents['male']];
+            } elseif ($member['role'] === 'head' && $elder !== null && $members[$elder]['age'] - $member['age'] >= 15) {
+                $links = [$members[$elder]['sex'] === 'female' ? 'mother_resident_id' : 'father_resident_id' => $elder];
+            }
+
+            // Only a believable gap: a 70-year-old is not recorded as the mother of a toddler.
+            $believable = fn (?int $index) => $index !== null && $members[$index]['age'] - $member['age'] >= 15 && $members[$index]['age'] - $member['age'] <= 50;
+            $links = array_map(fn (int $index) => $people[$index]->id, array_filter($links, $believable));
+
+            if ($links !== []) {
+                DB::table('residents')->where('id', $people[$i]->id)->update($links);
+            }
+        }
+
+        // An elder living with their grown child often stands as head; otherwise the head.
+        $chosen = $elder !== null && $head !== null && $this->chance(50) ? $elder : ($head ?? $elder);
+
+        if ($chosen !== null && $members[$chosen]['age'] >= Household::LEADER_MIN_AGE && $this->chance(80)) {
+            DB::table('households')->where('id', $household->id)->update(['leader_resident_id' => $people[$chosen]->id]);
+            $this->audit[] = $this->entry($bhw->id, 'update', 'households', $household->id, null, [
+                'household_number' => $household->household_number,
+                'changed' => 'household head set to '.$people[$chosen]->full_name,
+            ], $registered);
+        }
+    }
+
+    /**
+     * @return array<int, array{age: int, sex: string, civil: string, solo: bool, role: string}>
      */
     private function members(int $size, string $type): array
     {
-        $man = fn (int $age, string $civil = 'married') => ['age' => $age, 'sex' => 'male', 'civil' => $civil, 'solo' => false];
-        $woman = fn (int $age, string $civil = 'married') => ['age' => $age, 'sex' => 'female', 'civil' => $civil, 'solo' => false];
-        $child = fn (int $max) => ['age' => mt_rand(0, max(1, $max)), 'sex' => $this->chance(50) ? 'male' : 'female', 'civil' => 'single', 'solo' => false];
+        $man = fn (int $age, string $civil = 'married', string $role = 'head') => ['age' => $age, 'sex' => 'male', 'civil' => $civil, 'solo' => false, 'role' => $role];
+        $woman = fn (int $age, string $civil = 'married', string $role = 'head') => ['age' => $age, 'sex' => 'female', 'civil' => $civil, 'solo' => false, 'role' => $role];
+        $child = fn (int $max) => ['age' => mt_rand(0, max(1, $max)), 'sex' => $this->chance(50) ? 'male' : 'female', 'civil' => 'single', 'solo' => false, 'role' => 'child'];
 
         $members = [];
         $headAge = mt_rand(26, 54);
@@ -353,13 +403,13 @@ class LoadTestSeeder extends Seeder
                 $members[] = $this->chance(50) ? $man($age, 'widowed') : $woman($age, 'widowed');
 
                 if ($size >= 2) {
-                    $members = [$man($age), $woman(max(58, $age - mt_rand(0, 6)))];
+                    $members = [$man($age), $woman(max(58, $age - mt_rand(0, 6)), 'married', 'spouse')];
                 }
 
                 break;
             case 'senior_family':
                 $age = mt_rand(62, 84);
-                $members[] = $this->chance(60) ? $woman($age, 'widowed') : $man($age, 'widowed');
+                $members[] = $this->chance(60) ? $woman($age, 'widowed', 'elder') : $man($age, 'widowed', 'elder');
                 $adult = $age - mt_rand(24, 34);
                 $members[] = $this->chance(50) ? $man($adult) : $woman($adult);
                 break;
@@ -373,10 +423,10 @@ class LoadTestSeeder extends Seeder
                 break;
             default: // couple_kids, extended
                 $members[] = $man($headAge);
-                $members[] = $woman(max(20, $headAge - mt_rand(-3, 6)));
+                $members[] = $woman(max(20, $headAge - mt_rand(-3, 6)), 'married', 'spouse');
 
                 if ($type === 'extended') {
-                    $members[] = $this->chance(50) ? $woman(mt_rand(63, 82), 'widowed') : $man(mt_rand(63, 82), 'widowed');
+                    $members[] = $this->chance(50) ? $woman(mt_rand(63, 82), 'widowed', 'elder') : $man(mt_rand(63, 82), 'widowed', 'elder');
                 }
         }
 

@@ -41,6 +41,11 @@ Work from 2026-11-13 to 2026-11-30. Residents register online instead of at the 
 ### Tests
 - New: `ResidentPortalFeaturesTest`, `SectorListTest`, `RegistrationSubmissionTest`. 503 tests pass.
 
+## 2026-10-13 (later): Sample data on the live site
+
+- The live database now holds the demo story plus about 530 generated residents next to the real accounts, for demos. Every sample row has an id of 900000 or more; `database/scripts/remove-live-demo-data.sql` removes all of it in one step from the Supabase SQL Editor. See the README, "Sample data on the live site".
+- The load-test generator (`LoadTestSeeder`) now records family links (children to the parents they live with, an elder as the parent of the adult they live with) and a household head in most households, leaving about one child and one household in five for staff, so the Family filter, "Children not linked yet", "No leader yet" and the household relationships all have something to show.
+
 ## 2026-10-13: Resident portal redesign, emergency announcements, family links, spam protection
 
 Everything since the not-an-official-government-site disclaimer: a redesigned resident portal, typed and editable announcements with emergency alerts, family links between residents, list search and filters, protection against residents or guests flooding the system, and the fixes found by a full review before deploying.
