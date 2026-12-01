@@ -230,8 +230,11 @@ it('deletes one answer, out of the scores, and logs which', function () {
     $this->get('/activity-log')->assertSee('Deleted SUS answer');
 });
 
-it('shows study details only when they are set', function () {
-    $this->get('/sus')->assertInertia(fn ($page) => $page->where('study.researchers', null)->where('study.contact', null));
+it('names who runs the study and whom to ask, and can do without', function () {
+    $this->get('/sus')->assertInertia(fn ($page) => $page->where('study.researchers', fn ($who) => str_contains($who, 'USTP'))->where('study.contact', fn ($email) => filter_var($email, FILTER_VALIDATE_EMAIL) !== false));
+
+    config(['sus.researchers' => null, 'sus.contact' => null]);
+    $this->get('/sus')->assertOk()->assertInertia(fn ($page) => $page->where('study.researchers', null)->where('study.contact', null));
 
     config(['sus.researchers' => 'BSIT students of a school', 'sus.contact' => 'team@example.com']);
     $this->get('/sus')->assertInertia(fn ($page) => $page->where('study.researchers', 'BSIT students of a school')->where('study.contact', 'team@example.com'));
