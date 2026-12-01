@@ -122,6 +122,8 @@ class SubmitRegistrationRequest extends FormRequest
         $this->validateAddressChains($validator);
 
         $validator->after(function (Validator $validator) {
+            $this->validateResidentDetails($validator);
+
             $birth = $this->input('date_of_birth');
             $birthDate = is_string($birth) && strtotime($birth) !== false ? Carbon::parse($birth) : null;
 

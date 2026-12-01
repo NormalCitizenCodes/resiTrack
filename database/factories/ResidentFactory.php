@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Models\Barangay;
 use App\Models\Resident;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Carbon;
 
 /**
  * @extends Factory<Resident>
@@ -25,7 +26,10 @@ class ResidentFactory extends Factory
             'date_of_birth' => fake()->dateTimeBetween('-85 years', '-5 years')->format('Y-m-d'),
             'place_of_birth' => 'Cagayan de Oro City',
             'sex' => $sex,
-            'civil_status' => fake()->randomElement(['single', 'married', 'widowed', 'separated']),
+            // Children are single, as the forms require.
+            'civil_status' => fn (array $resident) => Carbon::parse($resident['date_of_birth'])->age < 18
+                ? 'single'
+                : fake()->randomElement(['single', 'married', 'widowed', 'separated']),
             'religion' => fake()->randomElement(['Roman Catholic', 'Islam', 'Iglesia ni Cristo', 'Protestant']),
             'citizenship' => 'Filipino',
             'contact_number' => '09'.fake()->numerify('#########'),

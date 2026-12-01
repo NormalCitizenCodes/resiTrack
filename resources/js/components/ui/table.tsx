@@ -2,15 +2,52 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
+/**
+ * A table wider than its space scrolls sideways inside its own box. Only then the box can be reached
+ * and scrolled with the keyboard, and a line under it says that there is more to see.
+ */
 function Table({ className, ...props }: React.ComponentProps<'table'>) {
+    const box = React.useRef<HTMLDivElement>(null);
+    const [wide, setWide] = React.useState(false);
+
+    React.useEffect(() => {
+        const element = box.current;
+
+        if (!element) {
+            return;
+        }
+
+        const measure = () => setWide(element.scrollWidth > element.clientWidth + 1);
+        const observer = new ResizeObserver(measure);
+        observer.observe(element);
+
+        if (element.firstElementChild) {
+            observer.observe(element.firstElementChild);
+        }
+
+        return () => observer.disconnect();
+    }, []);
+
     return (
-        <div data-slot="table-container" className="relative w-full overflow-x-auto">
-            <table
-                data-slot="table"
-                className={cn('w-full caption-bottom text-sm', className)}
-                {...props}
-            />
-        </div>
+        <>
+            <div
+                ref={box}
+                data-slot="table-container"
+                className="focus-visible:ring-ring/50 relative w-full overflow-x-auto rounded-[inherit] outline-none focus-visible:ring-[3px]"
+                {...(wide ? { tabIndex: 0, role: 'region', 'aria-label': 'Table, scroll sideways for more columns' } : {})}
+            >
+                <table
+                    data-slot="table"
+                    className={cn('w-full caption-bottom text-sm', className)}
+                    {...props}
+                />
+            </div>
+            {wide && (
+                <p aria-hidden="true" className="text-muted-foreground border-t px-2 py-1.5 text-center text-xs lg:hidden print:hidden">
+                    ← Swipe sideways for more →
+                </p>
+            )}
+        </>
     );
 }
 
@@ -45,6 +82,7 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
 function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
     return (
         <th
+            scope="col"
             data-slot="table-head"
             className={cn(
                 'text-muted-foreground h-10 px-2 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0',

@@ -198,6 +198,7 @@ export default function ReactivationRequests({
                                             }
                                             rows={3}
                                             maxLength={2000}
+                                            aria-label="Admin remarks"
                                             placeholder="Admin remarks or verification notes. Required when rejecting."
                                             className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                         />

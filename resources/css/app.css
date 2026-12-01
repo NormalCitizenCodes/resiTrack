@@ -91,12 +91,13 @@
     --card-foreground: #1f2937;
     --popover: #ffffff;
     --popover-foreground: #1f2937;
-    --primary: #1e88e5;
+    /* White text on it and it on white, page and tints all pass WCAG AA (4.5:1); #1e88e5 did not. */
+    --primary: #1565c0;
     --primary-foreground: #ffffff;
     --secondary: #eaf1f9;
     --secondary-foreground: #0b3d91;
     --muted: #eef2f7;
-    --muted-foreground: #64748b;
+    --muted-foreground: #526078;
     --accent: #e7f0fb;
     --accent-foreground: #0b3d91;
     --destructive: #dc2626;
@@ -105,14 +106,14 @@
     --success-foreground: #ffffff;
     --warning: #f59e0b;
     --warning-foreground: #3d2a05;
-    --info: #1e88e5;
+    --info: #1565c0;
     --info-foreground: #ffffff;
     --success-text: #17795a;
     --warning-text: #925a06;
     --info-text: #0b5fb0;
     --border: #e2e8f0;
     --input: #e2e8f0;
-    --ring: #1e88e5;
+    --ring: #1565c0;
     --chart-1: #1e88e5;
     --chart-2: #18bfe3;
     --chart-3: #2eaf7d;
@@ -149,7 +150,7 @@
     --card-foreground: #e9f0fa;
     --popover: #15223c;
     --popover-foreground: #e9f0fa;
-    --primary: #4ba3f0;
+    --primary: #5aadf4;
     --primary-foreground: #06101f;
     --secondary: #1f3054;
     --secondary-foreground: #e9f0fa;

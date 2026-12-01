@@ -40,6 +40,9 @@ class SectorClassificationService
         'employment_status' => 'Employment status',
     ];
 
+    /** @var Collection<int|string, VulnerabilitySector>|null */
+    private ?Collection $sectorsByCode = null;
+
     /** How a "yes" reads to the resident, instead of "PWD status is marked yes". */
     private const YES_PHRASES = [
         'is_pwd' => 'Registered as a person with disability',
@@ -149,7 +152,8 @@ class SectorClassificationService
      */
     public function explain(Resident $resident): array
     {
-        $sectors = VulnerabilitySector::with('criteria')->get()->keyBy('code');
+        // Read once: a list explains every row with the same service.
+        $sectors = $this->sectorsByCode ??= VulnerabilitySector::with('criteria')->get()->keyBy('code');
         $reasons = [];
 
         // Eligible tags too: a resident waiting for verification should still see why they qualify.

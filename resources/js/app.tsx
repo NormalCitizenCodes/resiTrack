@@ -1,6 +1,7 @@
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { ConfirmHost } from '@/components/confirm-dialog';
 import { NetworkGuard } from '@/components/network-guard';
+import { SkipLink } from '@/components/skip-link';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -10,6 +11,19 @@ import ProgramsLayout from '@/layouts/programs-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'resiTrack';
+
+// After a form comes back with errors, take the person to the first field that has one: on a long
+// form it can be far above the button, and a screen reader would otherwise stay silent.
+router.on('error', () => {
+    setTimeout(() => {
+        const first = document.querySelector<HTMLElement>(
+            '[aria-invalid="true"]',
+        );
+
+        first?.focus({ preventScroll: true });
+        first?.scrollIntoView({ block: 'center' });
+    }, 60);
+});
 
 createInertiaApp({
     title: (title) => (title ? `${title} | ${appName}` : appName),
@@ -25,7 +39,6 @@ createInertiaApp({
                 return null;
             case name.startsWith('auth/'):
             case name === 'account-reactivation/create':
-            case name === 'account-recovery/password':
                 return AuthLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
@@ -39,6 +52,7 @@ createInertiaApp({
     withApp(app) {
         return (
             <TooltipProvider delayDuration={0}>
+                <SkipLink />
                 {app}
                 <Toaster />
                 <NetworkGuard />
@@ -48,7 +62,7 @@ createInertiaApp({
     },
     // The bar across the top while a page loads: brand blue, so it reads as "working" in both themes.
     progress: {
-        color: '#1E88E5',
+        color: '#1565C0',
     },
 });
 

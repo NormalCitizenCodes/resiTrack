@@ -77,6 +77,12 @@ class ApproveRegistrationRequest extends FormRequest
                 $validator->errors()->add('set_household_head', 'A household head must be 18 or older.');
             }
 
+            $number = $this->input('new_household_number');
+
+            if ($this->input('household_action') === 'create' && is_string($number) && Household::normalizeNumber($number) !== '' && Household::numberTaken($number, $this->user()?->barangay_id)) {
+                $validator->errors()->add('new_household_number', 'Another household in this barangay already has this number.');
+            }
+
             $this->validateFamilyLinks(
                 $validator,
                 $birthDate,

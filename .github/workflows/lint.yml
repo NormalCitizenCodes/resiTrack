@@ -39,6 +39,13 @@ jobs:
       - name: Run Pint
         run: composer lint:check
 
+      # ESLint reads the route helpers Wayfinder generates (they are not in the repository).
+      - name: Generate route helpers
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan wayfinder:generate --with-form
+
       - name: Format Frontend
         run: npm run format:check
 

@@ -205,7 +205,7 @@ function AnnouncementCard({
                                     </span>
                                 )}
                                 {pinned && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-warning-text">
                                         <Pin className="size-3" />
                                         {t('announcements.pinned')}
                                     </span>
@@ -256,7 +256,9 @@ function AnnouncementCard({
                                             ? t('announcements.unpin')
                                             : t('announcements.pin')
                                     }
-                                    className={cn(pinned && 'text-amber-600')}
+                                    className={cn(
+                                        pinned && 'text-warning-text',
+                                    )}
                                 >
                                     {pinned ? (
                                         <PinOff className="size-4" />

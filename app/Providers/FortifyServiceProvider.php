@@ -157,6 +157,8 @@ class FortifyServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('email-verification', fn (Request $request) => Limit::perMinute(6)->by('email-verification:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+
         RateLimiter::for('passkeys', function (Request $request) {
             return Limit::perMinute(10)->by(
                 ($request->input('credential.id') ?: $request->session()->getId()).'|'.$request->ip(),

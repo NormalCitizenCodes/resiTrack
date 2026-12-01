@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // No web address for these files: uploaded IDs are opened only through their own checked route.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

@@ -104,6 +104,7 @@ export default function ProgramsIndex({
                                 event.key === 'Enter' &&
                                 applyFilter('search', search)
                             }
+                            aria-label={t('programs.search')}
                             placeholder={t('programs.search')}
                             className="pl-8"
                         />
@@ -114,7 +115,10 @@ export default function ProgramsIndex({
                             applyFilter('sector', value === 'all' ? '' : value)
                         }
                     >
-                        <SelectTrigger className="w-[220px]">
+                        <SelectTrigger
+                            className="w-[220px]"
+                            aria-label={t('programs.allSectors')}
+                        >
                             <SelectValue
                                 placeholder={t('programs.allSectors')}
                             />

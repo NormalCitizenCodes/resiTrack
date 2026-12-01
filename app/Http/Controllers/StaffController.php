@@ -143,6 +143,9 @@ class StaffController extends Controller
             return back()->with('error', 'Use your own account settings to change your password.');
         }
 
+        // A barangay admin must not be able to take over a fellow admin's account.
+        abort_if(! $user->isSuperAdmin() && $staff->role !== User::ROLE_BHW, 403, 'Only the Super Admin can set an admin\'s password.');
+
         $validated = $request->validate(['password' => ['required', 'string', Password::default()]]);
 
         $staff->update(['password' => Hash::make($validated['password'])]);

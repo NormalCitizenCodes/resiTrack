@@ -59,7 +59,7 @@ class SectorListController extends Controller
             ->when($barangayId, fn ($q) => $q->where('residents.barangay_id', $barangayId))
             ->when($search !== '', fn ($q) => $q->whereIn('residents.id', Resident::query()->matching($search)->select('id')))
             ->select('resident_sectors.*')
-            ->with(['resident.household:id,household_number', 'resident.barangay:id,name', 'verifier:id,name'])
+            ->with(['resident.sectorTags', 'resident.household:id,household_number', 'resident.barangay:id,name', 'verifier:id,name'])
             ->orderBy('residents.last_name')
             ->orderBy('residents.first_name')
             ->paginate(20)

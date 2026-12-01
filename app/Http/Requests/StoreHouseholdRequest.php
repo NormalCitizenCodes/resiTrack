@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\HasStructuredAddresses;
+use App\Models\Household;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -22,7 +23,7 @@ class StoreHouseholdRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'zone_id' => ['nullable', 'integer', 'exists:barangay_zones,id'],
+            'zone_id' => ['nullable', 'integer', Rule::exists('barangay_zones', 'id')->where('barangay_id', $this->targetBarangayId())],
             'household_number' => ['nullable', 'string', 'max:50'],
             'address' => ['required_without:address_barangay_code', 'nullable', 'string', 'max:255'],
             'house_materials' => ['nullable', 'string', 'max:100'],
@@ -47,6 +48,30 @@ class StoreHouseholdRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $this->validateAddressChains($validator);
+
+        // One number, one household: it is how a resident registering online names theirs. An old
+        // household that already shares its number can still be edited, until the number changes.
+        $validator->after(function (Validator $validator): void {
+            $number = $this->input('household_number');
+            $household = $this->route('household');
+            $current = $household instanceof Household ? (string) $household->getAttribute('household_number') : '';
+
+            if (! is_string($number) || Household::normalizeNumber($number) === '' || Household::normalizeNumber($number) === Household::normalizeNumber($current)) {
+                return;
+            }
+
+            if (Household::numberTaken($number, $this->targetBarangayId(), $household instanceof Household ? $household->id : null)) {
+                $validator->errors()->add('household_number', 'Another household in this barangay already has this number.');
+            }
+        });
+    }
+
+    /** The household's own barangay on an edit, the staff member's on a new one. */
+    private function targetBarangayId(): ?int
+    {
+        $household = $this->route('household');
+
+        return $household instanceof Household ? $household->barangay_id : $this->user()?->barangay_id;
     }
 
     /**

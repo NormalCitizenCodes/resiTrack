@@ -22,7 +22,7 @@ export function PublicPage({
                 <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 p-4 sm:p-6">
                     <Link href="/" className="flex items-center gap-2">
                         <AppLogoIcon className="size-9" />
-                        <span className="text-lg font-semibold tracking-tight">
+                        <span className="text-lg font-semibold tracking-tight max-[380px]:sr-only">
                             resiTrack
                         </span>
                     </Link>

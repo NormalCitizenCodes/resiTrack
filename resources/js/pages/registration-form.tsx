@@ -556,7 +556,7 @@ function RegistrationForm(props: Props) {
             <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2 p-4">
                 <div className="flex items-center gap-2">
                     <AppLogoIcon className="size-9" />
-                    <span className="text-lg font-semibold tracking-tight">
+                    <span className="text-lg font-semibold tracking-tight max-sm:sr-only">
                         resiTrack
                     </span>
                 </div>

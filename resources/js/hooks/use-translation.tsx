@@ -3,6 +3,7 @@ import {
     createContext,
     useCallback,
     useContext,
+    useEffect,
     useMemo,
     useState,
 } from 'react';
@@ -43,6 +44,15 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
             translate(language, key, vars),
         [language],
     );
+
+    // Screen readers pick the voice from this; the server sets it for the first page only.
+    useEffect(() => {
+        document.documentElement.lang = language;
+
+        return () => {
+            document.documentElement.lang = 'en';
+        };
+    }, [language]);
 
     const value = useMemo(
         () => ({ language, setLanguage, t }),

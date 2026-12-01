@@ -220,6 +220,7 @@ export default function StaffIndex({
                         <Input
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
+                            aria-label="Search staff by name or email"
                             placeholder="Search by name or email…"
                             className="pl-8"
                         />
@@ -229,7 +230,10 @@ export default function StaffIndex({
                             value={filters.barangay_id || ALL}
                             onValueChange={applyBarangayFilter}
                         >
-                            <SelectTrigger className="w-[180px]">
+                            <SelectTrigger
+                                className="w-[180px]"
+                                aria-label="Barangay"
+                            >
                                 <SelectValue placeholder="All barangays" />
                             </SelectTrigger>
                             <SelectContent>
@@ -308,20 +312,23 @@ export default function StaffIndex({
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex justify-end gap-2">
-                                                {member.id !== viewerId && (
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() =>
-                                                            setResetTarget(
-                                                                member,
-                                                            )
-                                                        }
-                                                    >
-                                                        <KeyRound className="size-4" />{' '}
-                                                        Reset Password
-                                                    </Button>
-                                                )}
+                                                {member.id !== viewerId &&
+                                                    (isSuperAdmin ||
+                                                        member.role ===
+                                                            'bhw') && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() =>
+                                                                setResetTarget(
+                                                                    member,
+                                                                )
+                                                            }
+                                                        >
+                                                            <KeyRound className="size-4" />{' '}
+                                                            Reset Password
+                                                        </Button>
+                                                    )}
                                                 <Button
                                                     size="sm"
                                                     variant={

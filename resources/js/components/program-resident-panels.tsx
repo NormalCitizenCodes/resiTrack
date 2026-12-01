@@ -136,7 +136,7 @@ export function ProgramOverview({ program }: { program: Program }) {
                     <p className="text-xs text-muted-foreground">
                         {t('programs.slotsFilled')}
                     </p>
-                    <p className="mt-1 text-xs font-medium text-emerald-600">
+                    <p className="mt-1 text-xs font-medium text-success-text">
                         {unlimited
                             ? t('programs.noLimit')
                             : `${remaining} ${t('programs.slotsOpen')}`}

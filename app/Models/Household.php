@@ -121,7 +121,7 @@ class Household extends Model
 
     /**
      * Households a number points at: the number staff gave it, or its generated ID, with or without
-     * the HH. Staff type the number and nothing keeps it unique, so more than one can match.
+     * the HH. Numbers given before they had to be unique can repeat, so more than one can match.
      *
      * @param  Builder<Household>  $query
      * @return Builder<Household>
@@ -134,6 +134,16 @@ class Household extends Model
         return $query->where(fn (Builder $inner) => $inner
             ->whereRaw("replace(replace(lower(coalesce(household_number, '')), '-', ''), ' ', '') in (?, ?)", $spellings)
             ->orWhereRaw("replace(replace(lower(coalesce(household_id, '')), '-', ''), ' ', '') in (?, ?)", $spellings));
+    }
+
+    /** Whether another household of the barangay already goes by this number. */
+    public static function numberTaken(string $number, ?int $barangayId, ?int $exceptId = null): bool
+    {
+        return self::query()
+            ->where('barangay_id', $barangayId)
+            ->when($exceptId !== null, fn (Builder $query) => $query->whereKeyNot($exceptId))
+            ->whereRaw("replace(replace(lower(coalesce(household_number, '')), '-', ''), ' ', '') = ?", [self::normalizeNumber($number)])
+            ->exists();
     }
 
     /** The generated ID every household gets, like HH-000012. */

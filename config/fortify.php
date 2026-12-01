@@ -118,6 +118,8 @@ return [
         'login' => 'login',
         'two-factor' => 'two-factor',
         'passkeys' => 'passkeys',
+        // Named, so it does not share one counter with every other unnamed limit.
+        'verification' => 'email-verification',
     ],
 
     /*

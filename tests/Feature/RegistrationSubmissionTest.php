@@ -446,7 +446,7 @@ it('holds the family staff choose to the same rules as the staff form', function
 });
 
 it('does not let a minor be the household head', function () {
-    $minor = ['date_of_birth' => now()->subYears(16)->toDateString(), 'civil_status' => 'single'];
+    $minor = ['date_of_birth' => now()->subYears(16)->toDateString(), 'civil_status' => 'single', 'residency_start_date' => null];
     $this->actingAs($this->account)->post('/registration-form', rbiForm([...$minor, 'is_household_head' => true]))->assertSessionHasErrors('is_household_head');
 
     reviewProps($this, $minor);

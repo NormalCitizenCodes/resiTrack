@@ -138,6 +138,8 @@ class StoreResidentRequest extends FormRequest
         $this->validateAddressChains($validator);
 
         $validator->after(function ($validator) {
+            $this->validateResidentDetails($validator);
+
             // Pregnancy needs an expected month, a female resident in a plausible age range, and a plausible month.
             $birth = $this->input('date_of_birth');
 

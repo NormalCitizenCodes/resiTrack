@@ -393,14 +393,14 @@ export default function Welcome({ stats }: { stats: Stats }) {
                         className="size-full object-cover object-bottom"
                     />
                 </div>
-                <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 p-4 sm:p-6">
+                <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-2 p-4 sm:gap-3 sm:p-6">
                     <Link
                         href="/"
                         id="site-logo"
                         className="flex shrink-0 items-center gap-2"
                     >
                         <AppLogoIcon className="size-9" />
-                        <span className="text-lg font-semibold tracking-tight">
+                        <span className="text-lg font-semibold tracking-tight max-[340px]:sr-only">
                             resiTrack
                         </span>
                     </Link>
