@@ -246,6 +246,14 @@ it('reads % and _ and ! as what they are', function (string $typed, int $count) 
     expect(Resident::query()->matching($typed)->count())->toBe($count);
 })->with([['%', 0], ['_', 1], ['___', 0], ['ana_', 1], ['a%z', 0], ['!', 1], ['\\', 0], ["'", 0], ['cruz', 2], ['cr_z', 0], ['anacruz', 0], ['hey!you', 1], ['!y', 1], ["x') or 1=1 --", 0]]);
 
+// Over 2,000 characters, Laravel's debug page needs the mbstring extension, which not every PC has.
+it('keeps the search query short, however much is typed', function () {
+    $words = 'one two three four five six seven';
+
+    expect(strlen(Resident::query()->matching($words)->toSql()))->toBeLessThan(DB::getDriverName() === 'sqlite' ? 1500 : 8000)
+        ->and(strlen(Household::query()->matching($words)->toSql()))->toBeLessThan(DB::getDriverName() === 'sqlite' ? 1500 : 12000);
+});
+
 it('searches staff, posts, programs and waiting accounts the same way', function () {
     $staff = User::factory()->create(['role' => User::ROLE_BHW, 'barangay_id' => $this->b22->id, 'name' => 'Begoña Niño']);
     $this->actingAs($this->admin)->get('/staff?search=begona')->assertInertia(fn ($page) => $page->has('staff.data', 1)->where('staff.data.0.id', $staff->id));

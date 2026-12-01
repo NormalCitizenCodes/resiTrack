@@ -5,14 +5,17 @@ namespace App\Support;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PDO;
+use Pdo\Sqlite;
+use WeakMap;
 
 /**
  * What every search box means by "contains": capitals and accents never matter (Munoz finds
  * Muñoz, and the other way round), and % _ and \ are ordinary characters, not wildcards.
  *
  * The database compares plain letters, so each column is folded in the query itself: PostgreSQL
- * has translate(), SQLite one replace() per letter. Capitals are listed too because SQLite's own
- * lower() knows only a to z.
+ * has translate(), and SQLite gets a small function of ours. Capitals are listed too because SQLite's
+ * own lower() knows only a to z.
  */
 class Search
 {
@@ -40,14 +43,7 @@ class Search
     {
         $pattern = '%'.strtr(self::fold($text), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
 
-        // Joined first, so a row is folded once. The bar keeps a match inside one column.
-        $together = "''";
-
-        foreach ($columns as $column) {
-            $together .= " || coalesce({$column}, '') || '|'";
-        }
-
-        $query->whereRaw(self::folded($together)." like ? escape '!'", [$pattern]);
+        $query->whereRaw(self::folded($columns)." like ? escape '!'", [$pattern]);
     }
 
     /** The same comparison on text already loaded. */
@@ -62,26 +58,45 @@ class Search
     }
 
     /**
-     * @param  literal-string  $column
+     * The columns as one folded text, so a row is folded once. The bar keeps a match inside one column.
+     *
+     * @param  list<literal-string>  $columns
      * @return literal-string
      */
-    private static function folded(string $column): string
+    private static function folded(array $columns): string
     {
         if (DB::connection()->getDriverName() === 'pgsql') {
+            $together = "''";
+
+            foreach ($columns as $column) {
+                $together .= " || coalesce({$column}, '') || '|'";
+            }
+
             // Letters of the first list with no partner in the second (the marks) are removed.
-            return "translate(lower({$column}), '".implode('', array_keys(self::LETTERS)).implode('', self::MARKS)."', '".implode('', self::LETTERS)."')";
+            return "translate(lower({$together}), '".implode('', array_keys(self::LETTERS)).implode('', self::MARKS)."', '".implode('', self::LETTERS)."')";
         }
 
-        $sql = $column;
+        self::teachSqlite();
 
-        foreach (self::LETTERS as $from => $to) {
-            $sql = "replace({$sql}, '{$from}', '{$to}')";
+        return 'search_fold('.implode(', ', $columns).')';
+    }
+
+    /**
+     * SQLite has no translate(), and one replace() per letter made a query of thousands of characters
+     * (Laravel's debug page then needs the mbstring extension just to shorten it), so each SQLite
+     * connection is given a small function once.
+     */
+    private static function teachSqlite(): void
+    {
+        /** @var WeakMap<PDO, true>|null $taught */
+        static $taught = null;
+        $taught ??= new WeakMap;
+        $pdo = DB::connection()->getPdo();
+
+        if ($pdo instanceof Sqlite && ! isset($taught[$pdo])) {
+            $letters = [...str_replace("''", "'", self::LETTERS), ...array_fill_keys(self::MARKS, '')];
+            $pdo->createFunction('search_fold', fn (string|int|float|null ...$texts): string => strtolower(strtr(implode('|', $texts), $letters)), -1, Sqlite::DETERMINISTIC);
+            $taught[$pdo] = true;
         }
-
-        foreach (self::MARKS as $mark) {
-            $sql = "replace({$sql}, '{$mark}', '')";
-        }
-
-        return "lower({$sql})";
     }
 }
