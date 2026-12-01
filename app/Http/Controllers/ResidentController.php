@@ -597,7 +597,7 @@ class ResidentController extends Controller
 
         app(BeneficiaryService::class)->endAllFor($resident, 'The resident record was permanently deleted.', $request->user());
 
-        // users.resident_id has no foreign key, so the login would keep pointing at a missing row.
+        // The database refuses to delete a record a login still points at, so the login goes first.
         // Someone who signed up online starts over with an empty form (their old one was approved,
         // so it could be neither sent nor approved again, and its ID files are no longer needed).
         // A login staff created belongs to nobody now, so it is turned off.

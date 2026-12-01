@@ -376,7 +376,7 @@ export default function Help({
                       {task.link && (
                           <Link
                               href={task.link.href}
-                              className="mt-3 inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                              className="tap mt-3 inline-flex items-center gap-1 font-medium text-primary hover:underline"
                           >
                               {task.link.label}
                               <ArrowRight
@@ -396,7 +396,7 @@ export default function Help({
                       {item.href && item.label && (
                           <Link
                               href={item.href}
-                              className="mt-3 inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                              className="tap mt-3 inline-flex items-center gap-1 font-medium text-primary hover:underline"
                           >
                               {t(item.label)}
                               <ArrowRight

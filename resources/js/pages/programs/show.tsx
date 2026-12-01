@@ -394,7 +394,7 @@ export default function ProgramShow(props: Props) {
                                             <TableCell className="font-medium">
                                                 <Link
                                                     href={`/residents/${resident.id}`}
-                                                    className="hover:underline"
+                                                    className="tap hover:underline"
                                                 >
                                                     {resident.full_name}
                                                 </Link>

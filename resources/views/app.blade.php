@@ -47,7 +47,7 @@
         <meta name="twitter:image" content="{{ asset('images/og-image.png') }}">
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             (function() {
                 const appearance = '{{ $appearance ?? "light" }}';
 
@@ -62,7 +62,7 @@
         </script>
 
         {{-- Landing intro: decide before first paint whether the splash plays (home page only, once per tab session, never with reduced motion) so there is no flash. --}}
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             (function() {
                 try {
                     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

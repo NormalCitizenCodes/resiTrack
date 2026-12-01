@@ -12,6 +12,7 @@ use App\Models\VulnerabilitySector;
 use App\Services\AuditLogger;
 use App\Services\NotificationService;
 use App\Services\ProgramEligibilityService;
+use App\Support\Search;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,9 +51,7 @@ class ProgramController extends Controller
                     });
             })
             ->when($request->string('search')->trim()->value(), function ($q, $search) {
-                $q->where(fn ($inner) => $inner
-                    ->whereLike('title', "%{$search}%")
-                    ->orWhereLike('description', "%{$search}%"));
+                Search::contains($q, ['title', 'description'], $search);
             })
             ->when($request->string('sector')->value(), fn ($q, $sector) => $q->whereHas('sectors', fn ($s) => $s->where('code', $sector)))
             ->latest()

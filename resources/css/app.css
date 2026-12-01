@@ -194,6 +194,14 @@
  * gradients"): only large flat navy surfaces get one, always a shift of a few
  * shades within the same hue, never across cards, buttons or tables.
  */
+/* A small text link or button that is easy to hit with a thumb: the area that reacts is at least
+   24px tall, and nothing around it moves (the margin takes back what the padding adds; on a link
+   inside a line of text neither changes the line). */
+@utility tap {
+    padding-block: 0.3125rem;
+    margin-block: -0.3125rem;
+}
+
 @utility bg-sidebar-gradient {
     background-image: linear-gradient(
         to bottom,

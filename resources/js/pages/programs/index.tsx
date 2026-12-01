@@ -183,14 +183,14 @@ export default function ProgramsIndex({
                                             <button
                                                 type="button"
                                                 onClick={() => show(program.id)}
-                                                className="text-left font-semibold hover:underline"
+                                                className="tap text-left font-semibold hover:underline"
                                             >
                                                 {program.title}
                                             </button>
                                         ) : (
                                             <Link
                                                 href={`/programs/${program.id}`}
-                                                className="font-semibold hover:underline"
+                                                className="tap font-semibold hover:underline"
                                             >
                                                 {program.title}
                                             </Link>

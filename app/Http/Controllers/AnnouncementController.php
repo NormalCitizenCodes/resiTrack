@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\VulnerabilitySector;
 use App\Services\AuditLogger;
 use App\Services\NotificationService;
+use App\Support\Search;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -37,9 +38,7 @@ class AnnouncementController extends Controller
         $page = $this->visibleTo($user)
             ->with(['author:id,name', 'sectors:id,code,sector_name', 'barangay:id,name'])
             ->when($category, fn ($q, $type) => $q->where('category', $type))
-            ->when($search !== '', fn ($q) => $q->where(fn ($inner) => $inner
-                ->whereLike('title', "%{$search}%")
-                ->orWhereLike('content', "%{$search}%")))
+            ->when($search !== '', fn ($q) => Search::contains($q, ['title', 'content'], $search))
             ->prioritizedFor($user->id)
             ->paginate(10)
             ->withQueryString();

@@ -149,7 +149,7 @@ export default function MyHousehold({
                                                         onClick={() =>
                                                             setChoosing(true)
                                                         }
-                                                        className="ml-3 rounded text-sm font-normal text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                                                        className="tap ml-3 rounded text-sm font-normal text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                                                     >
                                                         {t(
                                                             'household.changeLeader',

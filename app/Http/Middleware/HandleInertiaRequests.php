@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\AppNotification;
 use App\Models\Concern;
 use App\Models\DocumentRequest;
+use App\Models\Program;
 use App\Models\ProgramApplication;
 use App\Models\Resident;
 use App\Models\User;
@@ -126,6 +127,7 @@ class HandleInertiaRequests extends Middleware
                         ->when($user->barangay_id !== null, fn ($q) => $q
                             ->where(fn ($inner) => $inner->whereNull('barangay_id')->orWhere('barangay_id', $user->barangay_id))))
                     ->where('status', 'pending')
+                    ->tap(fn ($q) => Program::limitToBarangayOf($q, $user))
                     ->count(),
             ];
         }

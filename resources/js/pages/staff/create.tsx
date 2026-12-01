@@ -107,6 +107,10 @@ export default function StaffCreate({
                                         setData('password', e.target.value)
                                     }
                                 />
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    They choose their own the first time they
+                                    sign in.
+                                </p>
                                 <InputError
                                     message={errors.password}
                                     className="mt-1"

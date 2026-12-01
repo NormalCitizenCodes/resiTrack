@@ -109,7 +109,7 @@ export function RecentReports({ entries }: { entries: AuditLogEntry[] }) {
                 <div className="px-6">
                     <a
                         href="#report-history"
-                        className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+                        className="tap text-xs font-medium text-primary underline-offset-4 hover:underline"
                     >
                         See the full history
                     </a>

@@ -85,7 +85,7 @@ function RequestCard({
                             {request.resident ? (
                                 <Link
                                     href={`/residents/${request.resident.id}`}
-                                    className="font-medium underline-offset-4 hover:underline"
+                                    className="tap font-medium underline-offset-4 hover:underline"
                                 >
                                     {request.resident.full_name}
                                 </Link>

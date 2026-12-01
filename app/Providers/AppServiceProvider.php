@@ -155,6 +155,12 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('onboarding', fn (Request $request) => $this->limit(Limit::perMinute(20), 'onboarding:'.$this->who($request), $slowDown));
 
+        // Browsers report scripts the content policy stopped (CspReportController). No answer is needed.
+        RateLimiter::for('csp-reports', fn (Request $request) => [
+            Limit::perMinute(20)->by('csp-reports:'.$request->ip())->response(fn () => response()->noContent()),
+            Limit::perMinute(120)->by('csp-reports:everyone')->response(fn () => response()->noContent()),
+        ]);
+
         RateLimiter::for('password-change', fn (Request $request) => $this->limit(Limit::perMinute(6), 'password-change:'.$this->who($request), $slowDown));
 
         // Guests looking up a deactivated account: stops a script stepping through Resident IDs.

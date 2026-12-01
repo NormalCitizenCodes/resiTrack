@@ -235,6 +235,8 @@ A resident who signs up online no longer has to visit the Barangay Hall to be pr
   - **Editing** (barangay admins of the post's barangay, and the super admin): title, text, type and expiry can change; who it was sent to cannot (delete and post again if the audience was wrong). Residents see an *Edited* label, the Activity Log records which parts changed, and nobody is notified again unless staff tick *Notify residents again*. A post whose expiry has passed can still be corrected without bringing it back.
   - **End now** on an active emergency clears it at once, from the list and from every resident's dashboard.
   - **Pinning and reading** (`announcement_user`, one row per person and post): a resident can pin a post to the top of their own list, below any active emergency. Unread posts are highlighted and marked *New*, and turn grey once opened or marked as read. Both marks are private to that resident and change nothing for anyone else.
+- **First sign-in** (`EnsurePasswordChanged`) - a staff or agency account an admin created, or whose password an admin reset, must choose its own password before any other page opens; the given one stops working.
+- **Search** (`App\Support\Search`) - every search box ignores capitals and accents (Munoz finds Muñoz) and reads `%` and `_` as ordinary characters, on SQLite and PostgreSQL.
 - **In-app Notifications** (`App\Services\NotificationService`) - notifications use contextual `action_url` destinations, are pressable from the notification page and dashboard feed, mark themselves read on navigation, and support `read_at` timestamps. BHW and admin notifications open the exact registration, profiling form, recovery request, deletion request, or reactivation request.
 
 ### Account Deletion and Reactivation
@@ -413,10 +415,9 @@ PHP needs `mbstring`. If the whole suite stops with a memory error, run it with 
 
 - `phpstan-baseline.neon` records 38 type errors in older code, so `composer types:check` fails only on new ones. Remove entries as they are fixed; do not add any.
 - Household numbers given before December 2026 can repeat within a barangay. New ones cannot.
-- Migration `2026_12_01_000001` adds unique rules (one beneficiary row per person and program, one login per record, one claim a day). Where existing data breaks a rule it is skipped and logged: `php artisan data:check-unique` lists the rows, and `--apply` adds the rule once they are fixed.
-- The content security policy does not limit scripts yet; that needs a nonce on every inline script first.
+- Migration `2026_12_01_000001` adds unique rules (one beneficiary row per person and program, one login per record, one claim a day) and `2026_12_01_000003` the rule that a login's resident record exists. Where existing data breaks a rule it is skipped and logged: `php artisan data:check-unique` lists the rows, and `--apply` adds the rule once they are fixed. On SQLite the second one rebuilds `users` and refuses to run inside a transaction (that would delete what points at a user).
+- The script policy only reports for now (`CSP_SCRIPTS=report`): scripts that would be blocked are logged as "A script was outside the content policy". Once Render's log has none for a week or so, set `CSP_SCRIPTS=enforce`. Any new inline `<script>` needs `nonce="{{ Vite::cspNonce() }}"`.
 - The container runs `php artisan serve` as root, one request at a time. Fine for a demo; move to nginx or FrankenPHP before real use.
-- Search is not accent-insensitive.
 - The sign-in and sign-up copy is English only, so the language switcher is not shown on those pages yet.
 - The Privacy Notice and Terms of Use are drafts awaiting review.
 - Claim schedules notify beneficiaries when a date is posted or cancelled, but there is no reminder the day before: that needs a scheduled job, and Render's free plan has no cron.

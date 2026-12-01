@@ -93,7 +93,7 @@ export function ScheduleList({
                             {showProgram && schedule.program_title && (
                                 <Link
                                     href={`/programs/${schedule.program_id}`}
-                                    className="block text-sm text-primary underline-offset-4 hover:underline"
+                                    className="tap block text-sm text-primary underline-offset-4 hover:underline"
                                 >
                                     {schedule.program_title}
                                 </Link>

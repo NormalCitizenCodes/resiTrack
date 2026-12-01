@@ -291,7 +291,7 @@ export default function ResidentsIndex({
                                         <div className="flex flex-wrap items-center gap-2">
                                             <Link
                                                 href={`/residents/${resident.id}`}
-                                                className="hover:underline"
+                                                className="tap hover:underline"
                                                 onClick={(event) =>
                                                     event.stopPropagation()
                                                 }

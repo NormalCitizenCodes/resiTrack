@@ -405,7 +405,7 @@ export default function SectorLists({
                                     <TableCell>
                                         <Link
                                             href={`/residents/${row.id}`}
-                                            className="font-medium hover:underline"
+                                            className="tap font-medium hover:underline"
                                         >
                                             {row.full_name}
                                         </Link>

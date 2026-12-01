@@ -398,7 +398,7 @@ function MatchRecords({
                                 <li key={form.url}>
                                     <Link
                                         href={form.url}
-                                        className="font-medium hover:underline"
+                                        className="tap font-medium hover:underline"
                                     >
                                         {form.name}
                                     </Link>{' '}
@@ -428,7 +428,7 @@ function MatchRecords({
                     ).map(([action, label]) => (
                         <label
                             key={action}
-                            className="flex items-center gap-2.5 text-sm"
+                            className="flex items-center gap-2.5 py-0.5 text-sm"
                         >
                             <input
                                 type="radio"
@@ -927,7 +927,7 @@ export default function ResidentRegistrationShow({
                                         {match.url ? (
                                             <Link
                                                 href={match.url}
-                                                className="font-medium hover:underline"
+                                                className="tap font-medium hover:underline"
                                             >
                                                 {match.name}
                                             </Link>

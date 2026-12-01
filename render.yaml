@@ -26,6 +26,8 @@ services:
         sync: false # php artisan key:generate --show
       - key: APP_URL
         sync: false # the real https://... URL Render assigns this service
+      - key: CSP_SCRIPTS
+        value: report # only logs; change to enforce once the log stays quiet (see README)
       - key: DB_CONNECTION
         value: pgsql
       - key: DB_HOST

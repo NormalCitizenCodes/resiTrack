@@ -10,7 +10,6 @@ use App\Services\GuestFormThrottle;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -162,7 +161,8 @@ class PasswordRecoveryController extends Controller
             'password' => ['required', 'string', Password::default(), 'confirmed'],
         ]);
 
-        $recoveryRequest->user->update(['password' => Hash::make($validated['password'])]);
+        // The person types it themselves at the desk, so there is nothing to replace later.
+        $recoveryRequest->user->forceFill(['password' => $validated['password'], 'must_change_password' => false])->save();
         $recoveryRequest->user->endSessions();
         $request->session()->forget($this->tokenKey($recoveryRequest));
 

@@ -100,7 +100,7 @@ export default function MyApplications({
                                             {t('programs.myApplications.empty')}{' '}
                                             <Link
                                                 href="/programs"
-                                                className="text-primary hover:underline"
+                                                className="tap text-primary hover:underline"
                                             >
                                                 {t(
                                                     'programs.myApplications.browse',
@@ -117,7 +117,7 @@ export default function MyApplications({
                                                 onClick={() =>
                                                     show(application.program_id)
                                                 }
-                                                className="text-left underline-offset-4 hover:underline"
+                                                className="tap text-left underline-offset-4 hover:underline"
                                             >
                                                 {application.program?.title ??
                                                     `Program #${application.program_id}`}

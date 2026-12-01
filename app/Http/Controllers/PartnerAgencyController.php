@@ -9,7 +9,6 @@ use App\Services\AuditLogger;
 use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -77,16 +76,15 @@ class PartnerAgencyController extends Controller
         $barangayId = $actor->isSuperAdmin() ? $validated['barangay_id'] : $actor->barangay_id;
         abort_unless($barangayId !== null, 422, 'Your account is not assigned to a barangay.');
 
-        $account = User::create([
+        $account = new User([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
             'role' => User::ROLE_PARTNER_AGENCY,
             'agency_id' => $validated['agency_id'],
             'barangay_id' => $barangayId,
             'is_active' => true,
-            'email_verified_at' => now(),
         ]);
+        $account->givePassword($validated['password']);
         $agency = PartnerAgency::findOrFail($account->agency_id);
         AuditLogger::record('partner_agency_account_created', 'users', $account->id, null, ['agency_id' => $agency->id, 'barangay_id' => $barangayId]);
         AuditLogger::record('partner_agency_barangay_assigned', 'users', $account->id, null, ['agency_id' => $agency->id, 'barangay_id' => $barangayId]);

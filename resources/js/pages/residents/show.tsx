@@ -167,7 +167,7 @@ function RelativeName({ person }: { person: Relative }) {
             {person.can_open ? (
                 <Link
                     href={`/residents/${person.id}`}
-                    className="font-medium hover:underline"
+                    className="tap font-medium hover:underline"
                 >
                     {person.name}
                 </Link>
@@ -360,7 +360,7 @@ export default function ResidentShow({
                                     <button
                                         type="button"
                                         onClick={copyId}
-                                        className="inline-flex items-center gap-1 rounded px-1 text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="tap inline-flex items-center gap-1 rounded px-1 text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                                         aria-label="Copy the Resident ID"
                                     >
                                         <Copy
@@ -458,7 +458,7 @@ export default function ResidentShow({
                                             alert.other.can_open ? (
                                                 <Link
                                                     href={`/residents/${alert.other.id}`}
-                                                    className="font-medium text-primary underline-offset-4 hover:underline"
+                                                    className="tap font-medium text-primary underline-offset-4 hover:underline"
                                                 >
                                                     {alert.other.name}
                                                 </Link>
@@ -684,7 +684,7 @@ export default function ResidentShow({
                                             >
                                                 <Link
                                                     href={`/residents/${member.id}`}
-                                                    className="text-sm font-medium hover:underline"
+                                                    className="tap text-sm font-medium hover:underline"
                                                 >
                                                     {member.name}
                                                     {!member.is_active && (
@@ -726,7 +726,7 @@ export default function ResidentShow({
                                         more.{' '}
                                         <Link
                                             href={`/households/${resident.household.id}`}
-                                            className="font-medium text-primary underline-offset-4 hover:underline"
+                                            className="tap font-medium text-primary underline-offset-4 hover:underline"
                                         >
                                             See the whole household
                                         </Link>
@@ -860,7 +860,7 @@ export default function ResidentShow({
                                                         verification.{' '}
                                                         <Link
                                                             href={`/sector-lists/${sector.code.toLowerCase()}?status=pending`}
-                                                            className="font-medium text-primary hover:underline"
+                                                            className="tap font-medium text-primary hover:underline"
                                                         >
                                                             Review on the{' '}
                                                             {sector.short_name}{' '}

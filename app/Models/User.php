@@ -32,6 +32,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $registration_id
  * @property string|null $google_id
  * @property bool $is_active
+ * @property bool $must_change_password
  * @property Carbon|null $deactivated_at
  * @property int|null $deactivated_by
  * @property Carbon|null $email_verified_at
@@ -69,6 +70,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     protected $attributes = [
         'is_active' => true,
+        'must_change_password' => false,
     ];
 
     protected static function booted(): void
@@ -107,6 +109,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
             'deactivated_at' => 'datetime',
             'last_login_at' => 'datetime',
             'onboarding_dismissed_at' => 'datetime',
@@ -208,6 +211,15 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
                 ->when($exceptSessionId !== null, fn ($query) => $query->where('id', '!=', $exceptSessionId))
                 ->delete();
         }
+    }
+
+    /**
+     * A password an admin chose: it works once, then EnsurePasswordChanged asks for their own.
+     * Not mass-fillable, so no form can clear it.
+     */
+    public function givePassword(string $password): void
+    {
+        $this->forceFill(['password' => $password, 'must_change_password' => true])->save();
     }
 
     public function isPendingProfiling(): bool

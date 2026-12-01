@@ -243,7 +243,7 @@ export default function HouseholdsIndex({
                                     <TableCell className="font-medium">
                                         <Link
                                             href={`/households/${household.id}`}
-                                            className="hover:underline"
+                                            className="tap hover:underline"
                                         >
                                             {household.family_name
                                                 ? `${household.family_name} household`

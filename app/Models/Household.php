@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Search;
 use Database\Factories\HouseholdFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -93,7 +94,7 @@ class Household extends Model
     /**
      * Households a search term points at. The barangay says "the Pollich household", so any
      * member's name finds it (first, middle or last), as do the number and the address. Every
-     * word typed must match one of those, and capital letters never matter.
+     * word typed must match one of those, and capital letters and accents never matter.
      *
      * @param  Builder<Household>  $query
      * @return Builder<Household>
@@ -101,13 +102,12 @@ class Household extends Model
     public function scopeMatching(Builder $query, string $term): Builder
     {
         foreach (Resident::searchWords($term) as $word) {
-            $query->where(fn (Builder $inner) => $inner
-                ->whereLike('household_number', "%{$word}%")
-                ->orWhereLike('address', "%{$word}%")
-                ->orWhereHas('residents', fn (Builder $member) => $member->where(fn (Builder $name) => $name
-                    ->whereLike('first_name', "%{$word}%")
-                    ->orWhereLike('middle_name', "%{$word}%")
-                    ->orWhereLike('last_name', "%{$word}%"))));
+            $query->where(function (Builder $inner) use ($word): void {
+                Search::contains($inner, ['household_number', 'address'], $word);
+                $members = Resident::query()->whereNotNull('household_id')->select('household_id');
+                Search::contains($members, ['first_name', 'middle_name', 'last_name'], $word);
+                $inner->orWhereIn('id', $members);
+            });
         }
 
         return $query;
@@ -163,7 +163,7 @@ class Household extends Model
         $words = Resident::searchWords($term);
 
         return $this->residents
-            ->filter(fn (Resident $member) => $words !== [] && collect($words)->every(fn ($word) => mb_stripos($member->full_name, $word) !== false))
+            ->filter(fn (Resident $member) => $words !== [] && collect($words)->every(fn ($word) => Search::has($member->full_name, $word)))
             ->map(fn (Resident $member) => $member->full_name)
             ->values()
             ->all();

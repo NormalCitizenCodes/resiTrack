@@ -142,6 +142,7 @@ class ActivityLogPresenter
             'account_reactivated|users' => ['Reactivated a resident\'s login account', null, null, null],
             'move_account|users' => ['Moved a login to the kept record of', $value('name'), null, $value('resident_id') ? '/residents/'.$value('resident_id') : null],
             'self_deactivate|users' => ['Deactivated their own staff account', null, null, null],
+            'choose_password|users' => ['Chose their own password', null, null, null],
             'password_reset|users' => ['Set a new password for', $value('name'), null, null],
             'submit|registration_submissions' => [$value('resubmitted') ? 'Sent their corrected registration form' : 'Sent their registration form', null, null, null],
             'approve|registration_submissions' => ['Approved the online registration of', $value('name'), trim(($value('verified_sectors') ? 'Verified: '.$value('verified_sectors').'. ' : '').($value('seen_in_person') ? 'Proof seen in person: '.$value('seen_in_person').'. ' : '').($value('duplicate_note') ?? '')) ?: null, $value('resident_id') ? '/residents/'.$value('resident_id') : null],

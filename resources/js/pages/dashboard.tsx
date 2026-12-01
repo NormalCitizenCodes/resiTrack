@@ -459,7 +459,7 @@ export default function Dashboard({
                                                             {isStaff ? (
                                                                 <Link
                                                                     href={`/residents?barangay_id=${barangay.id}`}
-                                                                    className="hover:underline"
+                                                                    className="tap hover:underline"
                                                                 >
                                                                     {
                                                                         barangay.name

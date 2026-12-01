@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ChevronDown,
+    Info,
     Pencil,
     UserMinus,
     UserPlus,
@@ -159,7 +160,7 @@ function LeaderCard({
                             <p className="text-base font-semibold">
                                 <Link
                                     href={`/residents/${leader.id}`}
-                                    className="hover:underline"
+                                    className="tap hover:underline"
                                 >
                                     {leader.name}
                                 </Link>
@@ -588,6 +589,23 @@ export default function HouseholdShow({
                         )}
                     </CardContent>
                 </Card>
+
+                {typeof declared === 'number' &&
+                    declared !== summary.members && (
+                        <div className="flex gap-3 rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
+                            <Info
+                                className="mt-0.5 size-4 shrink-0 text-warning-text"
+                                aria-hidden="true"
+                            />
+                            <p>
+                                {`The family said ${declared} ${declared === 1 ? 'member' : 'members'}, but ${summary.members} ${summary.members === 1 ? 'is' : 'are'} recorded here.`}
+                                {canWrite &&
+                                    (declared > summary.members
+                                        ? ' Add the people who are missing, or correct the number under Edit.'
+                                        : ' Correct the number under Edit, or take out anyone who moved away.')}
+                            </p>
+                        </div>
+                    )}
 
                 <Card>
                     <CardHeader>

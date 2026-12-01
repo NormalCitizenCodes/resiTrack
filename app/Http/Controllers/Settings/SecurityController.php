@@ -55,9 +55,7 @@ class SecurityController extends Controller
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
-        $request->user()->update([
-            'password' => $request->password,
-        ]);
+        $request->user()->forceFill(['password' => $request->password, 'must_change_password' => false])->save();
 
         // Every other device signs in again with the new password.
         $request->user()->endSessions($request->session()->getId());

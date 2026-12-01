@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\AuditLogger;
+use App\Support\Search;
 use Carbon\CarbonInterface;
 use Database\Factories\ResidentFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -267,16 +268,13 @@ class Resident extends Model
      */
     public static function searchWords(string $term): array
     {
-        // % and a lone _ are wildcards to the database, never part of what people look for.
-        $words = preg_split('/[\s,%]+/', trim($term), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-
-        return array_slice(array_values(array_filter($words, fn (string $word) => trim($word, '_') !== '')), 0, 6);
+        return array_slice(preg_split('/[\s,]+/', trim($term), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 6);
     }
 
     /**
      * Residents a search box points at: every word typed must match part of the name (first,
      * middle, last or suffix) or the resident ID, and with $contact also the PhilSys number
-     * or email. Capital letters never matter, on SQLite or Postgres.
+     * or email. Capital letters and accents never matter, on SQLite or Postgres.
      *
      * @param  Builder<Resident>  $query
      * @return Builder<Resident>
@@ -284,15 +282,10 @@ class Resident extends Model
     public function scopeMatching(Builder $query, string $term, bool $contact = true): Builder
     {
         foreach (self::searchWords($term) as $word) {
-            $query->where(fn (Builder $inner) => $inner
-                ->whereLike('first_name', "%{$word}%")
-                ->orWhereLike('middle_name', "%{$word}%")
-                ->orWhereLike('last_name', "%{$word}%")
-                ->orWhereLike('suffix', "%{$word}%")
-                ->orWhereLike('resident_id', '%'.(self::normalizeOfficialId($word) ?: $word).'%')
-                ->when($contact, fn (Builder $more) => $more
-                    ->orWhereLike('philsys_card_no', "%{$word}%")
-                    ->orWhereLike('email', "%{$word}%")));
+            $query->where(function (Builder $inner) use ($word, $contact): void {
+                Search::contains($inner, ['first_name', 'middle_name', 'last_name', 'suffix', ...($contact ? ['philsys_card_no', 'email'] : [])], $word);
+                $inner->orWhere(fn (Builder $id) => Search::contains($id, ['resident_id'], self::normalizeOfficialId($word) ?: $word));
+            });
         }
 
         return $query;

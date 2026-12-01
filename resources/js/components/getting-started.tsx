@@ -169,7 +169,7 @@ export function GettingStarted({ onboarding }: { onboarding: Onboarding }) {
                 Need more detail?{' '}
                 <Link
                     href="/help"
-                    className="font-medium text-foreground underline underline-offset-2"
+                    className="tap font-medium text-foreground underline underline-offset-2"
                 >
                     Open the Help guide
                 </Link>

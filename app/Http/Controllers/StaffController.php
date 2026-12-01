@@ -5,9 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Barangay;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Support\Search;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -31,10 +31,7 @@ class StaffController extends Controller
             ->when(! $user->isSuperAdmin(), fn ($q) => $q->where('barangay_id', $user->barangay_id))
             ->when($user->isSuperAdmin() ? $request->integer('barangay_id') : null, fn ($q, $barangayId) => $q->where('barangay_id', $barangayId))
             ->when($request->string('search')->trim()->value(), function ($q, $search) {
-                $q->where(function ($inner) use ($search) {
-                    $inner->whereLike('name', "%{$search}%")
-                        ->orWhereLike('email', "%{$search}%");
-                });
+                Search::contains($q, ['name', 'email'], $search);
             })
             ->orderBy('name')
             ->paginate(15, ['id', 'name', 'email', 'role', 'barangay_id', 'is_active', 'last_login_at'])
@@ -78,15 +75,14 @@ class StaffController extends Controller
                 : ['prohibited'],
         ]);
 
-        $staff = User::create([
+        $staff = new User([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
             'barangay_id' => $user->isSuperAdmin() ? $validated['barangay_id'] : $user->barangay_id,
             'is_active' => true,
-            'email_verified_at' => now(),
         ]);
+        $staff->givePassword($validated['password']);
 
         AuditLogger::record('create', 'users', $staff->id, null, ['name' => $staff->name, 'role' => $staff->role]);
 
@@ -125,7 +121,8 @@ class StaffController extends Controller
     /**
      * For a staff member locked out with no way to self-recover (their account email
      * isn't a real Google account, so "Continue with Google" can't help either): an
-     * admin sets a new temporary password directly, the same way Add Staff does.
+     * admin sets a new temporary password directly, the same way Add Staff does, and the
+     * person replaces it at their next sign-in.
      */
     public function resetPassword(Request $request, User $staff): RedirectResponse
     {
@@ -148,11 +145,11 @@ class StaffController extends Controller
 
         $validated = $request->validate(['password' => ['required', 'string', Password::default()]]);
 
-        $staff->update(['password' => Hash::make($validated['password'])]);
+        $staff->givePassword($validated['password']);
         $staff->endSessions();
 
         AuditLogger::record('password_reset', 'users', $staff->id, null, ['name' => $staff->name]);
 
-        return back()->with('success', "A new password was set for {$staff->name}.");
+        return back()->with('success', "A new password was set for {$staff->name}. They will choose their own when they sign in.");
     }
 }

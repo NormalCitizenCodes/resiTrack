@@ -229,6 +229,7 @@ class GoogleAuthController extends Controller
     {
         $user->forceFill([
             'password' => Hash::make(Str::random(40)),
+            'must_change_password' => false,
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,

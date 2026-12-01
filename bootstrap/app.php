@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\DropNestedQuery;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureRegistrationComplete;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\HandleAppearance;
@@ -48,6 +49,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleAppearance::class,
             EnsureAccountIsActive::class,
             HandleInertiaRequests::class,
+            EnsurePasswordChanged::class,
             AddLinkHeadersForPreloadedAssets::class,
             RunDailyHousekeeping::class,
         ]);

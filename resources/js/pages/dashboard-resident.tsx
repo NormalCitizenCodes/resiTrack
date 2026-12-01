@@ -156,7 +156,7 @@ function ProgramsForYouCard({
                             <button
                                 type="button"
                                 onClick={() => onOpen(program.id)}
-                                className="text-left font-semibold hover:underline"
+                                className="tap text-left font-semibold hover:underline"
                             >
                                 {program.title}
                             </button>
@@ -556,7 +556,7 @@ function ApplicationsCard({
                         {t('dashboard.applications.empty')}{' '}
                         <Link
                             href="/programs"
-                            className="text-primary hover:underline"
+                            className="tap text-primary hover:underline"
                         >
                             {t('dashboard.applications.browse')}
                         </Link>
@@ -882,7 +882,7 @@ function EmergencyAlert({ emergency }: { emergency: Emergency }) {
                 <div className="mt-2 flex flex-wrap items-center gap-3">
                     <Link
                         href="/announcements?type=emergency"
-                        className="text-sm font-semibold text-destructive hover:underline"
+                        className="tap text-sm font-semibold text-destructive hover:underline"
                     >
                         {t('dashboard.emergency.open')}
                     </Link>

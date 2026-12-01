@@ -7,6 +7,7 @@ use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\BarangayController;
 use App\Http\Controllers\BeneficiaryController;
 use App\Http\Controllers\ConcernController;
+use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentRequestController;
 use App\Http\Controllers\DuplicateAlertController;
@@ -35,6 +36,7 @@ use App\Http\Controllers\ResidentIdController;
 use App\Http\Controllers\ResidentRegistrationController;
 use App\Http\Controllers\SectorListController;
 use App\Http\Controllers\SeoController;
+use App\Http\Controllers\Settings\ChoosePasswordController;
 use App\Http\Controllers\StaffController;
 use Illuminate\Support\Facades\Route;
 
@@ -79,7 +81,20 @@ Route::middleware(['auth', 'throttle:resident-writes'])->group(function () {
     // reference data, and the registration form needs them before the account is approved.
     Route::get('psgc/regions', [PsgcController::class, 'regions'])->name('psgc.regions');
     Route::get('psgc/{code}/children', [PsgcController::class, 'children'])->name('psgc.children');
+
+    // In-app notifications, personal to whoever is signed in. Open to an account still waiting for
+    // approval too: that is where it hears that its form was sent back.
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->middleware('throttle:notifications')->name('notifications.read');
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->middleware('throttle:notifications')->name('notifications.read-all');
+
+    // The first sign-in of an account whose password an admin chose (EnsurePasswordChanged).
+    Route::get('choose-password', [ChoosePasswordController::class, 'edit'])->name('password.choose');
+    Route::post('choose-password', [ChoosePasswordController::class, 'update'])->middleware('throttle:password-change')->name('password.choose.store');
 });
+
+// Posted by browsers, with no session or form token (see CspReportController).
+Route::post('csp-report', CspReportController::class)->withoutMiddleware('web')->middleware('throttle:csp-reports')->name('csp-report');
 
 Route::middleware(['auth', 'registration.complete', 'verified', 'throttle:resident-writes'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -220,11 +235,6 @@ Route::middleware(['auth', 'registration.complete', 'verified', 'throttle:reside
         Route::post('announcements/{announcement}/end', [AnnouncementController::class, 'end'])->name('announcements.end');
         Route::delete('announcements/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
     });
-
-    // In-app notifications - personal to the authenticated user.
-    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->middleware('throttle:notifications')->name('notifications.read');
-    Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->middleware('throttle:notifications')->name('notifications.read-all');
 
     Route::middleware('role:resident')->group(function () {
         Route::get('settings/account', [AccountDeletionRequestController::class, 'create'])->name('account-deletion.create');

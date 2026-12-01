@@ -15,6 +15,7 @@ use App\Services\PregnancyStatus;
 use App\Services\RegistrationApproval;
 use App\Services\RegistrationMatcher;
 use App\Services\SectorClassificationService;
+use App\Support\Search;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -53,13 +54,7 @@ class ResidentRegistrationController extends Controller
             ->with('barangay:id,name')
             ->when(! $user->isSuperAdmin(), fn ($query) => $query->where('users.barangay_id', $user->barangay_id))
             ->when($search !== '', function ($query) use ($search) {
-                $query->where(function ($inner) use ($search) {
-                    $inner->whereLike('name', "%{$search}%")
-                        ->orWhereLike('email', "%{$search}%")
-                        ->orWhereLike('registration_id', "%{$search}%")
-                        ->orWhereLike('first_name', "%{$search}%")
-                        ->orWhereLike('last_name', "%{$search}%");
-                });
+                Search::contains($query, ['name', 'email', 'registration_id', 'first_name', 'last_name'], $search);
             })
             // Forms to review first (longest waiting on top), then ones sent back, then accounts
             // with no form yet, then the ones that were not accepted.

@@ -2,6 +2,7 @@ import { Form as InertiaForm, Head, router, useForm } from '@inertiajs/react';
 import { Plus, Power, UserPlus } from 'lucide-react';
 import type { FormEventHandler } from 'react';
 import { confirmDialog } from '@/components/confirm-dialog';
+import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -154,6 +155,9 @@ export default function PartnerAgencies({
                                             )
                                         }
                                     />
+                                    <InputError
+                                        message={accountForm.errors.email}
+                                    />
                                 </div>
                                 <div className="grid min-w-0 gap-2">
                                     <Label>Temporary Password</Label>
@@ -167,6 +171,13 @@ export default function PartnerAgencies({
                                                 e.target.value,
                                             )
                                         }
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                        They choose their own the first time
+                                        they sign in.
+                                    </p>
+                                    <InputError
+                                        message={accountForm.errors.password}
                                     />
                                 </div>
                                 <div className="grid min-w-0 gap-2">

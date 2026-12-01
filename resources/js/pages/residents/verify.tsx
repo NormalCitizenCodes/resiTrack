@@ -169,7 +169,7 @@ export default function VerifyResident({
                                                         <span>
                                                             <Link
                                                                 href={`/programs/${program.id}`}
-                                                                className="underline underline-offset-4"
+                                                                className="tap underline underline-offset-4"
                                                             >
                                                                 {program.title}
                                                             </Link>

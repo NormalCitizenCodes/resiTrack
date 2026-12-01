@@ -1,5 +1,6 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
+    Bell,
     CircleAlert,
     Clock,
     FileText,
@@ -11,6 +12,7 @@ import {
 import { useState } from 'react';
 import type { FormEventHandler } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import { confirmDialog } from '@/components/confirm-dialog';
 import { FormProgress } from '@/components/form-progress';
 import type { FormSection } from '@/components/form-progress';
 import InputError from '@/components/input-error';
@@ -354,8 +356,9 @@ function HouseholdSection({
 function RegistrationForm(props: Props) {
     const { t } = useTranslation();
     useComfortableScale();
+    const unread = usePage().props.unreadNotifications;
     const { submission } = props;
-    const { data, setData, post, processing, errors, transform } =
+    const { data, setData, post, processing, errors, transform, isDirty } =
         useForm<FormFields>(initialFields(props));
 
     const fields: FieldsProps = {
@@ -561,6 +564,45 @@ function RegistrationForm(props: Props) {
                     </span>
                 </div>
                 <div className="flex items-center gap-1">
+                    <Button
+                        asChild
+                        variant="ghost"
+                        size="icon"
+                        className="relative"
+                    >
+                        <Link
+                            href="/notifications"
+                            aria-label={
+                                unread > 0
+                                    ? `${t('notifications.title')}: ${t('notifications.unread', { count: unread })}`
+                                    : t('notifications.title')
+                            }
+                            onClick={(event) => {
+                                // What is typed here lives only on this page until it is sent.
+                                if (!isDirty) {
+                                    return;
+                                }
+
+                                event.preventDefault();
+                                void confirmDialog({
+                                    title: t('rbi.leaveTitle'),
+                                    description: t('rbi.leaveText'),
+                                    confirmLabel: t('rbi.leaveConfirm'),
+                                }).then(
+                                    (ok) =>
+                                        ok && router.visit('/notifications'),
+                                );
+                            }}
+                        >
+                            <Bell className="size-4" />
+                            {unread > 0 && (
+                                <span
+                                    aria-hidden="true"
+                                    className="absolute top-1 right-1 size-2 rounded-full bg-destructive"
+                                />
+                            )}
+                        </Link>
+                    </Button>
                     <LanguageSwitcher />
                     <Button asChild variant="ghost" size="sm">
                         <Link href={logout()} as="button">
@@ -752,7 +794,7 @@ function RegistrationForm(props: Props) {
                                                 <div
                                                     key={document.id}
                                                     className={cn(
-                                                        'flex items-center gap-2 rounded-md border px-3 py-2 text-sm',
+                                                        'flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm',
                                                         removing &&
                                                             'opacity-60',
                                                     )}
@@ -763,7 +805,7 @@ function RegistrationForm(props: Props) {
                                                         target="_blank"
                                                         rel="noreferrer"
                                                         className={cn(
-                                                            'min-w-0 flex-1 truncate hover:underline',
+                                                            'tap min-w-0 flex-1 basis-32 truncate hover:underline',
                                                             removing &&
                                                                 'line-through',
                                                         )}

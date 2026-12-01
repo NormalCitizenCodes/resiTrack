@@ -115,10 +115,6 @@ it('keeps a household to the zones and numbers of its own barangay', function ()
     $this->put("/households/{$first->id}", [...$form, 'household_number' => 'HH-9'])->assertSessionHasNoErrors();
 });
 
-it('does not treat typed symbols as wildcards', function (string $term) {
-    expect(Resident::searchWords($term))->toBe([]);
-})->with(['%', '_', '% _ %', '___']);
-
 it('lets only the super admin set an admin\'s password', function () {
     $peer = User::factory()->create(['role' => User::ROLE_BARANGAY_ADMIN, 'barangay_id' => $this->b22->id]);
 

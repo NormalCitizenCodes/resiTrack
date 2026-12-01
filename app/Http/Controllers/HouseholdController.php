@@ -11,6 +11,7 @@ use App\Models\WellbeingLevel;
 use App\Services\AuditLogger;
 use App\Services\FamilyTies;
 use App\Services\PsgcAddress;
+use App\Support\Search;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -77,7 +78,7 @@ class HouseholdController extends Controller
         // A search by first name also says who matched, since the row shows only the family name.
         $households->through(function (Household $household) use ($search) {
             $familyName = $household->familyName();
-            $explained = $familyName !== null && collect(Resident::searchWords($search))->every(fn ($word) => mb_stripos($familyName, $word) !== false);
+            $explained = $familyName !== null && collect(Resident::searchWords($search))->every(fn ($word) => Search::has($familyName, $word));
 
             $household->setAttribute('family_name', $familyName);
             $household->setAttribute('matched_members', $search !== '' && ! $explained ? array_slice($household->membersMatching($search), 0, 2) : []);

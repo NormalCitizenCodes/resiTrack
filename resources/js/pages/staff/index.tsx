@@ -88,10 +88,10 @@ function ResetPasswordDialog({
                 <DialogHeader>
                     <DialogTitle>Reset password for {member.name}</DialogTitle>
                     <DialogDescription>
-                        Sets a new temporary password directly. Use this when
-                        they have no way to recover it themselves, otherwise
-                        Account Recovery is the safer path since it verifies
-                        them first.
+                        Sets a new temporary password, which they replace with
+                        their own the next time they sign in. Use this when they
+                        have no way to recover it themselves, otherwise Account
+                        Recovery is the safer path since it verifies them first.
                     </DialogDescription>
                 </DialogHeader>
 

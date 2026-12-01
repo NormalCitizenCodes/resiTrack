@@ -272,7 +272,7 @@ export function ErrorScreen({
                     </a>
                     <a
                         href="/"
-                        className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+                        className="tap flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
                     >
                         <ArrowLeft className="size-4" aria-hidden="true" /> Back
                         to Home
@@ -328,7 +328,7 @@ export function ErrorScreen({
                                 <li key={link.href}>
                                     <a
                                         href={link.href}
-                                        className="flex items-center gap-2 hover:text-foreground"
+                                        className="tap flex items-center gap-2 hover:text-foreground"
                                     >
                                         <link.icon
                                             className="size-4"

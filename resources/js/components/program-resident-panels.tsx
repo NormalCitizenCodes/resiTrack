@@ -193,7 +193,7 @@ function ApplicationTimeline({
                     <p>{t('programs.rejectedHelp')}</p>
                     <Link
                         href="/programs"
-                        className="mt-1 inline-block font-medium text-primary hover:underline"
+                        className="tap mt-1 inline-block font-medium text-primary hover:underline"
                     >
                         {t('programs.rejectedBrowse')}
                     </Link>

@@ -160,7 +160,7 @@ function ResidentCard({
                     <Link
                         href={`/residents/${resident.id}`}
                         className={cn(
-                            'font-medium hover:underline',
+                            'tap font-medium hover:underline',
                             nameDiffers && 'rounded bg-warning/25 px-1',
                         )}
                     >

@@ -84,7 +84,7 @@ function ConcernCard({
                             {concern.resident ? (
                                 <Link
                                     href={`/residents/${concern.resident.id}`}
-                                    className="font-medium underline-offset-4 hover:underline"
+                                    className="tap font-medium underline-offset-4 hover:underline"
                                 >
                                     {concern.resident.full_name}
                                 </Link>
@@ -94,7 +94,7 @@ function ConcernCard({
                             {concern.resident?.contact_number && (
                                 <a
                                     href={`tel:${concern.resident.contact_number.replace(/[^0-9+]/g, '')}`}
-                                    className="ml-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                                    className="tap ml-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
                                 >
                                     <Phone
                                         className="size-3"

@@ -208,7 +208,7 @@ export default function ActivityLog({
                                                             ),
                                                         })
                                                     }
-                                                    className="text-left font-medium underline-offset-4 hover:underline"
+                                                    className="tap text-left font-medium underline-offset-4 hover:underline"
                                                 >
                                                     {line.name}
                                                 </button>
@@ -481,7 +481,7 @@ export default function ActivityLog({
                                             {entry.link && (
                                                 <Link
                                                     href={entry.link}
-                                                    className="flex shrink-0 items-center gap-0.5 self-start text-xs font-medium text-primary underline-offset-4 hover:underline"
+                                                    className="tap flex shrink-0 items-center gap-0.5 self-start text-xs font-medium text-primary underline-offset-4 hover:underline"
                                                 >
                                                     Open{' '}
                                                     <ArrowUpRight

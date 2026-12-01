@@ -122,7 +122,7 @@ export function RequestProgress({
                 type="button"
                 onClick={() => setOpen((value) => !value)}
                 aria-expanded={open}
-                className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+                className="tap text-xs font-medium text-primary underline-offset-4 hover:underline"
             >
                 {open ? t('timeline.hide') : t('timeline.show')}
             </button>

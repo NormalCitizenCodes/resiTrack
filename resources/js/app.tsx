@@ -7,6 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
+import NotificationsLayout from '@/layouts/notifications-layout';
 import ProgramsLayout from '@/layouts/programs-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
@@ -42,6 +43,8 @@ createInertiaApp({
                 return AuthLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
+            case name === 'notifications/index':
+                return NotificationsLayout;
             case name === 'programs/index' || name === 'programs/show':
                 return ProgramsLayout;
             default:

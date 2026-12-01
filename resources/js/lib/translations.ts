@@ -535,6 +535,11 @@ const en: Dictionary = {
     'rbi.update': 'Save changes',
     'rbi.select': 'Select...',
     'rbi.logout': 'Log out',
+    'rbi.backToForm': 'Back to my form',
+    'rbi.leaveTitle': 'Leave this form?',
+    'rbi.leaveText':
+        'What you changed has not been sent yet and will be lost. Send the form first to keep it.',
+    'rbi.leaveConfirm': 'Leave anyway',
     'rbi.inPerson':
         'Cannot do this online? Visit your Barangay Hall and a BHW will register you in person.',
     'rbi.sectionContact': 'Contact & Socio-economic',
@@ -1164,6 +1169,11 @@ const fil: Dictionary = {
     'rbi.update': 'I-save ang mga pagbabago',
     'rbi.select': 'Pumili...',
     'rbi.logout': 'Mag-log out',
+    'rbi.backToForm': 'Bumalik sa aking form',
+    'rbi.leaveTitle': 'Iiwan ang form na ito?',
+    'rbi.leaveText':
+        'Hindi pa naipapadala ang mga binago mo at mawawala ang mga ito. Ipadala muna ang form para hindi mawala.',
+    'rbi.leaveConfirm': 'Umalis pa rin',
     'rbi.inPerson':
         'Hindi kaya online? Pumunta sa Barangay Hall at irerehistro ka ng isang BHW.',
     'rbi.sectionContact': 'Contact at Kabuhayan',
@@ -1796,6 +1806,11 @@ const ceb: Dictionary = {
     'rbi.update': 'I-save ang mga kausaban',
     'rbi.select': 'Pagpili...',
     'rbi.logout': 'Mag-log out',
+    'rbi.backToForm': 'Balik sa akong form',
+    'rbi.leaveTitle': 'Biyaan kini nga form?',
+    'rbi.leaveText':
+        'Wala pa mapadala ang imong giusab ug mawala kini. Ipadala una ang form aron dili mawala.',
+    'rbi.leaveConfirm': 'Mobiya gihapon',
     'rbi.inPerson':
         'Dili makaya online? Adto sa Barangay Hall ug irehistro ka sa usa ka BHW.',
     'rbi.sectionContact': 'Contact ug Panginabuhi',
