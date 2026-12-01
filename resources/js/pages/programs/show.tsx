@@ -15,6 +15,7 @@ import {
     removeSchedule,
 } from '@/components/program-schedules';
 import type { ProgramSchedule } from '@/components/program-schedules';
+import { RemoveBeneficiary } from '@/components/remove-beneficiary';
 import { SectorBadges } from '@/components/sector-badges';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -51,6 +52,8 @@ type Props = {
     canRecordClaims?: boolean;
     today?: string;
     myClaims?: { id: number; claimed_on: string }[];
+    /** Why nobody can apply now, or null when the program is open. */
+    closedReason?: string | null;
 };
 
 export default function ProgramShow(props: Props) {
@@ -58,7 +61,7 @@ export default function ProgramShow(props: Props) {
         program,
         isOwner,
         applications,
-        beneficiaries,
+        beneficiaries: allBeneficiaries,
         eligibleResidents,
         barangayApplications,
         myApplication,
@@ -70,7 +73,12 @@ export default function ProgramShow(props: Props) {
         myClaims = [],
     } = props;
     const endorsedIds = new Set(
-        (barangayApplications ?? []).map((a) => a.resident_id),
+        (barangayApplications ?? [])
+            .filter((a) => a.status !== 'removed')
+            .map((a) => a.resident_id),
+    );
+    const beneficiaries = allBeneficiaries?.filter(
+        (b) => b.status === 'active',
     );
 
     const review = (
@@ -103,7 +111,8 @@ export default function ProgramShow(props: Props) {
     const remove = () => {
         void confirmDialog({
             title: `Delete “${program.title}”?`,
-            description: 'This cannot be undone.',
+            description:
+                'This cannot be undone. A program that has beneficiaries is closed instead, so their records are kept.',
             confirmLabel: 'Delete',
             destructive: true,
         }).then((ok) => ok && router.delete(`/programs/${program.id}`));
@@ -165,6 +174,7 @@ export default function ProgramShow(props: Props) {
                         program={program}
                         myApplication={myApplication}
                         isEligible={isEligible}
+                        closed={Boolean(props.closedReason)}
                         schedules={schedules}
                         myClaims={myClaims}
                         onApply={applySelf}
@@ -308,6 +318,15 @@ export default function ProgramShow(props: Props) {
                                     >
                                         {beneficiary.resident?.full_name ??
                                             `Resident #${beneficiary.resident_id}`}
+                                        <RemoveBeneficiary
+                                            programId={program.id}
+                                            beneficiaryId={beneficiary.id}
+                                            name={
+                                                beneficiary.resident
+                                                    ?.full_name ??
+                                                'this resident'
+                                            }
+                                        />
                                     </Badge>
                                 ))}
                             </div>
@@ -316,10 +335,10 @@ export default function ProgramShow(props: Props) {
                 )}
 
                 {/* Agency: who has claimed */}
-                {isOwner && beneficiaries && beneficiaries.length > 0 && (
+                {isOwner && allBeneficiaries && allBeneficiaries.length > 0 && (
                     <ProgramClaims
                         programId={program.id}
-                        beneficiaries={beneficiaries}
+                        beneficiaries={allBeneficiaries}
                         claims={claims}
                         days={schedules}
                         today={today}
@@ -341,6 +360,11 @@ export default function ProgramShow(props: Props) {
                                 Residents matched to this program's target
                                 sectors. Endorse them to submit an application
                                 on their behalf.
+                                {props.closedReason && (
+                                    <span className="mt-1 block font-medium text-foreground">
+                                        {props.closedReason}
+                                    </span>
+                                )}
                             </p>
                             <Table>
                                 <TableHeader>
@@ -391,10 +415,9 @@ export default function ProgramShow(props: Props) {
                                                     <Button
                                                         size="sm"
                                                         variant="outline"
-                                                        disabled={
-                                                            program.status !==
-                                                            'active'
-                                                        }
+                                                        disabled={Boolean(
+                                                            props.closedReason,
+                                                        )}
                                                         onClick={() =>
                                                             endorse(resident)
                                                         }

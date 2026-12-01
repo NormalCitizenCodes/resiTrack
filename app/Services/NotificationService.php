@@ -216,6 +216,15 @@ class NotificationService
         User::query()
             ->where('role', User::ROLE_PARTNER_AGENCY)
             ->where('agency_id', $program->agency_id)
+            // An account tied to one barangay reviews that barangay's applicants only.
+            ->where(fn ($query) => $query->whereNull('barangay_id')->orWhere('barangay_id', $resident->barangay_id))
+            // Applying, cancelling and applying again is one piece of news a day, not a flood.
+            ->whereNotIn('id', AppNotification::query()
+                ->where('type', 'program_match')
+                ->where('resident_id', $resident->id)
+                ->where('action_url', route('programs.show', $program))
+                ->where('created_at', '>=', now()->subDay())
+                ->select('user_id'))
             ->get(['id'])
             ->each(fn (User $agencyUser) => self::notify(
                 $agencyUser->id,
@@ -257,7 +266,8 @@ class NotificationService
 
         $residentIds = Resident::query()
             ->where('is_active', true)
-            ->where('barangay_id', $announcement->barangay_id)
+            // No barangay means the super admin posted it for the whole city.
+            ->when($announcement->barangay_id !== null, fn ($q) => $q->where('barangay_id', $announcement->barangay_id))
             ->when($targetSectorIds->isNotEmpty(), fn ($q) => $q->whereHas(
                 'sectors',
                 fn ($s) => $s->whereIn('vulnerability_sectors.id', $targetSectorIds)

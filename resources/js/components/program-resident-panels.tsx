@@ -23,6 +23,7 @@ const STATUS_VARIANT: Record<
     pending: 'default',
     inactive: 'outline',
     rejected: 'destructive',
+    removed: 'outline',
     expired: 'destructive',
 };
 
@@ -159,7 +160,7 @@ function ApplicationTimeline({
         : null;
 
     const steps: TimelineStep[] =
-        application.status === 'rejected'
+        application.status === 'rejected' || application.status === 'removed'
             ? [
                   {
                       label: t('programs.step.applied'),
@@ -167,7 +168,10 @@ function ApplicationTimeline({
                       state: 'done',
                   },
                   { label: t('programs.step.review'), state: 'done' },
-                  { label: t('programs.step.rejected'), state: 'stopped' },
+                  {
+                      label: t(`programs.step.${application.status}`),
+                      state: 'stopped',
+                  },
               ]
             : buildSteps(
                   [
@@ -208,6 +212,7 @@ export function ResidentProgramPanels({
     program,
     myApplication,
     isEligible,
+    closed = false,
     schedules,
     myClaims,
     onApply,
@@ -216,6 +221,8 @@ export function ResidentProgramPanels({
     program: Program;
     myApplication?: ProgramApplication | null;
     isEligible?: boolean;
+    /** Nobody can apply now: not open, past its dates, or full. */
+    closed?: boolean;
     schedules: ProgramSchedule[];
     myClaims: { id: number; claimed_on: string }[];
     onApply: () => void;
@@ -227,6 +234,10 @@ export function ResidentProgramPanels({
     const full =
         program.slots_available > 0 &&
         program.slots_filled >= program.slots_available;
+
+    const cannotApply = closed || full || program.status !== 'active';
+    const applyAgain =
+        myApplication?.status === 'removed' && isEligible && !cannotApply;
 
     return (
         <>
@@ -248,6 +259,11 @@ export function ResidentProgramPanels({
                                     </p>
                                 </div>
                             )}
+                            {applyAgain && (
+                                <Button onClick={onApply}>
+                                    {t('programs.applyAgain')}
+                                </Button>
+                            )}
                             {myApplication.status === 'pending' && (
                                 <div className="space-y-2">
                                     <p className="text-xs text-muted-foreground">
@@ -265,11 +281,20 @@ export function ResidentProgramPanels({
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <p className="text-sm text-muted-foreground">
                                 {t('programs.qualify')}
+                                {cannotApply && (
+                                    <span className="mt-1 block font-medium text-foreground">
+                                        {t(
+                                            full
+                                                ? 'programs.closed.full'
+                                                : 'programs.closed.ended',
+                                        )}
+                                    </span>
+                                )}
                             </p>
                             <Button
                                 size="lg"
                                 onClick={onApply}
-                                disabled={program.status !== 'active' || full}
+                                disabled={cannotApply}
                             >
                                 {t('programs.applyNow')}
                             </Button>

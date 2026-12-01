@@ -128,6 +128,8 @@ function AnnouncementCard({
     }, [content, open]);
     const author = announcement.author?.name ?? 'Barangay';
     const emergency = type === 'emergency';
+    // A city-wide post shows to barangay admins too, but only the super admin changes it.
+    const canEdit = canManage && announcement.can_edit !== false;
     const active = announcement.is_active !== false;
     const unread = isResident && !announcement.is_read;
     const read = isResident && Boolean(announcement.is_read);
@@ -208,6 +210,11 @@ function AnnouncementCard({
                                         {t('announcements.pinned')}
                                     </span>
                                 )}
+                                {announcement.barangay_id === null && (
+                                    <Badge variant="outline">
+                                        {t('announcements.cityWide')}
+                                    </Badge>
+                                )}
                                 {announcement.sectors &&
                                 announcement.sectors.length > 0 ? (
                                     <SectorBadges
@@ -258,7 +265,7 @@ function AnnouncementCard({
                                     )}
                                 </Button>
                             )}
-                            {canManage && emergency && active && (
+                            {canEdit && emergency && active && (
                                 <Button
                                     variant="outline"
                                     size="sm"
@@ -269,7 +276,7 @@ function AnnouncementCard({
                                     End now
                                 </Button>
                             )}
-                            {canManage && (
+                            {canEdit && (
                                 <>
                                     <Button
                                         asChild

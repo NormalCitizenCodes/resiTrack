@@ -194,6 +194,8 @@ export type Beneficiary = {
 
 export type Announcement = {
     id: number;
+    /** False on a post this viewer may read but not change (a city-wide post, for barangay admins). */
+    can_edit?: boolean;
     posted_by: number | null;
     barangay_id: number | null;
     title: string;

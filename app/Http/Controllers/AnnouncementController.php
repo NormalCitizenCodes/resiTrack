@@ -54,6 +54,7 @@ class AnnouncementController extends Controller
         return Inertia::render('announcements/index', [
             'announcements' => $page->through(fn (Announcement $announcement) => $announcement
                 ->setAttribute('is_active', $announcement->expires_at === null || $announcement->expires_at->isFuture())
+                ->setAttribute('can_edit', $canManage && ($user->isSuperAdmin() || $announcement->barangay_id === $user->barangay_id))
                 ->setAttribute('is_read', $states->get($announcement->id)?->read_at !== null)
                 ->setAttribute('is_pinned', $states->get($announcement->id)?->pinned_at !== null)),
             'canManage' => $canManage,
@@ -63,10 +64,11 @@ class AnnouncementController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('announcements/create', [
             'sectors' => VulnerabilitySector::orderBy('id')->get(['id', 'code', 'sector_name']),
+            'cityWide' => $request->user()->barangay_id === null,
             'today' => self::manilaToday(),
         ]);
     }
@@ -259,8 +261,8 @@ class AnnouncementController extends Controller
 
     /**
      * The posts a user may see: staff their own barangay's (the super admin all), residents active
-     * posts for their barangay that are broadcasts or aimed at one of their sectors, and partner
-     * agencies active broadcasts.
+     * posts for their barangay (or the whole city) that are broadcasts or aimed at one of their
+     * sectors, and partner agencies active broadcasts of their barangay.
      *
      * @return Builder<Announcement>
      */
@@ -269,7 +271,7 @@ class AnnouncementController extends Controller
         $query = Announcement::query();
 
         if ($user->isBarangayStaff()) {
-            return $query->when(! $user->isSuperAdmin(), fn ($q) => $q->where('barangay_id', $user->barangay_id));
+            return $query->reaching($user->isSuperAdmin() ? null : $user->barangay_id);
         }
 
         $active = fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>=', Carbon::now());
@@ -277,7 +279,7 @@ class AnnouncementController extends Controller
         if ($user->role === 'resident') {
             $sectorIds = $this->residentSectorIds($user);
 
-            return $query->where('barangay_id', $user->barangay_id)
+            return $query->reaching($user->barangay_id ?? 0)
                 ->where(function ($q) use ($sectorIds) {
                     $q->whereDoesntHave('sectors')
                         ->orWhereHas('sectors', fn ($s) => $s->whereIn('vulnerability_sectors.id', $sectorIds));
@@ -285,7 +287,7 @@ class AnnouncementController extends Controller
                 ->where($active);
         }
 
-        return $query->whereDoesntHave('sectors')->where($active);
+        return $query->reaching($user->barangay_id)->whereDoesntHave('sectors')->where($active);
     }
 
     /** Staff change only their own barangay's posts (the super admin, any). */

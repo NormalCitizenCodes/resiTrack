@@ -8,12 +8,12 @@ use App\Models\ProgramApplication;
 use App\Models\Resident;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\BeneficiaryService;
 use App\Services\NotificationService;
 use App\Services\ProgramEligibilityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,7 +23,10 @@ class ProgramApplicationController extends Controller
     /** The optional message an applicant can attach, and change while the application is pending. */
     private const NOTES_RULES = ['notes' => ['nullable', 'string', 'max:500']];
 
-    public function __construct(private readonly ProgramEligibilityService $eligibility) {}
+    public function __construct(
+        private readonly ProgramEligibilityService $eligibility,
+        private readonly BeneficiaryService $beneficiaries,
+    ) {}
 
     /**
      * Apply to a program - a resident for themselves, or barangay staff endorsing
@@ -33,17 +36,23 @@ class ProgramApplicationController extends Controller
     {
         $user = $request->user();
 
-        if ($program->status !== 'active') {
-            return back()->with('error', 'This program is not accepting applications.');
-        }
-
         $resident = $this->resolveApplicant($request, $user);
 
         if (! $resident) {
             return back()->with('error', 'No resident record is linked to this application.');
         }
 
-        if ($program->applications()->where('resident_id', $resident->id)->exists()) {
+        if (! $resident->is_active) {
+            return back()->with('error', 'This resident record is not active, so it cannot apply to programs.');
+        }
+
+        if ($closed = $program->closedReason()) {
+            return back()->with('error', $closed);
+        }
+
+        $earlier = $program->applications()->where('resident_id', $resident->id)->first();
+
+        if ($earlier !== null && $earlier->status !== ProgramApplication::STATUS_REMOVED) {
             return back()->with('error', "{$resident->full_name} has already applied to this program.");
         }
 
@@ -51,10 +60,12 @@ class ProgramApplicationController extends Controller
             return back()->with('error', "{$resident->full_name} does not belong to a sector targeted by this program.");
         }
 
-        $application = ProgramApplication::create([
+        // Someone taken off the program applies again on the same row.
+        $application = ProgramApplication::updateOrCreate([
             'program_id' => $program->id,
             'resident_id' => $resident->id,
-            'status' => 'pending',
+        ], [
+            'status' => ProgramApplication::STATUS_PENDING,
             'notes' => $request->validate(self::NOTES_RULES)['notes'] ?? null,
             'applied_at' => Carbon::now(),
         ]);
@@ -76,26 +87,30 @@ class ProgramApplicationController extends Controller
         $user = $request->user();
         $program = $application->program;
 
-        $owns = $user->isSuperAdmin()
-            || ($user->role === 'partner_agency'
-                && $program->agency_id === $user->agency_id
-                && ($user->barangay_id === null || $program->barangay_id === null || $program->barangay_id === $user->barangay_id));
-        abort_unless($owns, 403, 'You can only review applications for your own programs.');
+        abort_unless($program->isManagedBy($user), 403, 'You can only review applications for your own programs.');
+        abort_unless(
+            $user->isSuperAdmin() || $user->barangay_id === null || $application->resident?->barangay_id === $user->barangay_id,
+            403,
+            'This applicant is outside your barangay.',
+        );
 
         $validated = $request->validate([
             'status' => ['required', Rule::in(['approved', 'rejected'])],
         ]);
 
-        if ($validated['status'] === 'approved') {
-            return $this->approve($application, $program, $user->id);
+        $approve = $validated['status'] === 'approved';
+        $problem = $approve ? $this->beneficiaries->approve($application, $user) : $this->beneficiaries->reject($application);
+
+        if ($problem !== null) {
+            return back()->with('error', $problem);
         }
 
-        $application->update(['status' => 'rejected']);
+        AuditLogger::record($approve ? 'approve' : 'reject', 'program_applications', $application->id, null, [
+            'program' => $program->title,
+        ]);
+        NotificationService::notifyApplicationOutcome($application->resident_id, $program->title, $validated['status']);
 
-        AuditLogger::record('reject', 'program_applications', $application->id);
-        NotificationService::notifyApplicationOutcome($application->resident_id, $program->title, 'rejected');
-
-        return back()->with('success', 'Application rejected.');
+        return back()->with('success', $approve ? 'Application approved and added to beneficiaries.' : 'Application rejected.');
     }
 
     /**
@@ -113,6 +128,7 @@ class ProgramApplicationController extends Controller
                     ->where('agency_id', $user->agency_id)
                     ->when($user->barangay_id !== null, fn ($q) => $q
                         ->where(fn ($inner) => $inner->whereNull('barangay_id')->orWhere('barangay_id', $user->barangay_id)))))
+            ->tap(fn ($q) => Program::limitToBarangayOf($q, $user))
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
             ->with([
                 'program:id,title,agency_id,barangay_id',
@@ -179,7 +195,11 @@ class ProgramApplicationController extends Controller
         }
 
         $title = $application->program->title;
-        $application->delete();
+
+        // Only while it is still pending: the agency may be approving it at this very moment.
+        if (ProgramApplication::query()->whereKey($application->id)->where('status', ProgramApplication::STATUS_PENDING)->delete() === 0) {
+            return back()->with('error', 'Only an application that is still waiting for review can be changed.');
+        }
 
         AuditLogger::record('cancel', 'program_applications', $application->id, null, ['program' => $title]);
 
@@ -197,41 +217,6 @@ class ProgramApplicationController extends Controller
         return $application->status === 'pending'
             ? null
             : 'Only an application that is still waiting for review can be changed.';
-    }
-
-    private function approve(ProgramApplication $application, Program $program, int $reviewerId): RedirectResponse
-    {
-        if ($program->slots_available > 0 && $program->slots_filled >= $program->slots_available) {
-            return back()->with('error', 'All slots for this program are already filled.');
-        }
-
-        DB::transaction(function () use ($application, $program, $reviewerId) {
-            $application->update(['status' => 'approved']);
-
-            $exists = Beneficiary::where('program_id', $program->id)
-                ->where('resident_id', $application->resident_id)
-                ->exists();
-
-            if (! $exists) {
-                Beneficiary::create([
-                    'program_id' => $program->id,
-                    'resident_id' => $application->resident_id,
-                    'application_id' => $application->id,
-                    'status' => 'active',
-                    'added_by' => $reviewerId,
-                    'date_added' => Carbon::now(),
-                ]);
-
-                $program->increment('slots_filled');
-            }
-        });
-
-        AuditLogger::record('approve', 'program_applications', $application->id, null, [
-            'program' => $program->title,
-        ]);
-        NotificationService::notifyApplicationOutcome($application->resident_id, $program->title, 'approved');
-
-        return back()->with('success', 'Application approved and added to beneficiaries.');
     }
 
     /**

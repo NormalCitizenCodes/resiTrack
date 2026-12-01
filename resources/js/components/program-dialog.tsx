@@ -21,6 +21,7 @@ type ProgramData = {
     program: Program;
     myApplication?: ProgramApplication | null;
     isEligible?: boolean;
+    closedReason?: string | null;
     schedules?: ProgramSchedule[];
     myClaims?: { id: number; claimed_on: string }[];
 };
@@ -130,6 +131,7 @@ export function ProgramDialog({
                             program={data.program}
                             myApplication={data.myApplication}
                             isEligible={data.isEligible}
+                            closed={Boolean(data.closedReason)}
                             schedules={data.schedules ?? []}
                             myClaims={data.myClaims ?? []}
                             onApply={apply}

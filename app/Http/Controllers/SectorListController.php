@@ -257,6 +257,7 @@ class SectorListController extends Controller
     private function authorizeResident(Request $request, Resident $resident): void
     {
         abort_unless($resident->barangay_id === $request->user()->barangay_id, 403, 'This resident belongs to another barangay.');
+        abort_unless($resident->is_active, 403, 'This resident record is not active. Restore it first.');
     }
 
     /** @return array<string, mixed> */

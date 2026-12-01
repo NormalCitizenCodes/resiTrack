@@ -7,6 +7,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProgramApplication extends Model
 {
+    public const STATUS_PENDING = 'pending';
+
+    public const STATUS_APPROVED = 'approved';
+
+    public const STATUS_REJECTED = 'rejected';
+
+    /** Approved once, then taken off the program. They may apply again. */
+    public const STATUS_REMOVED = 'removed';
+
     protected $fillable = [
         'program_id',
         'resident_id',

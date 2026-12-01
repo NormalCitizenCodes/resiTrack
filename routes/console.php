@@ -11,3 +11,6 @@ Artisan::command('inspire', function () {
 // Ends the Pregnant tag once the expected month plus 30 days has passed. Also started by the
 // first request of each day (RunDailyHousekeeping) for hosts that run no scheduler.
 Schedule::command('sectors:expire-pregnancies')->daily();
+
+// Sectors that depend on age follow birthdays. Also started by RunDailyHousekeeping.
+Schedule::command('sectors:refresh-ages')->daily();

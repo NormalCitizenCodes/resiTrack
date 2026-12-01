@@ -182,6 +182,7 @@ Route::middleware(['auth', 'registration.complete', 'verified', 'throttle:reside
         Route::get('applications/review', [ProgramApplicationController::class, 'review'])->name('applications.review');
         Route::patch('applications/{application}', [ProgramApplicationController::class, 'update'])->name('applications.update');
         Route::get('beneficiaries', [BeneficiaryController::class, 'index'])->name('beneficiaries.index');
+        Route::delete('programs/{program}/beneficiaries/{beneficiary}', [BeneficiaryController::class, 'destroy'])->name('beneficiaries.destroy');
     });
 
     // An agency's own org profile - self-service editing of its own contact

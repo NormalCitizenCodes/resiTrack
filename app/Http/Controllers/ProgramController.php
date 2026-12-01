@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreProgramRequest;
 use App\Models\Barangay;
 use App\Models\Program;
+use App\Models\ProgramApplication;
 use App\Models\ProgramSchedule;
 use App\Models\Resident;
 use App\Models\VulnerabilitySector;
@@ -14,6 +15,8 @@ use App\Services\ProgramEligibilityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -65,7 +68,7 @@ class ProgramController extends Controller
 
             $programs->through(fn (Program $program) => $program
                 ->setAttribute('is_eligible', $resident !== null && $this->eligibility->residentQualifies($program, $resident))
-                ->setAttribute('my_application_status', $applied->get($program->id)));
+                ->setAttribute('my_application_status', $applied->get($program->id) === ProgramApplication::STATUS_REMOVED ? null : $applied->get($program->id)));
         }
 
         return Inertia::render('programs/index', [
@@ -139,6 +142,7 @@ class ProgramController extends Controller
     public function show(Request $request, Program $program): Response
     {
         $user = $request->user();
+        abort_unless($program->isVisibleTo($user), 404);
         $program->load(['agency:id,agency_name,agency_type', 'barangay:id,name', 'sectors:id,code,sector_name']);
 
         $isOwner = $program->isManagedBy($user);
@@ -147,15 +151,16 @@ class ProgramController extends Controller
             'program' => $program,
             'isOwner' => $isOwner,
             'viewerRole' => $user?->role,
+            'closedReason' => $program->closedReason(),
         ];
 
         // Agency owner: see all applications + beneficiaries to review.
         if ($isOwner) {
-            $props['applications'] = $program->applications()
+            $props['applications'] = Program::limitToBarangayOf($program->applications()->getQuery(), $user)
                 ->with(['resident:id,first_name,last_name,middle_name,barangay_id', 'resident.barangay:id,name'])
                 ->latest('applied_at')
                 ->get();
-            $props['beneficiaries'] = $program->beneficiaries()
+            $props['beneficiaries'] = Program::limitToBarangayOf($program->beneficiaries()->getQuery(), $user)
                 ->with('resident:id,first_name,last_name,middle_name')
                 ->latest('date_added')
                 ->get();
@@ -164,7 +169,7 @@ class ProgramController extends Controller
             // Who came to claim, so the agency can see who has and who has not. Only the owning agency records them.
             $props['canRecordClaims'] = $user->role === 'partner_agency';
             $props['today'] = today()->toDateString();
-            $props['claims'] = $program->claims()
+            $props['claims'] = Program::limitToBarangayOf($program->claims()->getQuery(), $user)
                 ->with('recorder:id,name')
                 ->latest('claimed_at')
                 ->get()
@@ -231,7 +236,17 @@ class ProgramController extends Controller
     {
         $this->authorizeOwner($request, $program);
 
-        $program->update($request->safe()->except('sector_ids'));
+        // Read again under a lock: an approval may be filling a slot right now.
+        DB::transaction(function () use ($request, $program): void {
+            $filled = (int) Program::query()->whereKey($program->id)->lockForUpdate()->value('slots_filled');
+            $slots = $request->integer('slots_available');
+
+            if ($slots > 0 && $slots < $filled) {
+                throw ValidationException::withMessages(['slots_available' => "{$filled} slots are already filled, so the limit cannot be lower than {$filled}."]);
+            }
+
+            $program->update($request->safe()->except('sector_ids'));
+        });
         $program->sectors()->sync($request->input('sector_ids', []));
         AuditLogger::record('update', 'programs', $program->id, null, ['title' => $program->title]);
 
@@ -244,6 +259,18 @@ class ProgramController extends Controller
     {
         $this->authorizeOwner($request, $program);
         $title = $program->title;
+
+        // Who was given something is a record the barangay and the agency must keep, so a program
+        // anyone ever benefited from is closed instead of deleted.
+        if ($program->beneficiaries()->exists() || $program->claims()->exists()) {
+            $program->update(['status' => 'inactive']);
+            AuditLogger::record('archive', 'programs', $program->id, null, ['title' => $title]);
+
+            return redirect()
+                ->route('programs.show', $program)
+                ->with('success', "\"{$title}\" was closed instead of deleted, because it has beneficiaries whose records must be kept.");
+        }
+
         AuditLogger::record('delete', 'programs', $program->id, ['title' => $title]);
         $program->delete();
 

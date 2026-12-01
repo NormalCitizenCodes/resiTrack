@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Program;
+use App\Models\ProgramApplication;
 use App\Models\Resident;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -38,7 +39,7 @@ class ProgramEligibilityService
             ->when($sectorIds->isNotEmpty(), function ($query) use ($sectorIds) {
                 $query->whereHas('sectors', fn ($s) => $s->whereIn('vulnerability_sectors.id', $sectorIds));
             })
-            ->whereDoesntHave('programApplications', fn ($a) => $a->where('program_id', $program->id))
+            ->whereDoesntHave('programApplications', fn ($a) => $a->where('program_id', $program->id)->where('status', '!=', ProgramApplication::STATUS_REMOVED))
             ->with('sectors:id,code,sector_name')
             ->orderBy('last_name')
             ->orderBy('first_name')

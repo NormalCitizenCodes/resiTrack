@@ -12,9 +12,11 @@ import type { VulnerabilitySector } from '@/types';
 export default function AnnouncementCreate({
     sectors,
     today,
+    cityWide,
 }: {
     sectors: VulnerabilitySector[];
     today: string;
+    cityWide: boolean;
 }) {
     const { data, setData, post, processing, errors } = useForm<{
         title: string;
@@ -80,9 +82,11 @@ export default function AnnouncementCreate({
                                 <p className="mb-2 text-xs text-muted-foreground">
                                     Residents in any selected sector will see
                                     and be notified of this announcement. Leave
-                                    all unchecked to broadcast to every resident
-                                    in the barangay. This cannot be changed
-                                    after posting.
+                                    all unchecked to broadcast to every resident{' '}
+                                    {cityWide
+                                        ? 'of every barangay in the city'
+                                        : 'in the barangay'}
+                                    . This cannot be changed after posting.
                                 </p>
                                 <div className="flex flex-wrap gap-4">
                                     {sectors.map((sector) => (

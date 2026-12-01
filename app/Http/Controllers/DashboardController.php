@@ -156,13 +156,13 @@ class DashboardController extends Controller
             ->where('status', 'active')
             ->where(fn ($query) => $query->whereNull('end_date')->orWhereDate('end_date', '>=', today()))
             ->where(fn ($query) => $query->whereNull('barangay_id')->orWhere('barangay_id', $resident->barangay_id))
-            ->whereDoesntHave('applications', fn ($applications) => $applications->where('resident_id', $resident->id))
+            ->whereDoesntHave('applications', fn ($applications) => $applications->where('resident_id', $resident->id)->where('status', '!=', ProgramApplication::STATUS_REMOVED))
             ->with(['agency:id,agency_name', 'sectors:id,code,sector_name'])
             ->latest()
             ->limit(30)
             ->get()
             ->filter(fn (Program $program) => $this->eligibility->residentQualifies($program, $resident))
-            ->filter(fn (Program $program) => $program->slots_available === 0 || $program->slots_filled < $program->slots_available);
+            ->reject(fn (Program $program) => $program->closedReason() !== null);
 
         return [
             'total' => $programs->count(),
@@ -251,7 +251,7 @@ class DashboardController extends Controller
             // Active emergency posts for this resident, shown in red above everything else.
             'emergencies' => $resident
                 ? Announcement::query()
-                    ->where('barangay_id', $resident->barangay_id)
+                    ->reaching($resident->barangay_id)
                     ->where('category', 'emergency')
                     ->active()
                     ->where(fn ($q) => $q->whereDoesntHave('sectors')

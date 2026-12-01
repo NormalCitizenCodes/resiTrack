@@ -28,7 +28,7 @@ class ActivityLogPresenter
 
     private const RECORD_TABLES = ['residents', 'households', 'household_wellbeing_assessments', 'duplicate_alerts', 'resident_sectors'];
 
-    private const PROGRAM_TABLES = ['programs', 'program_applications', 'program_schedules', 'program_claims', 'announcements'];
+    private const PROGRAM_TABLES = ['programs', 'program_applications', 'program_schedules', 'program_claims', 'beneficiaries', 'announcements'];
 
     private const SERVICE_TABLES = ['document_requests', 'concerns', 'hotlines'];
 
@@ -77,7 +77,9 @@ class ActivityLogPresenter
 
             'create|residents' => ['Registered resident', $value('name'), null, $id ? "/residents/{$id}" : null],
             'update|residents' => ($new['source'] ?? null) === 'system'
-                ? ['Pregnancy ended automatically', $value('name'), 'The expected month passed.', $id ? "/residents/{$id}" : null]
+                ? ($value('sector')
+                    ? [$value('sector_change') === 'removed' ? 'Sector ended with age' : 'Became eligible with age', $value('name'), $value('sector'), $id ? "/residents/{$id}" : null]
+                    : ['Pregnancy ended automatically', $value('name'), 'The expected month passed.', $id ? "/residents/{$id}" : null])
                 : ($selfService
                     ? ['Updated their own profile', null, $value('pregnancy') ? 'Pregnancy '.$value('pregnancy') : null, null]
                     : ['Updated resident', $value('name'), null, $id ? "/residents/{$id}" : null]),
@@ -106,12 +108,14 @@ class ActivityLogPresenter
 
             'create|programs' => ['Published program', $value('title'), null, $id ? "/programs/{$id}" : null],
             'update|programs' => ['Edited program', $value('title'), null, $id ? "/programs/{$id}" : null],
+            'archive|programs' => ['Closed program, kept for its beneficiaries', $value('title'), null, $id ? "/programs/{$id}" : null],
+            'remove|beneficiaries' => ['Removed a beneficiary', trim(($value('name') ?? '').($value('program') ? ', '.$value('program') : '')), $value('reason'), $value('program_id') ? '/programs/'.$value('program_id') : null],
             'delete|programs' => ['Deleted program', $value('title'), null, null],
             'apply|program_applications' => $log->user?->role === 'resident'
                 ? ['Applied to', $value('program'), null, null]
                 : ['Endorsed '.($value('resident') ?? 'a resident').' for', $value('program'), null, null],
             'approve|program_applications' => ['Approved an application for', $value('program'), null, null],
-            'reject|program_applications' => ['Rejected a program application', null, null, null],
+            'reject|program_applications' => [$value('program') ? 'Rejected an application for' : 'Rejected a program application', $value('program'), null, null],
             'update|program_applications' => ['Edited their application to', $value('program'), null, null],
             'cancel|program_applications' => ['Cancelled their application to', $value('program'), null, null],
             'create|program_schedules' => ['Posted a claim date for', $value('program'), null, null],

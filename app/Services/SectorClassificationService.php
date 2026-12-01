@@ -86,6 +86,60 @@ class SectorClassificationService
     }
 
     /**
+     * Birthdays change sectors with nobody saving the record: someone past 24 is no longer an
+     * out-of-school youth, and someone who turned 60 becomes an eligible senior. Finds the active
+     * residents whose age no longer agrees with their tags and classifies them again: a tag they
+     * outgrew goes (a program already approved stays), a new one starts as eligible and waits for
+     * staff. Run once a day.
+     *
+     * @return int how many residents changed
+     */
+    public function refreshForAge(): int
+    {
+        $changed = 0;
+
+        foreach (VulnerabilitySector::with('criteria')->get() as $sector) {
+            $oldest = $sector->criteria->where('criteria_operator', 'age_lte')->min(fn (SectorCriteria $rule) => (int) $rule->criteria_value);
+            $youngest = $sector->criteria->where('criteria_operator', 'age_gte')->max(fn (SectorCriteria $rule) => (int) $rule->criteria_value);
+
+            if ($oldest === null && $youngest === null) {
+                continue;
+            }
+
+            Resident::query()
+                ->where('is_active', true)
+                ->where(fn ($query) => $query
+                    // Tagged, whatever their age, or of the right age and not tagged yet.
+                    ->whereHas('sectorTags', fn ($tags) => $tags->whereKey($sector->id))
+                    ->orWhere(fn ($inner) => $inner->ageBetween($youngest ?? 0, $oldest)
+                        ->whereDoesntHave('sectorTags', fn ($tags) => $tags->whereKey($sector->id))))
+                ->with('sectorTags:id,code')
+                ->chunkById(200, function (Collection $residents) use ($sector, &$changed): void {
+                    foreach ($residents as $resident) {
+                        $tagged = $resident->sectorTags->contains('id', $sector->id);
+
+                        if ($tagged === $this->residentMatchesSector($resident, $sector->criteria)) {
+                            continue;
+                        }
+
+                        $this->classify($resident);
+
+                        AuditLogger::record('update', 'residents', $resident->id, null, [
+                            'name' => $resident->full_name,
+                            'source' => 'system',
+                            'sector' => $sector->shortName(),
+                            'sector_change' => $tagged ? 'removed' : 'eligible',
+                        ], asSystem: true);
+
+                        $changed++;
+                    }
+                });
+        }
+
+        return $changed;
+    }
+
+    /**
      * Plain-English reasons for each sector a resident currently belongs to -
      * surfaced on the resident's own dashboard so classification isn't an
      * invisible backend rule. Only covers sectors the resident is already in

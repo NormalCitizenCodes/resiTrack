@@ -6,6 +6,7 @@ use App\Models\DuplicateAlert;
 use App\Models\Resident;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\BeneficiaryService;
 use App\Services\NotificationService;
 use App\Services\ResidentStatus;
 use Illuminate\Http\RedirectResponse;
@@ -72,7 +73,7 @@ class DuplicateAlertController extends Controller
      * barangay is settled by the barangay whose record is the redundant one. The other side can
      * ask them to (escalate).
      */
-    public function resolve(Request $request, DuplicateAlert $alert, ResidentStatus $status): RedirectResponse
+    public function resolve(Request $request, DuplicateAlert $alert, ResidentStatus $status, BeneficiaryService $beneficiaries): RedirectResponse
     {
         $this->authorizeReview($request, $alert);
 
@@ -96,12 +97,13 @@ class DuplicateAlertController extends Controller
             'The other record belongs to another barangay. Only their admin can deactivate it.',
         );
 
-        $settled = DB::transaction(function () use ($request, $alert, $status, $kept, $removed): bool {
+        $settled = DB::transaction(function () use ($request, $alert, $status, $beneficiaries, $kept, $removed): bool {
             if (! $this->claimPending($alert, $request->user(), 'resolved')) {
                 return false;
             }
 
             $this->moveAccount($removed, $kept);
+            $beneficiaries->moveAll($removed, $kept);
 
             if ($removed->is_active) {
                 $status->deactivate($removed, $request->user());

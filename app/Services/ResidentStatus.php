@@ -12,14 +12,23 @@ use App\Models\User;
  */
 class ResidentStatus
 {
+    public function __construct(
+        private readonly BeneficiaryService $beneficiaries,
+        private readonly SectorClassificationService $classifier,
+    ) {}
+
     public function deactivate(Resident $resident, User $actor): void
     {
         $this->set($resident, false, $actor);
+
+        // Their slots go to someone else; restored residents apply again.
+        $this->beneficiaries->endAllFor($resident, 'The resident record was deactivated.', $actor);
     }
 
     public function restore(Resident $resident, User $actor): void
     {
         $this->set($resident, true, $actor);
+        $this->classifier->classify($resident);
 
         $account = $this->account($resident);
 

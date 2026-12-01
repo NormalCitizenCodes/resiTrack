@@ -63,6 +63,20 @@ class Announcement extends Model
     }
 
     /**
+     * Posts for one barangay: its own and the city-wide ones (no barangay). A null barangay, an
+     * account for the whole city, sees every post.
+     *
+     * @param  Builder<Announcement>  $query
+     * @return Builder<Announcement>
+     */
+    public function scopeReaching(Builder $query, ?int $barangayId): Builder
+    {
+        return $barangayId === null
+            ? $query
+            : $query->where(fn (Builder $q) => $q->whereNull('barangay_id')->orWhere('barangay_id', $barangayId));
+    }
+
+    /**
      * Posts that have not expired yet.
      *
      * @param  Builder<Announcement>  $query
