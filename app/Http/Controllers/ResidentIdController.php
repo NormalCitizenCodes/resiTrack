@@ -7,10 +7,7 @@ use App\Models\ProgramClaim;
 use App\Models\Resident;
 use App\Models\User;
 use App\Services\AuditLogger;
-use BaconQrCode\Renderer\Image\SvgImageBackEnd;
-use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\RendererStyle\RendererStyle;
-use BaconQrCode\Writer;
+use App\Support\QrCode;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -57,7 +54,7 @@ class ResidentIdController extends Controller
                     'code' => $sector->getAttribute('code'),
                     'name' => $sector->getAttribute('sector_name'),
                 ])->values()->all(),
-                'qr_svg' => $this->qrSvg($verifyUrl),
+                'qr_svg' => QrCode::svg($verifyUrl),
             ],
         ]);
     }
@@ -145,13 +142,5 @@ class ResidentIdController extends Controller
             })
             ->values()
             ->all();
-    }
-
-    private function qrSvg(string $url): string
-    {
-        $svg = (new Writer(new ImageRenderer(new RendererStyle(240, 2), new SvgImageBackEnd)))->writeString($url);
-
-        // Drop the XML prolog; the markup is embedded inline in the page.
-        return trim((string) preg_replace('/^<\?xml[^>]*>/', '', $svg));
     }
 }

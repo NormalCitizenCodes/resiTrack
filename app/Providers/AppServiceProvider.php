@@ -155,6 +155,12 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('onboarding', fn (Request $request) => $this->limit(Limit::perMinute(20), 'onboarding:'.$this->who($request), $slowDown));
 
+        // Everyone at a demo shares one internet address, so this leaves room for a full hall.
+        RateLimiter::for('sus', fn (Request $request) => [
+            $this->limit(Limit::perMinute(30), 'sus-minute:'.$request->ip(), $slowDown),
+            $this->limit(Limit::perDay(400), 'sus-day:'.$request->ip(), 'Too many answers were sent from this connection today. Please try again tomorrow.'),
+        ]);
+
         // Browsers report scripts the content policy stopped (CspReportController). No answer is needed.
         RateLimiter::for('csp-reports', fn (Request $request) => [
             Limit::perMinute(20)->by('csp-reports:'.$request->ip())->response(fn () => response()->noContent()),

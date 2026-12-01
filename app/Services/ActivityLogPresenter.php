@@ -172,6 +172,8 @@ class ActivityLogPresenter
             'partner_agency_account_activated|users' => ['Activated a partner agency account', null, null, null],
             'partner_agency_account_deactivated|users' => ['Deactivated a partner agency account', null, null, null],
 
+            'generated_report|sus_responses' => ['Exported the SUS answers', '(CSV)', null, '/sus-results'],
+            'delete|sus_responses' => ['Deleted SUS answer', $value('number') ? '#'.$value('number') : null, null, '/sus-results'],
             'generated_report|sector_dashboard' => ['Exported the sector report', '('.strtoupper($value('format') ?? 'pdf').')', null, '/reports'],
             'generated_report|barangay_summary' => ['Printed the barangay summary report', $value('period'), null, '/reports'],
             'generated_report|resident_list' => ['Printed a resident list', $value('names') ? '(with names)' : '(counts only)', null, '/reports'],

@@ -3,7 +3,7 @@
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111827)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-726%20passing-22C55E)
+![Tests](https://img.shields.io/badge/tests-783%20passing-22C55E)
 
 **A Web- and Mobile-Based Resident Profiling System for Data-Driven Decision-Making and Equitable Distribution of Social Services Across Barangays.**
 
@@ -339,6 +339,16 @@ The super admin represents the city or municipality, so the role is deliberately
 - Screenshots on the landing page live in `public/images/landing/` and use seeded sample data only. Retake them if the dashboards change.
 - **Intro splash** (`components/intro-splash.tsx`): on the first visit of a tab session the wordmark fills in left to right, the logo glides into the header, and the hero heading blurs in word by word. Scrolling is locked until it finishes, and the stats count-up and scroll reveals wait for it (`lib/intro.ts`). Add `?intro=1` to replay it. Whether it plays is decided by a small script in `app.blade.php` before first paint; it is skipped for reduced motion.
 
+### Usability Questionnaire (SUS)
+
+- `/sus` is the System Usability Scale questionnaire people answer right after a demo, on their own phone or on a shared one. It needs no account, is not linked from anywhere and is kept out of search engines: open the address, or show the QR code on the results page.
+- Consent (18 or older), a short profile, what the person tried (only their own group's list), the ten standard statements, and an optional name, email and comment. Answers are not linked to an account; nothing about the device or connection is stored.
+- The super admin sees **SUS Results** (`/sus-results`): the overall score with its grade, the mean, standard deviation, lowest and highest for everyone and for each kind of user, the mean answer per statement, every answer, a CSV download, and a delete button for test answers or removal requests. Exports and deletions are in the Activity Log.
+- Set `SUS_RESEARCHERS` (who runs the study) and `SUS_CONTACT_EMAIL` (whom to ask about privacy) so the notice names them, and `SUS_OPEN=false` once the study has its answers.
+- The score is always worked out by the server (`SusResponse::computedScore`): odd statements count answer minus 1, even ones 5 minus answer, the sum times 2.5. Grades are from [Sauro (2018)](https://measuringu.com/interpret-sus-score/). Never reword or reorder the statements.
+- A double tap saves one answer (`answer_key`), a hidden field catches scripts, and one connection may send 30 answers a minute and 400 a day, so a full hall can answer at once.
+- Tests: `tests/Feature/SusQuestionnaireTest.php`.
+
 ### Help and Getting Started
 - **Getting started checklist** on the dashboard for staff and partner agencies (`App\Services\OnboardingService`, `components/getting-started.tsx`). Each role gets its own first steps (a BHW: register a household, register a resident, place a resident in a household, verify a self-registered resident; an admin, the super admin and agencies get theirs). Steps tick themselves off from real data, scoped to the user's barangay or agency. The card can be hidden (`users.onboarding_dismissed_at`, so it stays hidden on every device) and brought back from Help. Residents do not get it: their dashboard already walks them through verification and profile completion.
 - **Help page** (`/help`, a *Help* link at the bottom of every sidebar): task-by-task guides for the signed-in role, with links straight to the right page, plus a *Good to know* list. The resident version is translated (English, Filipino, Bisaya); staff guides are English, like the rest of the staff screens. Both point to the public FAQ.
@@ -389,6 +399,7 @@ A resident account or a visitor should not be able to flood staff queues, notifi
 | Change the household head | 6 an hour, 12 a day, shared by the whole household |
 | Ask to delete the account | 5 an hour |
 | Mark notifications read | 60 a minute |
+| SUS questionnaire answers (no account, per connection) | 30 a minute and 400 a day |
 | Hide or show the getting-started card | 20 a minute |
 | Change password, or confirm it before a security setting | 6 a minute |
 | Look up a deactivated account (visitors) | 10 a minute |

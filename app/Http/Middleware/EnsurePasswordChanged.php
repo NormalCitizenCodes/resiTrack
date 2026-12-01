@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsurePasswordChanged
 {
-    private const OPEN = ['password.choose', 'password.choose.store', 'logout', 'home', 'privacy', 'terms', 'faq', 'robots', 'sitemap'];
+    private const OPEN = ['password.choose', 'password.choose.store', 'logout', 'home', 'privacy', 'terms', 'faq', 'robots', 'sitemap', 'sus.show', 'sus.store', 'sus.thanks'];
 
     public function handle(Request $request, Closure $next): Response
     {

@@ -36,6 +36,8 @@ createInertiaApp({
             case name === 'error':
             case name === 'reports/print':
             case name === 'registration-form':
+            case name === 'sus/form':
+            case name === 'sus/thanks':
             case name.startsWith('legal/'):
                 return null;
             case name.startsWith('auth/'):

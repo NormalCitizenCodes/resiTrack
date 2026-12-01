@@ -42,6 +42,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->append(SecurityHeaders::class);
 
+        // The questionnaire stays open on a shared device during a demo, longer than a session lasts.
+        // It belongs to no account, so there is nothing a forged request could do in someone's name.
+        $middleware->preventRequestForgery(except: ['sus']);
+
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'app_lang', 'resident_lang']);
 
         $middleware->web(append: [

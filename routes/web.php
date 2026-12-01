@@ -38,12 +38,20 @@ use App\Http\Controllers\SectorListController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\Settings\ChoosePasswordController;
 use App\Http\Controllers\StaffController;
+use App\Http\Controllers\SusController;
+use App\Http\Controllers\SusResultsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
 Route::inertia('privacy', 'legal/privacy')->name('privacy');
 Route::inertia('terms', 'legal/terms')->name('terms');
 Route::inertia('faq', 'legal/faq')->name('faq');
+
+// The usability questionnaire people answer after a demo (the results are super admin only, below).
+Route::get('sus', [SusController::class, 'show'])->name('sus.show');
+Route::post('sus', [SusController::class, 'store'])->middleware('throttle:sus')->name('sus.store');
+Route::get('sus/thanks', [SusController::class, 'thanks'])->name('sus.thanks');
+
 Route::get('robots.txt', [SeoController::class, 'robots'])->name('robots');
 Route::get('sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 
@@ -152,6 +160,10 @@ Route::middleware(['auth', 'registration.complete', 'verified', 'throttle:reside
     Route::middleware('role:super_admin')->group(function () {
         Route::get('barangays', [BarangayController::class, 'index'])->name('barangays.index');
         Route::post('barangays', [BarangayController::class, 'store'])->name('barangays.store');
+
+        Route::get('sus-results', [SusResultsController::class, 'index'])->name('sus-results.index');
+        Route::get('sus-results/export', [SusResultsController::class, 'export'])->name('sus-results.export');
+        Route::delete('sus-results/{response}', [SusResultsController::class, 'destroy'])->name('sus-results.destroy');
     });
 
     // Staff account management - admin-only (excludes bhw). The one route
