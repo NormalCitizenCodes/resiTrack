@@ -18,6 +18,8 @@ use App\Services\SectorClassificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,10 +47,11 @@ class ResidentRegistrationController extends Controller
 
         $registrations = User::query()
             ->where('role', User::ROLE_RESIDENT)
-            ->whereNull('resident_id')
+            ->whereNull('users.resident_id')
             ->whereNotNull('registration_id')
-            ->with(['barangay:id,name', 'registrationSubmission:id,user_id,status,submitted_at'])
-            ->when(! $user->isSuperAdmin(), fn ($query) => $query->where('barangay_id', $user->barangay_id))
+            ->leftJoin('registration_submissions as form', 'form.user_id', '=', 'users.id')
+            ->with('barangay:id,name')
+            ->when(! $user->isSuperAdmin(), fn ($query) => $query->where('users.barangay_id', $user->barangay_id))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($inner) use ($search) {
                     $inner->whereLike('name', "%{$search}%")
@@ -58,20 +61,21 @@ class ResidentRegistrationController extends Controller
                         ->orWhereLike('last_name', "%{$search}%");
                 });
             })
-            ->orderBy('created_at')
-            ->get(['id', 'name', 'email', 'registration_id', 'barangay_id', 'email_verified_at', 'created_at'])
-            // Forms waiting for review first, then ones sent back, then accounts with no form yet.
-            ->sortBy(fn (User $account) => match ($account->registrationSubmission?->status) {
-                RegistrationSubmission::STATUS_PENDING => 0,
-                RegistrationSubmission::STATUS_RETURNED => 1,
-                default => 2,
-            })
-            ->values()
-            ->map(fn (User $account) => [
+            // Forms to review first (longest waiting on top), then ones sent back, then accounts
+            // with no form yet, then the ones that were not accepted.
+            ->orderByRaw("case form.status when 'pending' then 0 when 'returned' then 1 when 'rejected' then 3 else 2 end")
+            ->orderBy('form.submitted_at')
+            ->orderBy('users.created_at')
+            ->select(['users.id', 'users.name', 'users.email', 'users.registration_id', 'users.barangay_id', 'users.email_verified_at', 'users.created_at', 'form.status as form_status', 'form.submitted_at as form_submitted_at'])
+            ->paginate(20)
+            ->withQueryString()
+            ->through(fn (User $account) => [
                 ...$account->only(['id', 'name', 'email', 'registration_id', 'email_verified_at', 'created_at']),
                 'barangay' => $account->barangay?->only(['id', 'name']),
-                'submission_status' => $account->registrationSubmission?->status,
-                'submitted_at' => $account->registrationSubmission?->submitted_at?->copy()->setTimezone('Asia/Manila')->format('M j, Y'),
+                'submission_status' => $account->getAttribute('form_status'),
+                'submitted_at' => $account->getAttribute('form_submitted_at') !== null
+                    ? Carbon::parse((string) $account->getAttribute('form_submitted_at'))->setTimezone('Asia/Manila')->format('M j, Y')
+                    : null,
             ]);
 
         return Inertia::render('resident-registrations/index', [
@@ -84,7 +88,7 @@ class ResidentRegistrationController extends Controller
     {
         $this->authorizePendingRegistration($request, $registration);
 
-        $registration->load('barangay:id,name');
+        $registration->load('barangay:id,name,psgc_code');
         $submission = $registration->registrationSubmission()->with(['documents', 'reviewer:id,name'])->first();
         $viewer = $request->user();
 
@@ -112,6 +116,7 @@ class ResidentRegistrationController extends Controller
                 ])->values(),
                 'tags' => $this->predictedTags($submission),
                 'possible_duplicates' => $this->possibleDuplicates($submission, $viewer),
+                'other_barangay' => $this->statedOtherBarangay($submission, $registration),
                 'zone' => BarangayZone::query()->whereKey($submission->data['household_zone_id'] ?? null)->value('zone_name'),
                 // Only for whoever can act on it: these are other people's households and names.
                 'matches' => $submission->isPending() && ! $viewer->isSuperAdmin() ? $matcher->for($submission) : null,
@@ -127,11 +132,29 @@ class ResidentRegistrationController extends Controller
     public function approve(ApproveRegistrationRequest $request, User $registration, RegistrationApproval $approval): RedirectResponse
     {
         $this->authorizePendingRegistration($request, $registration);
-        $submission = $this->pendingSubmission($registration);
+        $submission = $this->openSubmission($registration, [RegistrationSubmission::STATUS_PENDING]);
 
         $validated = $request->validated();
 
-        $resident = $approval->approve($submission, $request->user(), $validated['verify_sectors'] ?? [], Arr::except($validated, ['verify_sectors']));
+        // A second record for the same person is easy to make and hard to undo, so the reviewer
+        // has to say it is someone else.
+        $duplicates = $this->possibleDuplicates($submission, $request->user());
+
+        if ($duplicates !== [] && ! $request->boolean('different_person')) {
+            throw ValidationException::withMessages(['different_person' => 'Confirm this is a different person from the record shown above, or send the form back.']);
+        }
+
+        $unproven = array_values(array_diff(
+            $validated['verify_sectors'] ?? [],
+            collect($this->predictedTags($submission))->where('has_proof', true)->pluck('code')->all(),
+            $validated['seen_in_person'] ?? [],
+        ));
+
+        if ($unproven !== []) {
+            throw ValidationException::withMessages(['verify_sectors' => 'No proof was attached for a sector you ticked. Tick "I saw the proof in person" for it, or leave it as eligible.']);
+        }
+
+        $resident = $approval->approve($submission, $request->user(), $validated['verify_sectors'] ?? [], Arr::except($validated, ['verify_sectors', 'seen_in_person', 'different_person']));
 
         if ($resident === null) {
             $linked = $registration->fresh()?->resident_id;
@@ -145,6 +168,8 @@ class ResidentRegistrationController extends Controller
             'name' => $resident->full_name,
             'resident_id' => $resident->id,
             'verified_sectors' => implode(', ', $validated['verify_sectors'] ?? []),
+            'seen_in_person' => implode(', ', array_intersect($validated['seen_in_person'] ?? [], $validated['verify_sectors'] ?? [])),
+            'duplicate_note' => $duplicates !== [] ? 'Confirmed as a different person from '.$duplicates[0]['name'].'.' : null,
         ]);
         AuditLogger::record('create', 'residents', $resident->id, null, ['name' => $resident->full_name]);
 
@@ -157,7 +182,8 @@ class ResidentRegistrationController extends Controller
     public function returnForChanges(Request $request, User $registration): RedirectResponse
     {
         $this->authorizePendingRegistration($request, $registration);
-        $submission = $this->pendingSubmission($registration);
+        // One not accepted by mistake can be opened again this way.
+        $submission = $this->openSubmission($registration, [RegistrationSubmission::STATUS_PENDING, RegistrationSubmission::STATUS_REJECTED]);
 
         $note = $request->validate([
             'note' => ['required', 'string', 'min:5', 'max:1000'],
@@ -181,12 +207,56 @@ class ResidentRegistrationController extends Controller
             ->with('success', "{$registration->name}'s form was sent back with your note.");
     }
 
-    private function pendingSubmission(User $registration): RegistrationSubmission
+    /**
+     * Does not accept the form (someone else's details, a wrong barangay, spam). The account keeps
+     * the reason and cannot send again; staff can still open it again or profile them in person.
+     */
+    public function reject(Request $request, User $registration): RedirectResponse
+    {
+        $this->authorizePendingRegistration($request, $registration);
+        $submission = $this->openSubmission($registration, [RegistrationSubmission::STATUS_PENDING, RegistrationSubmission::STATUS_RETURNED]);
+
+        $note = $request->validate([
+            'note' => ['required', 'string', 'min:5', 'max:1000'],
+        ], ['note.required' => 'Say why this registration is not accepted.'])['note'];
+
+        $submission->update([
+            'status' => RegistrationSubmission::STATUS_REJECTED,
+            'review_note' => $note,
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+        ]);
+
+        AuditLogger::record('reject', 'registration_submissions', $submission->id, null, [
+            'name' => $registration->name,
+            'note' => $note,
+        ]);
+
+        return redirect()
+            ->route('resident-registrations.index')
+            ->with('success', "{$registration->name}'s registration was not accepted.");
+    }
+
+    /**
+     * @param  array<int, string>  $statuses
+     */
+    private function openSubmission(User $registration, array $statuses): RegistrationSubmission
     {
         $submission = $registration->registrationSubmission;
-        abort_unless($submission !== null && $submission->isPending(), 422, 'There is no registration form waiting for review.');
+        abort_unless($submission !== null && in_array($submission->status, $statuses, true), 422, 'There is no registration form waiting for review.');
 
         return $submission;
+    }
+
+    /** The barangay they say they live in, when it is not the one they signed up with. */
+    private function statedOtherBarangay(RegistrationSubmission $submission, User $registration): ?string
+    {
+        $stated = $submission->data['address_barangay_code'] ?? null;
+        $own = $registration->barangay?->getAttribute('psgc_code');
+
+        return is_string($stated) && $stated !== '' && $own && $stated !== $own
+            ? (string) ($submission->data['address'] ?? 'another barangay')
+            : null;
     }
 
     /**
@@ -229,11 +299,11 @@ class ResidentRegistrationController extends Controller
     private function possibleDuplicates(RegistrationSubmission $submission, User $viewer): array
     {
         $data = $submission->data;
-        $philsys = preg_replace('/\D/', '', (string) ($data['philsys_card_no'] ?? '')) ?: null;
-        $first = strtolower(trim((string) ($data['first_name'] ?? '')));
-        $last = strtolower(trim((string) ($data['last_name'] ?? '')));
+        $philsys = Resident::philsysDigits(is_scalar($data['philsys_card_no'] ?? null) ? (string) $data['philsys_card_no'] : null);
+        $first = is_scalar($data['first_name'] ?? null) ? (string) $data['first_name'] : '';
+        $last = is_scalar($data['last_name'] ?? null) ? (string) $data['last_name'] : '';
         $birth = $data['date_of_birth'] ?? null;
-        $byName = $first !== '' && $last !== '' && is_string($birth);
+        $byName = trim($first) !== '' && trim($last) !== '' && is_string($birth);
 
         // With nothing to match on, an empty condition would match everyone.
         if ($philsys === null && ! $byName) {
@@ -242,21 +312,22 @@ class ResidentRegistrationController extends Controller
 
         return Resident::query()
             ->with('barangay:id,name')
-            ->where(function ($query) use ($philsys, $first, $last, $birth, $byName) {
-                $query->when($philsys !== null, fn ($q) => $q->orWhereRaw("replace(replace(coalesce(philsys_card_no, ''), '-', ''), ' ', '') = ?", [$philsys]))
-                    ->when($byName, fn ($q) => $q->orWhere(fn ($inner) => $inner
-                        ->whereRaw('lower(first_name) = ?', [$first])
-                        ->whereRaw('lower(last_name) = ?', [$last])
-                        ->whereDate('date_of_birth', $birth)));
+            ->where(function ($query) use ($philsys, $birth, $byName) {
+                $query->when($philsys !== null, fn ($q) => $q->orWhere(fn ($inner) => $inner->withPhilsys((string) $philsys)))
+                    ->when($byName, fn ($q) => $q->orWhereDate('date_of_birth', $birth));
             })
-            ->limit(5)
             ->get()
+            // Everyone born that day was fetched: the names are compared here, accents and all.
+            ->filter(fn (Resident $resident) => ($philsys !== null && Resident::philsysDigits($resident->philsys_card_no) === $philsys)
+                || ($byName && $resident->hasSameNameAs($first, $last)))
+            ->take(5)
+            ->values()
             ->map(fn (Resident $resident) => [
                 'name' => $resident->full_name,
                 'resident_id' => Resident::formatOfficialId($resident->resident_id),
                 'barangay' => $resident->barangay?->getAttribute('name'),
                 'url' => $viewer->isSuperAdmin() || $resident->barangay_id === $viewer->barangay_id ? route('residents.show', $resident) : null,
-                'reason' => $philsys !== null && preg_replace('/\D/', '', (string) $resident->philsys_card_no) === $philsys
+                'reason' => $philsys !== null && Resident::philsysDigits($resident->philsys_card_no) === $philsys
                     ? 'Same PhilSys number'
                     : 'Same name and birth date',
             ])

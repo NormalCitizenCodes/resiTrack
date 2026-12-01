@@ -60,6 +60,12 @@ export default function Privacy() {
                             in the system are logged with who did them and when.
                         </li>
                         <li>
+                            <strong>Registration documents:</strong> photos or
+                            scans of your valid ID, and proof for the sectors
+                            you claim (such as a PWD ID, Solo Parent ID or
+                            prenatal record).
+                        </li>
+                        <li>
                             <strong>Preference cookies</strong> that remember
                             your language, light or dark theme and sidebar
                             choice, plus the cookie that keeps you logged in.
@@ -125,8 +131,9 @@ export default function Privacy() {
                             is enforced on the server.
                         </li>
                         <li>
-                            Residents are verified in person before their
-                            account is linked to an official record.
+                            Barangay staff check a valid ID, online or in
+                            person, before an account is linked to an official
+                            record.
                         </li>
                         <li>
                             Important actions are written to an audit trail.
@@ -135,6 +142,13 @@ export default function Privacy() {
                 </LegalSection>
 
                 <LegalSection title="How long we keep it">
+                    <p>
+                        The IDs and other files you upload with your
+                        registration are kept privately, opened only by you and
+                        the staff of your barangay, and deleted 30 days after
+                        the decision, or at once when a request to delete your
+                        account is approved.
+                    </p>
                     <p>
                         Records are kept while your account and profile are
                         active. You cannot delete your account directly. Instead

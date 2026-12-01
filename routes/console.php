@@ -14,3 +14,6 @@ Schedule::command('sectors:expire-pregnancies')->daily();
 
 // Sectors that depend on age follow birthdays. Also started by RunDailyHousekeeping.
 Schedule::command('sectors:refresh-ages')->daily();
+
+// ID files of decided registrations are not kept longer than needed. Also in RunDailyHousekeeping.
+Schedule::command('registrations:purge-documents')->daily();

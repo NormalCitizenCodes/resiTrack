@@ -59,49 +59,43 @@ class DuplicateDetectionService
 
         $base = Resident::query()->where('id', '!=', $resident->id);
 
-        // 1. Strongest signal: identical PhilSys card number.
-        if ($resident->philsys_card_no) {
-            (clone $base)
-                ->where('philsys_card_no', $resident->philsys_card_no)
-                ->get()
-                ->each(function (Resident $other) use (&$matches) {
-                    $matches[$other->id] = ['resident' => $other, 'basis' => 'philsys', 'score' => 1.0];
-                });
+        // Names are compared in PHP with Resident::foldName: the databases disagree about accents
+        // and capitals, and each query below already narrows to a handful of people.
+        $sameName = fn (Resident $other): bool => $other->hasSameNameAs($resident->first_name, $resident->last_name);
+        $add = function (Resident $other, string $basis, float $score) use (&$matches): void {
+            $matches[$other->id] ??= ['resident' => $other, 'basis' => $basis, 'score' => $score];
+        };
+
+        // 1. Strongest signal: the same PhilSys card number, however it was typed.
+        if (($digits = Resident::philsysDigits($resident->philsys_card_no)) !== null) {
+            (clone $base)->withPhilsys($digits)->get()
+                ->each(fn (Resident $other) => $add($other, 'philsys', 1.0));
         }
 
         // 2. Same first + last name and date of birth.
         if ($resident->date_of_birth) {
             (clone $base)
-                ->whereRaw('LOWER(first_name) = ?', [strtolower($resident->first_name)])
-                ->whereRaw('LOWER(last_name) = ?', [strtolower($resident->last_name)])
                 ->whereDate('date_of_birth', $resident->date_of_birth)
                 ->get()
-                ->each(function (Resident $other) use (&$matches) {
-                    if (! isset($matches[$other->id])) {
-                        $matches[$other->id] = ['resident' => $other, 'basis' => 'name_dob', 'score' => 0.9];
-                    }
-                });
+                ->filter($sameName)
+                ->each(fn (Resident $other) => $add($other, 'name_dob', 0.9));
         }
 
         // 3. Same first + last name and same address / household.
         if ($resident->address || $resident->household_id) {
             (clone $base)
-                ->whereRaw('LOWER(first_name) = ?', [strtolower($resident->first_name)])
-                ->whereRaw('LOWER(last_name) = ?', [strtolower($resident->last_name)])
                 ->where(function ($q) use ($resident) {
                     if ($resident->household_id) {
                         $q->where('household_id', $resident->household_id);
                     }
                     if ($resident->address) {
-                        $q->orWhereRaw('LOWER(address) = ?', [strtolower($resident->address)]);
+                        $q->orWhere('address', $resident->address)
+                            ->orWhereRaw('LOWER(TRIM(address)) = ?', [strtolower(trim($resident->address))]);
                     }
                 })
                 ->get()
-                ->each(function (Resident $other) use (&$matches) {
-                    if (! isset($matches[$other->id])) {
-                        $matches[$other->id] = ['resident' => $other, 'basis' => 'name_address', 'score' => 0.7];
-                    }
-                });
+                ->filter($sameName)
+                ->each(fn (Resident $other) => $add($other, 'name_address', 0.7));
         }
 
         return array_values($matches);

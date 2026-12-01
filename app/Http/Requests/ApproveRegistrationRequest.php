@@ -44,6 +44,10 @@ class ApproveRegistrationRequest extends FormRequest
         return [
             'verify_sectors' => ['nullable', 'array'],
             'verify_sectors.*' => ['string', Rule::in(VulnerabilitySector::query()->pluck('code')->all())],
+            // Sectors whose proof the reviewer saw in person, for those with no document attached.
+            'seen_in_person' => ['nullable', 'array'],
+            'seen_in_person.*' => ['string', Rule::in(VulnerabilitySector::query()->pluck('code')->all())],
+            'different_person' => ['boolean'],
             'household_action' => ['nullable', Rule::in(['none', 'existing', 'create'])],
             'household_id' => ['exclude_unless:household_action,existing', 'required', 'integer', Rule::exists('households', 'id')->where('barangay_id', $barangayId)],
             'new_household_number' => ['exclude_unless:household_action,create', 'nullable', 'string', 'max:50'],

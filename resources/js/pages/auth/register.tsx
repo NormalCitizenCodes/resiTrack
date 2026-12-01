@@ -60,11 +60,10 @@ export default function Register({ passwordRules, barangays }: Props) {
                                 aria-hidden="true"
                             />
                             <span>
-                                After you sign up, verify your account by
-                                signing in to Google with the same email, or at
-                                the Barangay Hall. You'll finish your official
-                                profile in person at the Barangay Hall with a
-                                valid ID.
+                                After you sign up, fill in your registration
+                                form and attach a photo of your valid ID. Your
+                                barangay reviews it online. If you cannot do it
+                                online, visit your Barangay Hall.
                             </span>
                         </p>
 
@@ -194,6 +193,6 @@ export default function Register({ passwordRules, barangays }: Props) {
 
 Register.layout = {
     title: 'Create your account',
-    description: 'Register online, then verify at your Barangay Hall.',
+    description: 'Register online. Your barangay reviews your form and ID.',
     tab: 'register',
 };

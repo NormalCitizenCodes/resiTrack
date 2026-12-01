@@ -41,9 +41,9 @@ export default function Terms() {
                 <LegalSection title="Verification">
                     <p>
                         Registering online does not by itself make you an
-                        official resident record. You are verified in person at
-                        the Barangay Hall with a valid ID, and a sitio clearance
-                        if needed. Some features depend on that verification.
+                        official resident record. Your barangay checks the form
+                        and valid ID you send online, or meets you in person.
+                        Until it is approved, only the registration form opens.
                     </p>
                 </LegalSection>
 

@@ -229,7 +229,7 @@ const en: Dictionary = {
     'help.openFaq': 'Open the FAQ',
     'help.r.verify.q': 'How do I finish my registration?',
     'help.r.verify.a':
-        'Visit your Barangay Hall with a valid ID. A Barangay Health Worker will check it and complete your resident profile. After that you get your Resident ID.',
+        'Fill in the registration form and attach a photo of your valid ID. Your barangay reviews it. Once approved, you get your Resident ID. You can also visit your Barangay Hall.',
     'help.r.profile.q': 'How do I update my information?',
     'help.r.profile.a':
         'Open My Profile. Keeping your contact, work and school details up to date helps match you with the right programs.',
@@ -302,7 +302,7 @@ const en: Dictionary = {
         'This record is marked inactive. Please visit the Barangay Hall.',
     'id.notOfficial': 'A resiTrack resident card. Not a government-issued ID.',
     'id.none':
-        'Your ID card appears here once a Barangay Health Worker has verified your profile at the Barangay Hall.',
+        'Your ID card appears here once a Barangay Health Worker has verified your profile.',
     'id.brightness': 'Turn your screen brightness up so the code scans easily.',
     'id.scanHint': 'Scan to verify',
     'id.save': 'Save ID as picture',
@@ -520,6 +520,11 @@ const en: Dictionary = {
     'rbi.doc.prenatal_record': 'Prenatal record',
     'rbi.doc.other': 'Other documents (optional)',
     'rbi.addFiles': 'Add files',
+    'rbi.preparing': 'Preparing your photo...',
+    'rbi.fileProblem':
+        'Some files were left out. Use JPG, PNG, WEBP or PDF, up to 5 MB each.',
+    'rbi.statusRejected':
+        'Your barangay did not accept this registration. Please visit your Barangay Hall if you think this is a mistake.',
     'rbi.remove': 'Remove',
     'rbi.undo': 'Keep',
     'rbi.sent': 'Already sent',
@@ -843,7 +848,7 @@ const fil: Dictionary = {
     'help.openFaq': 'Buksan ang FAQ',
     'help.r.verify.q': 'Paano ko tatapusin ang aking pagpaparehistro?',
     'help.r.verify.a':
-        'Pumunta sa inyong Barangay Hall dala ang isang valid ID. Susuriin ito ng isang Barangay Health Worker at kukumpletuhin ang iyong resident profile. Pagkatapos nito, makukuha mo ang iyong Resident ID.',
+        'Punan ang registration form at ilakip ang larawan ng iyong valid ID. Susuriin ito ng iyong barangay. Kapag naaprubahan, makukuha mo ang iyong Resident ID. Maaari ka ring pumunta sa Barangay Hall.',
     'help.r.profile.q': 'Paano ko ia-update ang aking impormasyon?',
     'help.r.profile.a':
         'Buksan ang Aking Impormasyon. Ang pagpapanatiling tama ng iyong contact, trabaho at pag-aaral ay nakatutulong para maitugma ka sa tamang mga programa.',
@@ -919,7 +924,7 @@ const fil: Dictionary = {
     'id.notOfficial':
         'Resident card ng resiTrack. Hindi ito ID na inisyu ng gobyerno.',
     'id.none':
-        'Lalabas dito ang iyong ID kapag na-verify na ng Barangay Health Worker ang iyong profile sa Barangay Hall.',
+        'Lalabas dito ang iyong ID kapag na-verify na ng Barangay Health Worker ang iyong profile.',
     'id.brightness':
         'Lakasan ang liwanag ng screen para madaling ma-scan ang code.',
     'id.scanHint': 'I-scan para ma-verify',
@@ -1144,6 +1149,11 @@ const fil: Dictionary = {
     'rbi.doc.prenatal_record': 'Prenatal record',
     'rbi.doc.other': 'Iba pang dokumento (opsyonal)',
     'rbi.addFiles': 'Magdagdag ng file',
+    'rbi.preparing': 'Inihahanda ang iyong larawan...',
+    'rbi.fileProblem':
+        'May mga file na hindi isinama. Gumamit ng JPG, PNG, WEBP o PDF, hanggang 5 MB bawat isa.',
+    'rbi.statusRejected':
+        'Hindi tinanggap ng iyong barangay ang rehistrasyong ito. Pumunta sa Barangay Hall kung sa tingin mo ay mali ito.',
     'rbi.remove': 'Alisin',
     'rbi.undo': 'Panatilihin',
     'rbi.sent': 'Naipadala na',
@@ -1470,7 +1480,7 @@ const ceb: Dictionary = {
     'help.openFaq': 'Ablihi ang FAQ',
     'help.r.verify.q': 'Unsaon nako pagtapos sa akong pagparehistro?',
     'help.r.verify.a':
-        'Adto sa inyong Barangay Hall nga dala ang usa ka valid ID. Susihon kini sa usa ka Barangay Health Worker ug kompletohon ang imong resident profile. Human niana, makuha nimo ang imong Resident ID.',
+        'Pun-a ang registration form ug ilakip ang litrato sa imong valid ID. Susihon kini sa imong barangay. Kon maaprobahan, makuha nimo ang imong Resident ID. Mahimo ka pud moadto sa Barangay Hall.',
     'help.r.profile.q': 'Unsaon nako pag-update sa akong impormasyon?',
     'help.r.profile.a':
         'Ablihi ang Akong Impormasyon. Ang pagpadayon nga husto sa imong contact, trabaho ug pag-eskwela makatabang aron mahiangay ka sa hustong mga programa.',
@@ -1546,7 +1556,7 @@ const ceb: Dictionary = {
     'id.notOfficial':
         'Resident card sa resiTrack. Dili kini ID nga gi-isyu sa gobyerno.',
     'id.none':
-        'Makita dinhi imong ID kon ma-verify na sa Barangay Health Worker imong profile sa Barangay Hall.',
+        'Makita dinhi imong ID kon ma-verify na sa Barangay Health Worker imong profile.',
     'id.brightness': 'Pasigaa ang screen aron dali ma-scan ang code.',
     'id.scanHint': 'I-scan aron ma-verify',
     'id.save': 'I-save ang ID isip litrato',
@@ -1771,6 +1781,11 @@ const ceb: Dictionary = {
     'rbi.doc.prenatal_record': 'Prenatal record',
     'rbi.doc.other': 'Ubang dokumento (opsyonal)',
     'rbi.addFiles': 'Pagdugang og file',
+    'rbi.preparing': 'Giandam ang imong litrato...',
+    'rbi.fileProblem':
+        'Adunay mga file nga wala maapil. Gamita ang JPG, PNG, WEBP o PDF, hangtod 5 MB ang matag usa.',
+    'rbi.statusRejected':
+        'Wala dawata sa imong barangay kini nga rehistrasyon. Adto sa Barangay Hall kon sa imong hunahuna sayop kini.',
     'rbi.remove': 'Kuhaa',
     'rbi.undo': 'Ipabilin',
     'rbi.sent': 'Napadala na',

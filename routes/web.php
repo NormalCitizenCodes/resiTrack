@@ -98,6 +98,7 @@ Route::middleware(['auth', 'registration.complete', 'verified', 'throttle:reside
         Route::post('resident-accounts/{account}/verify-email', [ResidentAccountVerificationController::class, 'store'])->name('resident-accounts.verify-email');
         Route::post('resident-registrations/{registration}/approve', [ResidentRegistrationController::class, 'approve'])->name('resident-registrations.approve');
         Route::post('resident-registrations/{registration}/return', [ResidentRegistrationController::class, 'returnForChanges'])->name('resident-registrations.return');
+        Route::post('resident-registrations/{registration}/reject', [ResidentRegistrationController::class, 'reject'])->name('resident-registrations.reject');
         Route::post('sector-lists/{code}/residents', [SectorListController::class, 'store'])->name('sector-lists.store');
         Route::post('sector-lists/{code}/residents/{resident}/verify', [SectorListController::class, 'verify'])->name('sector-lists.verify');
         Route::post('sector-lists/{code}/residents/{resident}/unverify', [SectorListController::class, 'unverify'])->name('sector-lists.unverify');

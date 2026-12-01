@@ -102,9 +102,9 @@ const residentSteps = [
     {
         icon: BadgeCheck,
         art: VerifyArt,
-        title: 'Verify at the Barangay Hall',
+        title: 'Send your form and ID',
         description:
-            'Bring a valid ID, and a sitio clearance if needed. A Barangay Health Worker completes your official profile.',
+            'Fill in the registration form and attach a photo of your valid ID. Your barangay reviews it online, or registers you in person.',
     },
     {
         icon: HandHeart,
@@ -123,7 +123,7 @@ const before = [
 ];
 
 const after = [
-    'Residents verified in person at the Barangay Hall',
+    'Residents verified by their own barangay',
     'Duplicates caught across barangays',
     'Eligible residents matched automatically by sector',
     'Every approval recorded',
@@ -194,9 +194,9 @@ const trust = [
     {
         icon: BadgeCheck,
         art: VerifiedChecklist,
-        title: 'Verified in person',
+        title: 'Verified by the barangay',
         description:
-            'A resident is only linked to an official record after a Barangay Health Worker meets them and checks their ID.',
+            'A resident is only linked to an official record after barangay staff check their valid ID, online or in person.',
     },
     {
         icon: CopyCheck,

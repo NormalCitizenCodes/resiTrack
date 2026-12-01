@@ -1,5 +1,5 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import { BadgeCheck, CircleAlert, FileText, Undo2 } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { BadgeCheck, CircleAlert, FileText, Undo2, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEventHandler, ReactNode } from 'react';
 import { confirmDialog } from '@/components/confirm-dialog';
@@ -69,7 +69,7 @@ type Matches = {
 
 type Submission = {
     id: number;
-    status: 'pending' | 'returned' | 'approved';
+    status: 'pending' | 'returned' | 'approved' | 'rejected';
     data: Record<string, string | number | boolean | null>;
     review_note: string | null;
     reviewed_by: string | null;
@@ -77,6 +77,8 @@ type Submission = {
     documents: SubmittedDocument[];
     tags: PredictedTag[];
     possible_duplicates: PossibleDuplicate[];
+    /** The address they gave, when it is in a different barangay than the one they signed up with. */
+    other_barangay: string | null;
     zone: string | null;
     matches: Matches | null;
 };
@@ -323,6 +325,8 @@ const CLUES: Record<HouseholdMatch['clue'], string> = {
 
 type ApprovalForm = {
     verify_sectors: string[];
+    seen_in_person: string[];
+    different_person: boolean;
     household_action: 'none' | 'existing' | 'create';
     household_id: string;
     new_household_number: string;
@@ -620,6 +624,8 @@ function ReviewActions({
     const [returning, setReturning] = useState(false);
     const approval = useForm<ApprovalForm>({
         verify_sectors: [],
+        seen_in_person: [],
+        different_person: false,
         ...startingChoice(submission),
         new_household_number: '',
         set_household_head: false,
@@ -628,14 +634,19 @@ function ReviewActions({
         guardian_resident_id: '',
     });
     const sendBack = useForm({ note: '' });
+    const [rejecting, setRejecting] = useState(false);
 
-    const toggle = (code: string, checked: boolean) =>
-        approval.setData(
-            'verify_sectors',
-            checked
-                ? [...approval.data.verify_sectors, code]
-                : approval.data.verify_sectors.filter((item) => item !== code),
-        );
+    const toggleIn =
+        (list: 'verify_sectors' | 'seen_in_person') =>
+        (code: string, checked: boolean) =>
+            approval.setData((current) => ({
+                ...current,
+                [list]: checked
+                    ? [...current[list], code]
+                    : current[list].filter((item) => item !== code),
+            }));
+    const toggle = toggleIn('verify_sectors');
+    const toggleSeen = toggleIn('seen_in_person');
 
     const approve = () => {
         void confirmDialog({
@@ -654,7 +665,9 @@ function ReviewActions({
 
     const submitReturn: FormEventHandler = (event) => {
         event.preventDefault();
-        sendBack.post(`/resident-registrations/${registration.id}/return`);
+        sendBack.post(
+            `/resident-registrations/${registration.id}/${rejecting ? 'reject' : 'return'}`,
+        );
     };
 
     return (
@@ -680,42 +693,69 @@ function ReviewActions({
                                 now; the rest wait on the Sector Lists.
                             </p>
                             {submission.tags.map((tag) => (
-                                <div
-                                    key={tag.code}
-                                    className="flex items-center gap-3"
-                                >
-                                    <Checkbox
-                                        id={`verify-${tag.code}`}
-                                        checked={approval.data.verify_sectors.includes(
-                                            tag.code,
-                                        )}
-                                        onCheckedChange={(checked) =>
-                                            toggle(tag.code, checked === true)
-                                        }
-                                    />
-                                    <Label
-                                        htmlFor={`verify-${tag.code}`}
-                                        className="flex flex-wrap items-center gap-2"
-                                    >
-                                        Verify now:
-                                        <SectorBadge
-                                            code={tag.code}
-                                            label={`${tag.short_name} Beneficiary`}
-                                        />
-                                        <span
-                                            className={
-                                                tag.has_proof
-                                                    ? 'text-xs text-success-text'
-                                                    : 'text-xs text-warning-text'
+                                <div key={tag.code} className="space-y-1.5">
+                                    <div className="flex items-center gap-3">
+                                        <Checkbox
+                                            id={`verify-${tag.code}`}
+                                            checked={approval.data.verify_sectors.includes(
+                                                tag.code,
+                                            )}
+                                            onCheckedChange={(checked) =>
+                                                toggle(
+                                                    tag.code,
+                                                    checked === true,
+                                                )
                                             }
+                                        />
+                                        <Label
+                                            htmlFor={`verify-${tag.code}`}
+                                            className="flex flex-wrap items-center gap-2"
                                         >
-                                            {tag.has_proof
-                                                ? 'proof attached'
-                                                : 'no proof attached'}
-                                        </span>
-                                    </Label>
+                                            Verify now:
+                                            <SectorBadge
+                                                code={tag.code}
+                                                label={`${tag.short_name} Beneficiary`}
+                                            />
+                                            <span
+                                                className={
+                                                    tag.has_proof
+                                                        ? 'text-xs text-success-text'
+                                                        : 'text-xs text-warning-text'
+                                                }
+                                            >
+                                                {tag.has_proof
+                                                    ? 'proof attached'
+                                                    : 'no proof attached'}
+                                            </span>
+                                        </Label>
+                                    </div>
+                                    {!tag.has_proof &&
+                                        approval.data.verify_sectors.includes(
+                                            tag.code,
+                                        ) && (
+                                            <label className="flex items-center gap-2 pl-7 text-sm">
+                                                <Checkbox
+                                                    checked={approval.data.seen_in_person.includes(
+                                                        tag.code,
+                                                    )}
+                                                    onCheckedChange={(
+                                                        checked,
+                                                    ) =>
+                                                        toggleSeen(
+                                                            tag.code,
+                                                            checked === true,
+                                                        )
+                                                    }
+                                                />
+                                                I saw the proof in person
+                                                (recorded in the Activity Log)
+                                            </label>
+                                        )}
                                 </div>
                             ))}
+                            <InputError
+                                message={approval.errors.verify_sectors}
+                            />
                         </>
                     )}
                 </div>
@@ -736,6 +776,30 @@ function ReviewActions({
                     />
                 </div>
 
+                {submission.possible_duplicates.length > 0 && (
+                    <div className="space-y-1 border-t pt-4">
+                        <label className="flex items-start gap-2 text-sm">
+                            <Checkbox
+                                className="mt-0.5"
+                                checked={approval.data.different_person}
+                                onCheckedChange={(checked) =>
+                                    approval.setData(
+                                        'different_person',
+                                        checked === true,
+                                    )
+                                }
+                            />
+                            <span>
+                                I checked: this is a different person from the
+                                record shown above
+                            </span>
+                        </label>
+                        <InputError
+                            message={approval.errors.different_person}
+                        />
+                    </div>
+                )}
+
                 <div className="flex flex-wrap gap-2 border-t pt-4">
                     <Button onClick={approve} disabled={approval.processing}>
                         <BadgeCheck className="size-4" /> Approve registration
@@ -743,16 +807,35 @@ function ReviewActions({
                     {!returning && (
                         <Button
                             variant="outline"
-                            onClick={() => setReturning(true)}
+                            onClick={() => {
+                                setRejecting(false);
+                                setReturning(true);
+                            }}
                         >
                             <Undo2 className="size-4" /> Send back for changes
+                        </Button>
+                    )}
+                    {!returning && (
+                        <Button
+                            variant="ghost"
+                            className="text-destructive"
+                            onClick={() => {
+                                setRejecting(true);
+                                setReturning(true);
+                            }}
+                        >
+                            <X className="size-4" /> Do not accept
                         </Button>
                     )}
                 </div>
 
                 {returning && (
                     <form onSubmit={submitReturn} className="space-y-2">
-                        <Label htmlFor="note">What should they fix?</Label>
+                        <Label htmlFor="note">
+                            {rejecting
+                                ? 'Why is this not accepted? The resident will see this.'
+                                : 'What should they fix?'}
+                        </Label>
                         <textarea
                             id="note"
                             value={sendBack.data.note}
@@ -761,7 +844,11 @@ function ReviewActions({
                             }
                             rows={3}
                             maxLength={1000}
-                            placeholder="For example: The ID photo is blurry. Please take a clearer photo of the front."
+                            placeholder={
+                                rejecting
+                                    ? 'For example: The address is in another barangay. Please sign up there.'
+                                    : 'For example: The ID photo is blurry. Please take a clearer photo of the front.'
+                            }
                             className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                         />
                         <InputError message={sendBack.errors.note} />
@@ -770,7 +857,7 @@ function ReviewActions({
                                 type="submit"
                                 disabled={sendBack.processing}
                             >
-                                Send back
+                                {rejecting ? 'Do not accept' : 'Send back'}
                             </Button>
                             <Button
                                 type="button"
@@ -812,7 +899,9 @@ export default function ResidentRegistrationShow({
                                 ? `Sent their registration form on ${submission.submitted_at}. Check it against the documents, then decide.`
                                 : submission?.status === 'returned'
                                   ? 'Sent back for changes. Waiting for the resident to send it again.'
-                                  : 'Has not sent their registration form yet.'}
+                                  : submission?.status === 'rejected'
+                                    ? 'Not accepted. They cannot send it again unless you open it or profile them in person.'
+                                    : 'Has not sent their registration form yet.'}
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -869,12 +958,27 @@ export default function ResidentRegistrationShow({
                     </Card>
                 )}
 
-                {submission?.status === 'returned' &&
+                {submission?.other_barangay && (
+                    <Card className="border-warning/50 bg-warning/5 py-0">
+                        <CardContent className="space-y-1 p-4 text-sm">
+                            <p className="flex items-center gap-2 font-medium">
+                                <CircleAlert className="size-4 text-warning-text" />
+                                The address they gave is in another barangay
+                            </p>
+                            <p className="text-muted-foreground">
+                                {submission.other_barangay}
+                            </p>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {(submission?.status === 'returned' ||
+                    submission?.status === 'rejected') &&
                     submission.review_note && (
                         <Card className="py-0">
                             <CardContent className="p-4 text-sm">
                                 <span className="font-medium">
-                                    Your note
+                                    Note
                                     {submission.reviewed_by
                                         ? ` (${submission.reviewed_by})`
                                         : ''}
@@ -892,6 +996,23 @@ export default function ResidentRegistrationShow({
                         registration={registration}
                         submission={submission}
                     />
+                )}
+
+                {submission?.status === 'rejected' && canVerify && (
+                    <Button
+                        variant="outline"
+                        className="w-fit"
+                        onClick={() =>
+                            router.post(
+                                `/resident-registrations/${registration.id}/return`,
+                                {
+                                    note: 'Your barangay opened your form again. Please check it and send it once more.',
+                                },
+                            )
+                        }
+                    >
+                        <Undo2 className="size-4" /> Let them send it again
+                    </Button>
                 )}
 
                 {!emailVerified && !submission && (

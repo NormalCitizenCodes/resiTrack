@@ -92,12 +92,7 @@ class HandleInertiaRequests extends Middleware
             $counts = ['duplicates' => app(DashboardStatsService::class)->pendingDuplicates($barangayId)];
 
             if ($user->hasRole(User::ROLE_BHW, User::ROLE_BARANGAY_ADMIN)) {
-                $counts['registrations'] = User::query()
-                    ->where('role', User::ROLE_RESIDENT)
-                    ->whereNull('resident_id')
-                    ->whereNotNull('registration_id')
-                    ->where('barangay_id', $barangayId)
-                    ->count();
+                $counts['registrations'] = User::query()->awaitingProfiling($barangayId)->count();
 
                 // Sector tags the rules added that staff have not verified yet.
                 $counts['sectorTags'] = Resident::query()

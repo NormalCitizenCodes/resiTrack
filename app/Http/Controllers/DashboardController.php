@@ -86,11 +86,7 @@ class DashboardController extends Controller
 
         if ($user->hasRole(User::ROLE_BHW, User::ROLE_BARANGAY_ADMIN)) {
             $items[] = ['key' => 'registrations', 'label' => 'Resident accounts to verify', 'href' => '/resident-registrations', ...$this->waiting(
-                User::query()
-                    ->where('role', User::ROLE_RESIDENT)
-                    ->whereNull('resident_id')
-                    ->whereNotNull('registration_id')
-                    ->where('barangay_id', $barangayId),
+                User::query()->awaitingProfiling($barangayId),
             )];
         }
 

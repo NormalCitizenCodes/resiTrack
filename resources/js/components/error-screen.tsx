@@ -32,6 +32,7 @@ export type ErrorKind =
     | 'restricted'
     | 'login'
     | 'toofast'
+    | 'toolarge'
     | 'maintenance'
     | 'offline';
 
@@ -86,7 +87,7 @@ export const KINDS: Record<
         help: {
             icon: Info,
             title: "Don't have an account yet?",
-            text: 'Sign up online, then visit your Barangay Hall to be verified in person.',
+            text: 'Sign up online, then send your registration form and a photo of your valid ID.',
         },
     },
     toofast: {
@@ -98,6 +99,16 @@ export const KINDS: Record<
             icon: Clock,
             title: 'Why the pause?',
             text: 'It keeps resiTrack safe and fair for everyone. If you need help right away, please visit your Barangay Hall.',
+        },
+    },
+    toolarge: {
+        code: '413',
+        title: 'Those files are too large.',
+        text: 'What you sent is larger than resiTrack can accept. Go back, use smaller photos, and try again.',
+        art: MaintenanceArt,
+        help: {
+            icon: Info,
+            text: 'Each file can be up to 5 MB. If it still does not work, visit your Barangay Hall and a health worker will register you in person.',
         },
     },
     maintenance: {
@@ -128,6 +139,7 @@ export const STATUS_KIND: Record<number, ErrorKind> = {
     401: 'login',
     403: 'restricted',
     404: 'notfound',
+    413: 'toolarge',
     429: 'toofast',
     500: 'server',
     503: 'maintenance',

@@ -16,10 +16,16 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * @property-read string $full_name
  * @property-read int|null $age
+ * @property string|null $first_name
+ * @property string|null $last_name
+ * @property string|null $philsys_card_no
+ * @property int|null $barangay_id
+ * @property bool $is_active
  * @property Carbon|null $date_of_birth
  * @property Carbon|null $registered_at
  * @property Carbon|null $pregnancy_expected_month
@@ -299,6 +305,40 @@ class Resident extends Model
         return $query->whereNotNull('date_of_birth')
             ->whereDate('date_of_birth', '<=', now()->subYears($min)->toDateString())
             ->when($max !== null, fn (Builder $q) => $q->whereDate('date_of_birth', '>', now()->subYears($max + 1)->toDateString()));
+    }
+
+    /**
+     * A name as it is compared, not shown: no accents, capitals, punctuation or extra spaces, so
+     * Peña, PEÑA, Pena and "pena " are one name.
+     */
+    public static function foldName(?string $name): string
+    {
+        return trim((string) preg_replace('/[^a-z0-9]+/', ' ', Str::lower(Str::ascii((string) $name))));
+    }
+
+    /** The digits of a PhilSys number, or null when there are too few to identify anyone. */
+    public static function philsysDigits(?string $number): ?string
+    {
+        $digits = (string) preg_replace('/\D/', '', (string) $number);
+
+        return strlen($digits) >= 6 ? $digits : null;
+    }
+
+    /**
+     * Residents with this PhilSys number however it was typed (spaces or hyphens).
+     *
+     * @param  Builder<Resident>  $query
+     */
+    public function scopeWithPhilsys(Builder $query, string $digits): void
+    {
+        $query->whereRaw("replace(replace(coalesce(philsys_card_no, ''), '-', ''), ' ', '') = ?", [$digits]);
+    }
+
+    /** Same first and last name, whatever the accents, capitals or spacing. */
+    public function hasSameNameAs(?string $firstName, ?string $lastName): bool
+    {
+        return self::foldName($this->first_name) === self::foldName($firstName)
+            && self::foldName($this->last_name) === self::foldName($lastName);
     }
 
     public function portalAccount(): HasOne

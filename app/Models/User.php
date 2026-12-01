@@ -7,6 +7,7 @@ use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -69,6 +70,30 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     protected $attributes = [
         'is_active' => true,
     ];
+
+    protected static function booted(): void
+    {
+        // The database would drop the document rows by itself and leave their files behind.
+        static::deleting(function (User $user): void {
+            $user->registrationSubmission?->purgeDocuments('the account was deleted');
+        });
+    }
+
+    /**
+     * Self-registered accounts still waiting for barangay staff to do something: no resident
+     * record yet, and not one the barangay decided not to accept.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeAwaitingProfiling(Builder $query, ?int $barangayId): void
+    {
+        $query->where('role', self::ROLE_RESIDENT)
+            ->whereNull('resident_id')
+            ->whereNotNull('registration_id')
+            ->where('is_active', true)
+            ->where('barangay_id', $barangayId)
+            ->whereDoesntHave('registrationSubmission', fn ($form) => $form->where('status', RegistrationSubmission::STATUS_REJECTED));
+    }
 
     /**
      * Get the attributes that should be cast.

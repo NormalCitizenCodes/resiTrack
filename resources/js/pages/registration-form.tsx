@@ -8,6 +8,7 @@ import {
     Undo2,
     X,
 } from 'lucide-react';
+import { useState } from 'react';
 import type { FormEventHandler } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { FormProgress } from '@/components/form-progress';
@@ -40,6 +41,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useComfortableScale } from '@/hooks/use-comfortable-scale';
 import { LanguageProvider, useTranslation } from '@/hooks/use-translation';
+import { shrinkPhoto } from '@/lib/shrink-photo';
 import { cn } from '@/lib/utils';
 import { logout } from '@/routes';
 
@@ -56,7 +58,7 @@ type SentDocument = {
 };
 
 type Submission = {
-    status: 'pending' | 'returned' | 'approved';
+    status: 'pending' | 'returned' | 'approved' | 'rejected';
     data: Record<string, string | boolean | number | null>;
     review_note: string | null;
     submitted_at: string | null;
@@ -104,6 +106,10 @@ const CLAIM_FOR_DOCUMENT: Partial<
     solo_parent_id: 'is_solo_parent',
     prenatal_record: 'is_pregnant',
 };
+
+const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 const MAX_FILES: Record<DocumentType, number> = {
     valid_id: 2,
@@ -366,18 +372,45 @@ function RegistrationForm(props: Props) {
             key.startsWith(`documents.${type}.`),
         )?.[1];
 
-    const addFiles = (type: DocumentType, list: FileList | null) => {
-        if (!list) {
+    const [preparing, setPreparing] = useState(false);
+    const [fileProblem, setFileProblem] = useState<
+        Partial<Record<DocumentType, string>>
+    >({});
+
+    const addFiles = async (type: DocumentType, list: File[]) => {
+        if (list.length === 0) {
             return;
         }
 
-        setData('documents', {
-            ...data.documents,
-            [type]: [...data.documents[type], ...Array.from(list)].slice(
-                0,
-                MAX_FILES[type],
-            ),
-        });
+        setPreparing(true);
+        const files = await Promise.all(list.map(shrinkPhoto));
+        setPreparing(false);
+
+        const usable = files.filter(
+            (file) =>
+                ACCEPTED.includes(file.type) && file.size <= MAX_FILE_BYTES,
+        );
+        const kept = (props.submission?.documents ?? []).filter(
+            (document) =>
+                document.type === type &&
+                !data.remove_documents.includes(document.id),
+        ).length;
+
+        setFileProblem((current) => ({
+            ...current,
+            [type]:
+                usable.length < files.length ? t('rbi.fileProblem') : undefined,
+        }));
+        setData((current) => ({
+            ...current,
+            documents: {
+                ...current.documents,
+                [type]: [...current.documents[type], ...usable].slice(
+                    0,
+                    Math.max(0, MAX_FILES[type] - kept),
+                ),
+            },
+        }));
     };
 
     const dropFile = (type: DocumentType, index: number) =>
@@ -587,51 +620,74 @@ function RegistrationForm(props: Props) {
                     </Card>
                 )}
 
-                <form onSubmit={submit} className="space-y-4">
-                    <FormProgress
-                        done={required.filter(Boolean).length}
-                        total={required.length}
-                        sections={sections}
-                        t={t}
-                        readyKey="rbi.progressReadySend"
-                    />
+                {submission?.status === 'rejected' && (
+                    <Card className="border-destructive/40 bg-destructive/5 py-0">
+                        <CardContent className="flex gap-3 p-4 text-sm">
+                            <CircleAlert className="mt-0.5 size-5 shrink-0 text-destructive" />
+                            <div className="space-y-1">
+                                <p className="font-medium">
+                                    {t('rbi.statusRejected')}
+                                </p>
+                                {submission.review_note && (
+                                    <p className="whitespace-pre-line">
+                                        <span className="font-medium">
+                                            {t('rbi.noteLabel')}:
+                                        </span>{' '}
+                                        {submission.review_note}
+                                    </p>
+                                )}
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
 
-                    <PersonalSection {...fields} />
+                {submission?.status !== 'rejected' && (
+                    <form onSubmit={submit} className="space-y-4">
+                        <FormProgress
+                            done={required.filter(Boolean).length}
+                            total={required.length}
+                            sections={sections}
+                            t={t}
+                            readyKey="rbi.progressReadySend"
+                        />
 
-                    <AddressSection
-                        {...fields}
-                        hint={t('rbi.addressHint')}
-                        movedLabel={t('rbi.movedHere')}
-                        residencyHint={t('rbi.residencyHint')}
-                    />
+                        <PersonalSection {...fields} />
 
-                    <ContactSection {...fields}>
-                        <Field id="account_email" label={t('rbi.email')}>
-                            <Input
-                                id="account_email"
-                                value={props.account.email ?? ''}
-                                readOnly
-                                disabled
-                            />
-                            <p className="mt-1 text-xs text-muted-foreground">
-                                {t('rbi.emailHint')}
+                        <AddressSection
+                            {...fields}
+                            hint={t('rbi.addressHint')}
+                            movedLabel={t('rbi.movedHere')}
+                            residencyHint={t('rbi.residencyHint')}
+                        />
+
+                        <ContactSection {...fields}>
+                            <Field id="account_email" label={t('rbi.email')}>
+                                <Input
+                                    id="account_email"
+                                    value={props.account.email ?? ''}
+                                    readOnly
+                                    disabled
+                                />
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    {t('rbi.emailHint')}
+                                </p>
+                            </Field>
+                        </ContactSection>
+
+                        <HouseholdSection {...fields} zones={props.zones} />
+
+                        <FormCard
+                            id="section-family"
+                            title={t('rbi.sectionFamily')}
+                            className="space-y-4"
+                        >
+                            <p className="text-sm text-muted-foreground">
+                                {t('rbi.familyHint')}
                             </p>
-                        </Field>
-                    </ContactSection>
-
-                    <HouseholdSection {...fields} zones={props.zones} />
-
-                    <FormCard
-                        id="section-family"
-                        title={t('rbi.sectionFamily')}
-                        className="space-y-4"
-                    >
-                        <p className="text-sm text-muted-foreground">
-                            {t('rbi.familyHint')}
-                        </p>
-                        <div className="grid gap-4 md:grid-cols-3">
-                            {(['mother', 'father', 'guardian'] as const).map(
-                                (who) => (
+                            <div className="grid gap-4 md:grid-cols-3">
+                                {(
+                                    ['mother', 'father', 'guardian'] as const
+                                ).map((who) => (
                                     <TextField
                                         key={who}
                                         {...fields}
@@ -639,176 +695,197 @@ function RegistrationForm(props: Props) {
                                         label={t(`rbi.${who}`)}
                                         maxLength={150}
                                     />
-                                ),
-                            )}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                            {t('rbi.guardianHint')}
-                        </p>
-                    </FormCard>
+                                ))}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                {t('rbi.guardianHint')}
+                            </p>
+                        </FormCard>
 
-                    <SectorsSection {...fields} hint={t('rbi.sectorsHint')} />
+                        <SectorsSection
+                            {...fields}
+                            hint={t('rbi.sectorsHint')}
+                        />
 
-                    <FormCard
-                        id="section-documents"
-                        title={t('rbi.sectionDocuments')}
-                        className="space-y-5"
-                    >
-                        <p className="text-sm text-muted-foreground">
-                            {t('rbi.docsHint')}
-                        </p>
-                        {shownTypes.map((type) => {
-                            const sent = (submission?.documents ?? []).filter(
-                                (document) => document.type === type,
-                            );
-                            const added = data.documents[type];
-                            const kept = sent.filter(
-                                (document) =>
-                                    !data.remove_documents.includes(
-                                        document.id,
-                                    ),
-                            ).length;
-                            const full = kept + added.length >= MAX_FILES[type];
+                        <FormCard
+                            id="section-documents"
+                            title={t('rbi.sectionDocuments')}
+                            className="space-y-5"
+                        >
+                            <p className="text-sm text-muted-foreground">
+                                {t('rbi.docsHint')}
+                            </p>
+                            {shownTypes.map((type) => {
+                                const sent = (
+                                    submission?.documents ?? []
+                                ).filter((document) => document.type === type);
+                                const added = data.documents[type];
+                                const kept = sent.filter(
+                                    (document) =>
+                                        !data.remove_documents.includes(
+                                            document.id,
+                                        ),
+                                ).length;
+                                const full =
+                                    kept + added.length >= MAX_FILES[type];
 
-                            return (
-                                <div key={type} className="space-y-2">
-                                    <div>
-                                        <p className="text-sm font-medium">
-                                            {t(`rbi.doc.${type}`)}
-                                        </p>
-                                        {type === 'valid_id' && (
-                                            <p className="text-xs text-muted-foreground">
-                                                {t('rbi.doc.valid_idHint')}
+                                return (
+                                    <div key={type} className="space-y-2">
+                                        <div>
+                                            <p className="text-sm font-medium">
+                                                {t(`rbi.doc.${type}`)}
                                             </p>
-                                        )}
-                                    </div>
+                                            {type === 'valid_id' && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    {t('rbi.doc.valid_idHint')}
+                                                </p>
+                                            )}
+                                        </div>
 
-                                    {sent.map((document) => {
-                                        const removing =
-                                            data.remove_documents.includes(
-                                                document.id,
-                                            );
+                                        {sent.map((document) => {
+                                            const removing =
+                                                data.remove_documents.includes(
+                                                    document.id,
+                                                );
 
-                                        return (
-                                            <div
-                                                key={document.id}
-                                                className={cn(
-                                                    'flex items-center gap-2 rounded-md border px-3 py-2 text-sm',
-                                                    removing && 'opacity-60',
-                                                )}
-                                            >
-                                                <FileText className="size-4 shrink-0 text-muted-foreground" />
-                                                <a
-                                                    href={document.url}
-                                                    target="_blank"
-                                                    rel="noreferrer"
+                                            return (
+                                                <div
+                                                    key={document.id}
                                                     className={cn(
-                                                        'min-w-0 flex-1 truncate hover:underline',
+                                                        'flex items-center gap-2 rounded-md border px-3 py-2 text-sm',
                                                         removing &&
-                                                            'line-through',
+                                                            'opacity-60',
                                                     )}
                                                 >
-                                                    {document.original_name}
-                                                </a>
+                                                    <FileText className="size-4 shrink-0 text-muted-foreground" />
+                                                    <a
+                                                        href={document.url}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className={cn(
+                                                            'min-w-0 flex-1 truncate hover:underline',
+                                                            removing &&
+                                                                'line-through',
+                                                        )}
+                                                    >
+                                                        {document.original_name}
+                                                    </a>
+                                                    <span className="shrink-0 text-xs text-muted-foreground">
+                                                        {removing
+                                                            ? t(
+                                                                  'rbi.willRemove',
+                                                              )
+                                                            : t('rbi.sent')}
+                                                    </span>
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        onClick={() =>
+                                                            toggleRemoval(
+                                                                document.id,
+                                                            )
+                                                        }
+                                                    >
+                                                        {removing ? (
+                                                            <>
+                                                                <Undo2 className="size-4" />
+                                                                {t('rbi.undo')}
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <X className="size-4" />
+                                                                {t(
+                                                                    'rbi.remove',
+                                                                )}
+                                                            </>
+                                                        )}
+                                                    </Button>
+                                                </div>
+                                            );
+                                        })}
+
+                                        {added.map((file, index) => (
+                                            <div
+                                                key={`${file.name}-${index}`}
+                                                className="flex items-center gap-2 rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm"
+                                            >
+                                                <Paperclip className="size-4 shrink-0 text-primary" />
+                                                <span className="min-w-0 flex-1 truncate">
+                                                    {file.name}
+                                                </span>
                                                 <span className="shrink-0 text-xs text-muted-foreground">
-                                                    {removing
-                                                        ? t('rbi.willRemove')
-                                                        : t('rbi.sent')}
+                                                    {fileSize(file.size)}
                                                 </span>
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
                                                     size="sm"
                                                     onClick={() =>
-                                                        toggleRemoval(
-                                                            document.id,
-                                                        )
+                                                        dropFile(type, index)
                                                     }
+                                                    aria-label={`${t('rbi.remove')} ${file.name}`}
                                                 >
-                                                    {removing ? (
-                                                        <>
-                                                            <Undo2 className="size-4" />
-                                                            {t('rbi.undo')}
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <X className="size-4" />
-                                                            {t('rbi.remove')}
-                                                        </>
-                                                    )}
+                                                    <X className="size-4" />
                                                 </Button>
                                             </div>
-                                        );
-                                    })}
+                                        ))}
 
-                                    {added.map((file, index) => (
-                                        <div
-                                            key={`${file.name}-${index}`}
-                                            className="flex items-center gap-2 rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm"
-                                        >
-                                            <Paperclip className="size-4 shrink-0 text-primary" />
-                                            <span className="min-w-0 flex-1 truncate">
-                                                {file.name}
-                                            </span>
-                                            <span className="shrink-0 text-xs text-muted-foreground">
-                                                {fileSize(file.size)}
-                                            </span>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={() =>
-                                                    dropFile(type, index)
-                                                }
-                                                aria-label={`${t('rbi.remove')} ${file.name}`}
-                                            >
-                                                <X className="size-4" />
-                                            </Button>
-                                        </div>
-                                    ))}
+                                        {!full && (
+                                            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-dashed px-3 py-2 text-sm font-medium hover:bg-accent">
+                                                <Paperclip className="size-4" />
+                                                {preparing
+                                                    ? t('rbi.preparing')
+                                                    : t('rbi.addFiles')}
+                                                <input
+                                                    type="file"
+                                                    multiple
+                                                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                                                    className="sr-only"
+                                                    disabled={preparing}
+                                                    onChange={(event) => {
+                                                        void addFiles(
+                                                            type,
+                                                            Array.from(
+                                                                event.target
+                                                                    .files ??
+                                                                    [],
+                                                            ),
+                                                        );
+                                                        event.target.value = '';
+                                                    }}
+                                                />
+                                            </label>
+                                        )}
+                                        <InputError
+                                            message={
+                                                fileProblem[type] ??
+                                                documentError(type)
+                                            }
+                                        />
+                                    </div>
+                                );
+                            })}
+                        </FormCard>
 
-                                    {!full && (
-                                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-dashed px-3 py-2 text-sm font-medium hover:bg-accent">
-                                            <Paperclip className="size-4" />
-                                            {t('rbi.addFiles')}
-                                            <input
-                                                type="file"
-                                                multiple
-                                                accept="image/jpeg,image/png,image/webp,application/pdf"
-                                                className="sr-only"
-                                                onChange={(event) => {
-                                                    addFiles(
-                                                        type,
-                                                        event.target.files,
-                                                    );
-                                                    event.target.value = '';
-                                                }}
-                                            />
-                                        </label>
-                                    )}
-                                    <InputError message={documentError(type)} />
-                                </div>
-                            );
-                        })}
-                    </FormCard>
-
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <p className="text-sm text-muted-foreground">
-                            {t('rbi.inPerson')}
-                        </p>
-                        <Button
-                            type="submit"
-                            disabled={processing}
-                            className="shrink-0"
-                        >
-                            {submission?.status === 'returned'
-                                ? t('rbi.resubmit')
-                                : submission?.status === 'pending'
-                                  ? t('rbi.update')
-                                  : t('rbi.submit')}
-                        </Button>
-                    </div>
-                </form>
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-sm text-muted-foreground">
+                                {t('rbi.inPerson')}
+                            </p>
+                            <Button
+                                type="submit"
+                                disabled={processing || preparing}
+                                className="shrink-0"
+                            >
+                                {submission?.status === 'returned'
+                                    ? t('rbi.resubmit')
+                                    : submission?.status === 'pending'
+                                      ? t('rbi.update')
+                                      : t('rbi.submit')}
+                            </Button>
+                        </div>
+                    </form>
+                )}
             </main>
         </div>
     );

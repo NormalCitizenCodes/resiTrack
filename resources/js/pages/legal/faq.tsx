@@ -3,15 +3,15 @@ import { PublicPage } from '@/components/public-page';
 const faqs: { id?: string; question: string; answer: string }[] = [
     {
         question: 'How do I register?',
-        answer: 'Choose "Register as resident" on the home page, pick your barangay and create your account. You then finish verification in person at the Barangay Hall.',
+        answer: 'Choose "Register as resident" on the home page, pick your barangay and create your account. Then fill in your registration form and attach a photo of a valid ID. Your barangay reviews it online and approves it, or asks you to fix something.',
     },
     {
-        question: 'Why do I have to visit the Barangay Hall?',
-        answer: 'So a Barangay Health Worker can confirm who you are and complete your official resident profile. Until then your account is marked "Pending Profiling" and some features are limited.',
+        question: 'Do I have to visit the Barangay Hall?',
+        answer: 'Not if you can send your form and ID online. If you cannot, or the photos are hard to read, visit with a valid ID and a Barangay Health Worker will register you in person. Until your registration is approved, your account only opens the registration form.',
     },
     {
-        question: 'What should I bring?',
-        answer: 'A valid ID. If needed, also bring a sitio clearance or other proof that you live in the barangay.',
+        question: 'What documents do I need?',
+        answer: 'One valid ID, as photos or a PDF of up to 5 MB each. If you register as a person with disability, solo parent or pregnant, also attach that proof. Your uploaded files are deleted 30 days after the decision.',
     },
     {
         question: 'What is my Resident ID?',

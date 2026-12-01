@@ -101,18 +101,22 @@ class AccountDeletionRequestController extends Controller
             return back()->with('error', 'This deletion request has already been reviewed.');
         }
 
+        $validated = $request->validate(['admin_remarks' => ['nullable', 'string', 'max:2000']]);
         $admin = $request->user();
         $deletionRequest->update([
             'status' => AccountDeletionRequest::STATUS_APPROVED,
             'reviewed_by' => $admin->id,
             'reviewed_at' => now(),
-            'admin_remarks' => $request->input('admin_remarks'),
+            'admin_remarks' => $validated['admin_remarks'] ?? null,
         ]);
         $deletionRequest->user()->update([
             'is_active' => false,
             'deactivated_at' => now(),
             'deactivated_by' => $admin->id,
         ]);
+
+        // The IDs they uploaded go at once; nothing needs them any more.
+        $deletionRequest->user?->registrationSubmission?->purgeDocuments('the account deletion request was approved');
 
         $this->notifyResident($deletionRequest, 'Account Deletion Request Approved', "Your account has been deactivated according to the barangay's account retention policy.");
         AuditLogger::record('deletion_request_reviewed', 'account_deletion_requests', $deletionRequest->id, null, ['reviewed_by' => $admin->id, 'status' => AccountDeletionRequest::STATUS_APPROVED]);

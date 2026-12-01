@@ -144,8 +144,10 @@ class ActivityLogPresenter
             'self_deactivate|users' => ['Deactivated their own staff account', null, null, null],
             'password_reset|users' => ['Set a new password for', $value('name'), null, null],
             'submit|registration_submissions' => [$value('resubmitted') ? 'Sent their corrected registration form' : 'Sent their registration form', null, null, null],
-            'approve|registration_submissions' => ['Approved the online registration of', $value('name'), $value('verified_sectors') ? 'Verified: '.$value('verified_sectors') : null, $value('resident_id') ? '/residents/'.$value('resident_id') : null],
+            'approve|registration_submissions' => ['Approved the online registration of', $value('name'), trim(($value('verified_sectors') ? 'Verified: '.$value('verified_sectors').'. ' : '').($value('seen_in_person') ? 'Proof seen in person: '.$value('seen_in_person').'. ' : '').($value('duplicate_note') ?? '')) ?: null, $value('resident_id') ? '/residents/'.$value('resident_id') : null],
             'return|registration_submissions' => ['Sent a registration form back for changes', $value('name'), $value('note'), null],
+            'reject|registration_submissions' => ['Did not accept the online registration of', $value('name'), $value('note'), null],
+            'purge|registration_documents' => ['Deleted uploaded registration files of', $value('name'), $value('why'), null],
             'view|registration_documents' => ['Opened a registration document of', $value('name'), $value('type'), null],
             'verify_email|users' => [
                 'Verified the account of',

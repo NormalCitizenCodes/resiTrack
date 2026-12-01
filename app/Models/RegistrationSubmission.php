@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\AuditLogger;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -29,6 +30,9 @@ class RegistrationSubmission extends Model
     public const STATUS_RETURNED = 'returned';
 
     public const STATUS_APPROVED = 'approved';
+
+    /** Not accepted (a fake or wrong-barangay sign-up). Staff can still send it back for changes. */
+    public const STATUS_REJECTED = 'rejected';
 
     /** Proof a resident can attach, and what each proves. */
     public const DOCUMENT_TYPES = [
@@ -108,6 +112,26 @@ class RegistrationSubmission extends Model
             'reviewed_at' => 'datetime',
             'submitted_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Removes the uploaded files (IDs, certificates), keeping the form itself.
+     *
+     * @return int how many were removed
+     */
+    public function purgeDocuments(string $why): int
+    {
+        $count = $this->documents()->get()->each->delete()->count();
+
+        if ($count > 0) {
+            AuditLogger::record('purge', 'registration_documents', $this->id, null, [
+                'name' => $this->user?->name,
+                'count' => $count,
+                'why' => $why,
+            ]);
+        }
+
+        return $count;
     }
 
     public function isPending(): bool

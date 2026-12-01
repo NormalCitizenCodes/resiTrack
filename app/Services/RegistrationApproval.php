@@ -179,6 +179,19 @@ class RegistrationApproval
             $account->forceFill(['email_verified_at' => now()])->save();
         }
 
+        // Profiled in person while their online form still waited: that form is settled too, so it
+        // leaves the queue and its documents are deleted on schedule.
+        $account->registrationSubmission()
+            ->where('status', '!=', RegistrationSubmission::STATUS_APPROVED)
+            ->get()
+            ->each(fn (RegistrationSubmission $form) => $form->update([
+                'status' => RegistrationSubmission::STATUS_APPROVED,
+                'resident_id' => $resident->id,
+                'reviewed_by' => $resident->profiled_by_user_id,
+                'reviewed_at' => Carbon::now(),
+                'review_note' => null,
+            ]));
+
         NotificationService::markRegistrationNotificationsComplete($account, $resident);
         NotificationService::notifyResidentProfileVerified($account, $resident);
     }

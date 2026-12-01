@@ -463,11 +463,11 @@ export function DashboardPreview({ total }: { total: number }) {
     );
 }
 
-/** Verified in person: what the health worker checks before linking an account. */
+/** Verified by the barangay: what staff check before linking an account. */
 export function VerifiedChecklist() {
     const checks = [
         'Valid ID checked',
-        'Met at the Barangay Hall',
+        'Reviewed by barangay staff',
         'Profile completed',
     ];
 

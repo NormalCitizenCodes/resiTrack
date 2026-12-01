@@ -86,11 +86,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // resiTrack's own error page for the status codes a visitor could
         // actually hit, leave everything else (like validation's 422) alone.
         // In debug mode 500 and 503 keep Laravel's detailed page (that is what
-        // a developer needs); 401, 403, 404 and 429 (going too fast, see
+        // a developer needs); 401, 403, 404, 413 (files too large) and 429 (going too fast, see
         // AppServiceProvider::configureRateLimiting) look the same everywhere.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
             $status = $response->getStatusCode();
-            $branded = $status === 500 || $status === 503 ? ! app()->hasDebugModeEnabled() : in_array($status, [401, 403, 404, 429], true);
+            $branded = $status === 500 || $status === 503 ? ! app()->hasDebugModeEnabled() : in_array($status, [401, 403, 404, 413, 429], true);
 
             if ($branded && ! $request->expectsJson()) {
                 // Only a 403 carries our own words ("This resident belongs to another barangay."),

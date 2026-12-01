@@ -128,6 +128,7 @@ class RegistrationMatcher
             : $this->text($submission, 'household_head_name');
 
         return [
+            'same PhilSys number' => (string) Resident::philsysDigits($this->text($submission, 'philsys_card_no')),
             'same household number' => Household::normalizeNumber($this->text($submission, 'household_number')),
             'same address' => $street === '' ? '' : $this->text($submission, 'address_barangay_code').'|'.$street,
             'same household head' => strtolower(trim((string) preg_replace('/\s+/', ' ', $head))),

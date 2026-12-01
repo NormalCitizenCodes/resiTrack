@@ -18,7 +18,7 @@ use Throwable;
 class RunDailyHousekeeping
 {
     /** Each runs even when another one fails. */
-    private const COMMANDS = ['sectors:expire-pregnancies', 'sectors:refresh-ages'];
+    private const COMMANDS = ['sectors:expire-pregnancies', 'sectors:refresh-ages', 'registrations:purge-documents'];
 
     public function handle(Request $request, Closure $next): Response
     {

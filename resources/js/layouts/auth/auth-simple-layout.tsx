@@ -9,7 +9,7 @@ import type { AuthLayoutProps } from '@/types';
 const trustPoints = [
     {
         icon: BadgeCheck,
-        text: 'Residents are verified in person at the Barangay Hall',
+        text: 'Residents are verified by their own barangay',
     },
     { icon: Lock, text: 'Access is limited by role and by barangay' },
     { icon: Target, text: 'Programs are matched to the residents who qualify' },

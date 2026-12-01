@@ -72,8 +72,8 @@ it('lets a BHW search pending accounts and complete official profiling without c
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('resident-registrations/index')
-            ->has('registrations', 1)
-            ->where('registrations.0.email', 'maria@example.com'));
+            ->has('registrations.data', 1)
+            ->where('registrations.data.0.email', 'maria@example.com'));
 
     $this->actingAs($this->staff)
         ->get("/resident-registrations/{$registration->id}")
@@ -109,7 +109,7 @@ it('lets a BHW search pending accounts and complete official profiling without c
 
     $this->actingAs($this->staff)
         ->get('/resident-registrations')
-        ->assertInertia(fn ($page) => $page->has('registrations', 0));
+        ->assertInertia(fn ($page) => $page->has('registrations.data', 0));
 
     Auth::logout();
     $this->flushSession();
@@ -371,7 +371,7 @@ it('drops a self-registered account back into pending profiling when its residen
     // Visible again in the staff pending-registrations queue, not stuck as a phantom "pending" dashboard only the resident can see.
     $this->actingAs($this->staff)
         ->get('/resident-registrations')
-        ->assertInertia(fn ($page) => $page->where('registrations.0.id', $account->id));
+        ->assertInertia(fn ($page) => $page->where('registrations.data.0.id', $account->id));
 });
 
 it('filters resident records by active status', function () {
@@ -670,7 +670,7 @@ it('gives the barangay secretary the pending resident accounts queue, like the B
 
     $this->actingAs($secretary)->get('/resident-registrations')
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->has('registrations', 1));
+        ->assertInertia(fn ($page) => $page->has('registrations.data', 1));
 
     NotificationService::notifyNewResidentRegistration($pending);
     expect(AppNotification::where('user_id', $secretary->id)->where('related_user_id', $pending->id)->exists())->toBeTrue();

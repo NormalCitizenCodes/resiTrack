@@ -15,7 +15,7 @@
                 'welcome' => ['resiTrack: resident profiling for barangays', 'Track today. Brighter tomorrows. One verified record for every resident, so barangay staff see who needs help and partner agencies reach the right households in Cagayan de Oro City.'],
                 'programs/index' => ['Social service programs | resiTrack', 'Programs from partner agencies for residents of participating barangays in Cagayan de Oro City, matched to seniors, PWDs, solo parents, out-of-school youth and pregnant residents.'],
                 'programs/show' => ['Program details | resiTrack', 'Details, eligibility and open slots for a social service program on resiTrack.'],
-                'legal/faq' => ['Frequently asked questions | resiTrack', 'How to register, why residents are verified at the Barangay Hall, and quick answers for residents, barangay staff and partner agencies.'],
+                'legal/faq' => ['Frequently asked questions | resiTrack', 'How to register, what documents residents need, and quick answers for residents, barangay staff and partner agencies.'],
                 'legal/privacy' => ['Privacy Notice | resiTrack', 'How resiTrack collects, uses and protects resident information.'],
                 'legal/terms' => ['Terms of Use | resiTrack', 'The terms for using resiTrack as a resident, barangay staff member or partner agency.'],
             ];

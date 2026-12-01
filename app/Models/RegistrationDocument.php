@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -21,6 +22,9 @@ use Illuminate\Support\Facades\Storage;
  */
 class RegistrationDocument extends Model
 {
+    /** Days the files stay after a registration is approved or not accepted. */
+    public const RETENTION_DAYS = 30;
+
     protected $fillable = [
         'submission_id',
         'type',
@@ -32,8 +36,9 @@ class RegistrationDocument extends Model
 
     protected static function booted(): void
     {
-        // The row and the file go together, so a removed document leaves nothing behind.
-        static::deleted(fn (RegistrationDocument $document) => Storage::disk('documents')->delete($document->path));
+        // The row and the file go together, so a removed document leaves nothing behind. The file
+        // waits for the commit: if the save rolls back, the row returns and so must its file.
+        static::deleted(fn (RegistrationDocument $document) => DB::afterCommit(fn () => Storage::disk('documents')->delete($document->path)));
     }
 
     public function label(): string

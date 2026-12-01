@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ClipboardCheck, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { DataPagination } from '@/components/data-pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -14,6 +15,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { dashboard } from '@/routes';
+import type { Paginated } from '@/types';
 
 type Registration = {
     id: number;
@@ -22,7 +24,7 @@ type Registration = {
     email_verified_at: string | null;
     created_at: string;
     barangay?: { id: number; name: string } | null;
-    submission_status: 'pending' | 'returned' | null;
+    submission_status: 'pending' | 'returned' | 'rejected' | null;
     submitted_at: string | null;
 };
 
@@ -30,7 +32,7 @@ export default function ResidentRegistrations({
     registrations,
     filters,
 }: {
-    registrations: Registration[];
+    registrations: Paginated<Registration>;
     filters: { search?: string };
 }) {
     const [search, setSearch] = useState(filters.search ?? '');
@@ -72,12 +74,13 @@ export default function ResidentRegistrations({
                     <Input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
+                        aria-label="Search pending accounts by name or email"
                         placeholder="Search by full name or email…"
                         className="pl-8"
                     />
                 </div>
 
-                {registrations.length === 0 ? (
+                {registrations.data.length === 0 ? (
                     <Card>
                         <CardContent className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
                             <ClipboardCheck className="size-8" />
@@ -101,7 +104,7 @@ export default function ResidentRegistrations({
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {registrations.map((registration) => (
+                                {registrations.data.map((registration) => (
                                     <TableRow key={registration.id}>
                                         <TableCell className="font-medium">
                                             {registration.name}
@@ -123,6 +126,11 @@ export default function ResidentRegistrations({
                                                   'returned' ? (
                                                     <Badge variant="secondary">
                                                         Sent back for changes
+                                                    </Badge>
+                                                ) : registration.submission_status ===
+                                                  'rejected' ? (
+                                                    <Badge variant="outline">
+                                                        Not accepted
                                                     </Badge>
                                                 ) : (
                                                     <Badge variant="outline">
@@ -161,6 +169,8 @@ export default function ResidentRegistrations({
                         </Table>
                     </div>
                 )}
+
+                <DataPagination meta={registrations} />
             </div>
         </>
     );

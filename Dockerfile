@@ -15,6 +15,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
 
+# Must hold the registration form: 11 files of up to 5 MB (SubmitRegistrationRequest). PHP's own
+# defaults (2 MB a file, 8 MB in all) would refuse most phone photos.
+RUN { echo 'upload_max_filesize=6M'; echo 'post_max_size=64M'; echo 'max_file_uploads=20'; echo 'expose_php=Off'; } \
+        > /usr/local/etc/php/conf.d/zz-resitrack.ini
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html

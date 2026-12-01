@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Models\VulnerabilitySector;
 use App\Services\ActivityLogPresenter;
 use App\Services\AuditLogger;
+use App\Services\BeneficiaryService;
 use App\Services\DuplicateDetectionService;
 use App\Services\FamilyTies;
 use App\Services\PregnancyStatus;
@@ -594,11 +595,24 @@ class ResidentController extends Controller
             'barangay_id' => $resident->barangay_id,
         ]);
 
-        // users.resident_id has no foreign key, so a linked portal account would otherwise keep
-        // pointing at a row that no longer exists: not pending (isPendingProfiling needs resident_id
-        // null), so invisible to the staff queue, yet the dashboard shows an empty "not profiled" page.
-        // Clearing it drops a self-registered account back into the real pending state.
-        $resident->portalAccount?->update(['resident_id' => null]);
+        app(BeneficiaryService::class)->endAllFor($resident, 'The resident record was permanently deleted.', $request->user());
+
+        // users.resident_id has no foreign key, so the login would keep pointing at a missing row.
+        // Someone who signed up online starts over with an empty form (their old one was approved,
+        // so it could be neither sent nor approved again, and its ID files are no longer needed).
+        // A login staff created belongs to nobody now, so it is turned off.
+        $account = $resident->portalAccount;
+
+        if ($account !== null) {
+            $submission = $account->registrationSubmission;
+            $submission?->purgeDocuments('the resident record was permanently deleted');
+            $submission?->delete();
+
+            $account->update([
+                'resident_id' => null,
+                'is_active' => $account->registration_id !== null && $account->is_active,
+            ]);
+        }
 
         $resident->delete();
 

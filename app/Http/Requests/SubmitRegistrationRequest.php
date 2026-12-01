@@ -25,13 +25,16 @@ class SubmitRegistrationRequest extends FormRequest
     /** Photos or scans, up to 5 MB each. */
     private const FILE_RULES = ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'];
 
+    /** Files of each type one registration may hold, counting those already sent. */
+    private const MAX_FILES = ['valid_id' => 2, 'pwd_id' => 2, 'solo_parent_id' => 2, 'prenatal_record' => 2, 'other' => 3];
+
     public function authorize(): bool
     {
         $user = $this->user();
 
         // Only until staff approve it: after that the resident record is theirs to edit on My Profile.
         return $user !== null && $user->isPendingProfiling()
-            && $user->registrationSubmission?->status !== RegistrationSubmission::STATUS_APPROVED;
+            && ! in_array($user->registrationSubmission?->status, [RegistrationSubmission::STATUS_APPROVED, RegistrationSubmission::STATUS_REJECTED], true);
     }
 
     /**
@@ -90,6 +93,7 @@ class SubmitRegistrationRequest extends FormRequest
             'address_barangay_code.required' => 'Choose your barangay in your home address.',
             'documents.*.*.mimes' => 'Upload a photo (JPG, PNG or WEBP) or a PDF.',
             'documents.*.*.max' => 'Each file must be 5 MB or smaller. Take the photo again at a lower size.',
+            'documents.*.*.uploaded' => 'This file could not be uploaded. Use a photo or PDF of 5 MB or smaller, then try again.',
             'documents.*.max' => 'Upload at most :max files here.',
         ];
     }
@@ -143,6 +147,12 @@ class SubmitRegistrationRequest extends FormRequest
             foreach (RegistrationSubmission::CLAIM_DOCUMENTS as $flag => $type) {
                 if ($this->boolean($flag)) {
                     $required[$type] = 'Attach your '.RegistrationSubmission::DOCUMENT_TYPES[$type].' for this claim.';
+                }
+            }
+
+            foreach (self::MAX_FILES as $type => $max) {
+                if ($this->documentCount($type) > $max && ! $validator->errors()->has("documents.{$type}")) {
+                    $validator->errors()->add("documents.{$type}", "Keep at most {$max} files here. Remove one you already sent before adding another.");
                 }
             }
 
