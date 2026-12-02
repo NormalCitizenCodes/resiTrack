@@ -10,9 +10,9 @@ use Illuminate\Support\Carbon;
  * Detects duplicate resident records and cross-barangay transfers.
  *
  * Matching runs across ALL barangays so a resident already registered elsewhere
- * (or who has transferred) is surfaced rather than silently duplicated. Matches
- * are ranked by a similarity score and recorded as duplicate_alerts for staff
- * to review and resolve.
+ * (or who has transferred) is surfaced rather than silently duplicated. Each
+ * pair is scored field by field by DuplicateScore, and the pairs that score
+ * high enough are recorded as duplicate_alerts for staff to review and resolve.
  */
 class DuplicateDetectionService
 {
@@ -55,50 +55,52 @@ class DuplicateDetectionService
      */
     private function findCandidates(Resident $resident): array
     {
-        $matches = [];
-
         $base = Resident::query()->where('id', '!=', $resident->id);
 
-        // Names are compared in PHP with Resident::foldName: the databases disagree about accents
-        // and capitals, and each query below already narrows to a handful of people.
-        $sameName = fn (Resident $other): bool => $other->hasSameNameAs($resident->first_name, $resident->last_name);
-        $add = function (Resident $other, string $basis, float $score) use (&$matches): void {
-            $matches[$other->id] ??= ['resident' => $other, 'basis' => $basis, 'score' => $score];
-        };
+        // Nobody is compared with the whole city. These three queries pick the few records worth a
+        // look (the "blocking" step of record linkage); DuplicateScore then compares each one field
+        // by field. Names are compared there, in PHP, because the databases disagree about accents
+        // and capitals.
+        $pool = collect();
 
-        // 1. Strongest signal: the same PhilSys card number, however it was typed.
+        // 1. The same PhilSys card number, however it was typed.
         if (($digits = Resident::philsysDigits($resident->philsys_card_no)) !== null) {
-            (clone $base)->withPhilsys($digits)->get()
-                ->each(fn (Resident $other) => $add($other, 'philsys', 1.0));
+            $pool = $pool->concat((clone $base)->withPhilsys($digits)->get());
         }
 
-        // 2. Same first + last name and date of birth.
+        // 2. The same date of birth.
         if ($resident->date_of_birth) {
-            (clone $base)
-                ->whereDate('date_of_birth', $resident->date_of_birth)
-                ->get()
-                ->filter($sameName)
-                ->each(fn (Resident $other) => $add($other, 'name_dob', 0.9));
+            $pool = $pool->concat((clone $base)->whereDate('date_of_birth', $resident->date_of_birth)->get());
         }
 
-        // 3. Same first + last name and same address / household.
+        // 3. The same household or address, where a mistyped birth date would otherwise hide a double.
         if ($resident->address || $resident->household_id) {
-            (clone $base)
-                ->where(function ($q) use ($resident) {
-                    if ($resident->household_id) {
-                        $q->where('household_id', $resident->household_id);
-                    }
-                    if ($resident->address) {
-                        $q->orWhere('address', $resident->address)
-                            ->orWhereRaw('LOWER(TRIM(address)) = ?', [strtolower(trim($resident->address))]);
-                    }
-                })
-                ->get()
-                ->filter($sameName)
-                ->each(fn (Resident $other) => $add($other, 'name_address', 0.7));
+            $pool = $pool->concat(
+                (clone $base)
+                    ->where(function ($q) use ($resident) {
+                        if ($resident->household_id) {
+                            $q->where('household_id', $resident->household_id);
+                        }
+                        if ($resident->address) {
+                            $q->orWhere('address', $resident->address)
+                                ->orWhereRaw('LOWER(TRIM(address)) = ?', [strtolower(trim($resident->address))]);
+                        }
+                    })
+                    ->get()
+            );
         }
 
-        return array_values($matches);
+        $matches = [];
+
+        foreach ($pool->unique('id') as $other) {
+            $match = DuplicateScore::compare($resident, $other);
+
+            if ($match['alert']) {
+                $matches[] = ['resident' => $other, 'basis' => $match['basis'], 'score' => $match['score']];
+            }
+        }
+
+        return $matches;
     }
 
     /**

@@ -42,6 +42,7 @@ const RECORD_TASKS: Task[] = [
         question: 'How do I handle a duplicate alert?',
         steps: [
             'Open Duplicate Alerts. Records that may be the same person are grouped, and the fields that differ are highlighted.',
+            'Each alert has a match percentage. Open "How this score was worked out" to see the points each field earned: name, date of birth, sex, address and PhilSys number. Names typed a little differently, like Jon and John, count as close.',
             'Choose Keep this record on the correct one (the other is deactivated), or Not a duplicate if they are different people.',
         ],
         link: { label: 'Open Duplicate Alerts', href: '/duplicate-alerts' },

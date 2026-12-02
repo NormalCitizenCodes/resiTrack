@@ -7,6 +7,7 @@ use App\Models\Resident;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\BeneficiaryService;
+use App\Services\DuplicateScore;
 use App\Services\NotificationService;
 use App\Services\ResidentStatus;
 use Illuminate\Http\RedirectResponse;
@@ -27,9 +28,9 @@ class DuplicateAlertController extends Controller
 
         $alerts = DuplicateAlert::query()
             ->with([
-                'residentOne:id,first_name,last_name,middle_name,date_of_birth,philsys_card_no,barangay_id,is_active',
+                'residentOne:id,first_name,last_name,middle_name,date_of_birth,sex,philsys_card_no,barangay_id,household_id,address,is_active',
                 'residentOne.barangay:id,name',
-                'residentTwo:id,first_name,last_name,middle_name,date_of_birth,philsys_card_no,barangay_id,is_active',
+                'residentTwo:id,first_name,last_name,middle_name,date_of_birth,sex,philsys_card_no,barangay_id,household_id,address,is_active',
                 'residentTwo.barangay:id,name',
                 'escalator:id,name',
             ])
@@ -43,6 +44,18 @@ class DuplicateAlertController extends Controller
             ->orderByDesc('detected_at')
             ->paginate(15)
             ->withQueryString();
+
+        // Why each pair was flagged, worked out from the two records as they are now. It says which
+        // fields agree, never what they hold, so it is safe to show for another barangay's record.
+        foreach ($alerts as $alert) {
+            $alert->setAttribute('match', $alert->residentOne !== null && $alert->residentTwo !== null
+                ? DuplicateScore::compare($alert->residentOne, $alert->residentTwo)
+                : null);
+
+            // Loaded only to compare. The page does not show them.
+            $alert->residentOne?->makeHidden(['address', 'household_id', 'sex']);
+            $alert->residentTwo?->makeHidden(['address', 'household_id', 'sex']);
+        }
 
         // Enough of another barangay's record to compare, but not its whole PhilSys number.
         if (! $user->isSuperAdmin()) {

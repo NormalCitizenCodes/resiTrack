@@ -126,12 +126,13 @@ it('finds the same person however the name or PhilSys number was typed', functio
 ]);
 
 it('does not confuse different people', function (array $second) {
-    Resident::factory()->create(['barangay_id' => $this->b22->id, 'address' => null, 'date_of_birth' => '1980-01-01', 'first_name' => 'Jose', 'last_name' => 'Peña', 'philsys_card_no' => '1234-5678-9012']);
-    $new = Resident::factory()->create(['barangay_id' => $this->b22->id, 'address' => null, 'date_of_birth' => '1980-01-01', 'first_name' => 'Jose', 'last_name' => 'Peña', 'philsys_card_no' => null, ...$second]);
+    Resident::factory()->create(['barangay_id' => $this->b22->id, 'address' => null, 'date_of_birth' => '1980-01-01', 'first_name' => 'Jose', 'last_name' => 'Peña', 'sex' => 'male', 'philsys_card_no' => '1234-5678-9012']);
+    $new = Resident::factory()->create(['barangay_id' => $this->b22->id, 'address' => null, 'date_of_birth' => '1980-01-01', 'first_name' => 'Jose', 'last_name' => 'Peña', 'sex' => 'male', 'philsys_card_no' => null, ...$second]);
 
     expect(app(DuplicateDetectionService::class)->scan($new))->toBe(0);
 })->with([
-    'another first name' => [['first_name' => 'Josefa']],
+    // A close first name counts only for the same sex (DuplicateScoreTest has the other half).
+    'another first name' => [['first_name' => 'Josefa', 'sex' => 'female']],
     'another surname' => [['last_name' => 'Penafiel']],
     'another birth date' => [['date_of_birth' => '1980-01-02']],
     'too few PhilSys digits' => [['first_name' => 'Ana', 'philsys_card_no' => '-']],

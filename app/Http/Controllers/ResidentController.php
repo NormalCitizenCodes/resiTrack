@@ -21,6 +21,7 @@ use App\Services\ActivityLogPresenter;
 use App\Services\AuditLogger;
 use App\Services\BeneficiaryService;
 use App\Services\DuplicateDetectionService;
+use App\Services\DuplicateScore;
 use App\Services\FamilyTies;
 use App\Services\PregnancyStatus;
 use App\Services\PsgcAddress;
@@ -292,9 +293,9 @@ class ResidentController extends Controller
         // Duplicate Alerts page: a record from another barangay stays closed).
         $alerts = DuplicateAlert::query()
             ->with([
-                'residentOne:id,first_name,middle_name,last_name,barangay_id',
+                'residentOne:id,first_name,middle_name,last_name,date_of_birth,sex,philsys_card_no,barangay_id,household_id,address',
                 'residentOne.barangay:id,name',
-                'residentTwo:id,first_name,middle_name,last_name,barangay_id',
+                'residentTwo:id,first_name,middle_name,last_name,date_of_birth,sex,philsys_card_no,barangay_id,household_id,address',
                 'residentTwo.barangay:id,name',
             ])
             ->where(function ($q) use ($resident) {
@@ -309,7 +310,8 @@ class ResidentController extends Controller
                 return [
                     'id' => $alert->id,
                     'match_basis' => $alert->match_basis,
-                    'similarity_score' => $alert->similarity_score,
+                    // The score of the two records as they are now, the same figure the alerts page shows.
+                    'similarity_score' => $other ? DuplicateScore::compare($resident, $other)['score'] : $alert->similarity_score,
                     'status' => $alert->status,
                     'escalated' => $alert->escalated_at !== null,
                     'other' => $other ? [

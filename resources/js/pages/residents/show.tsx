@@ -16,8 +16,8 @@ import type { Resident } from '@/types';
 
 const MATCH_LABEL: Record<string, string> = {
     philsys: 'Identical PhilSys number',
-    name_dob: 'Same name and date of birth',
-    name_address: 'Same name and address',
+    name_dob: 'Matching name and date of birth',
+    name_address: 'Matching name and address',
     cross_barangay_transfer: 'Possible cross-barangay transfer',
 };
 

@@ -19,12 +19,32 @@ import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import type { DuplicateAlert, Paginated, Resident } from '@/types';
 
+type FieldState = 'same' | 'close' | 'different' | 'blank' | 'not_compared';
+
+type MatchField = {
+    field: string;
+    state: FieldState;
+    similarity: number | null;
+    points: number;
+    max: number;
+};
+
+/** Why the pair was flagged, worked out on the server by DuplicateScore. */
+type Match = {
+    score: number;
+    level: 'same_id' | 'likely' | 'possible' | 'unlikely';
+    points: number;
+    possible: number;
+    fields: MatchField[];
+};
+
 type AlertRow = DuplicateAlert & {
     resident_one?: Resident & { barangay?: { name: string } };
     resident_two?: Resident & { barangay?: { name: string } };
     escalated_at: string | null;
     escalation_note: string | null;
     escalator?: { name: string } | null;
+    match: Match | null;
 };
 
 type Props = {
@@ -40,10 +60,115 @@ type Props = {
 
 const MATCH_LABEL: Record<string, string> = {
     philsys: 'Identical PhilSys number',
-    name_dob: 'Same name & date of birth',
-    name_address: 'Same name & address',
+    name_dob: 'Matching name and date of birth',
+    name_address: 'Matching name and address',
     cross_barangay_transfer: 'Possible cross-barangay transfer',
 };
+
+const FIELD_LABEL: Record<string, string> = {
+    first_name: 'First name',
+    last_name: 'Last name',
+    middle_name: 'Middle name',
+    date_of_birth: 'Date of birth',
+    sex: 'Sex',
+    address: 'Address or household',
+    philsys: 'PhilSys number',
+};
+
+const STATE_LABEL: Record<FieldState, string> = {
+    same: 'Same',
+    close: 'Close',
+    different: 'Different',
+    blank: 'Blank on one record',
+    not_compared: 'Not compared',
+};
+
+const LEVEL_LABEL: Record<Match['level'], string> = {
+    same_id: 'Same PhilSys number',
+    likely: 'Likely the same person',
+    possible: 'Possibly the same person',
+    unlikely: 'Probably two people',
+};
+
+const points = (value: number) =>
+    Number.isInteger(value) ? value : value.toFixed(1);
+
+/**
+ * The arithmetic behind the percentage: one row per field, the points it earned and the total.
+ * A field that is blank on either record is left out of the total.
+ */
+function MatchBreakdown({ match }: { match: Match }) {
+    const compared = match.fields.filter((field) =>
+        ['same', 'close', 'different'].includes(field.state),
+    );
+    const sameId = match.level === 'same_id';
+
+    return (
+        <details className="rounded-lg border bg-muted/30 text-xs">
+            <summary className="tap cursor-pointer px-3 py-2 font-medium">
+                How this score was worked out
+            </summary>
+            <div className="space-y-2 px-3 pb-3">
+                <table className="w-full">
+                    <thead className="sr-only">
+                        <tr>
+                            <th>Field</th>
+                            <th>Result</th>
+                            <th>Points</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {match.fields.map((field) => {
+                            const counted = compared.includes(field);
+
+                            return (
+                                <tr
+                                    key={field.field}
+                                    className="border-b border-border/60 last:border-0"
+                                >
+                                    <td className="py-1 pr-2 text-muted-foreground">
+                                        {FIELD_LABEL[field.field] ??
+                                            field.field}
+                                    </td>
+                                    <td
+                                        className={cn(
+                                            'py-1 pr-2',
+                                            field.state === 'same' &&
+                                                'text-success-text',
+                                            field.state === 'close' &&
+                                                'text-warning-text',
+                                            !counted && 'text-muted-foreground',
+                                        )}
+                                    >
+                                        {STATE_LABEL[field.state]}
+                                        {field.state === 'close' &&
+                                            field.similarity !== null &&
+                                            ` (${Math.round(field.similarity * 100)}% alike)`}
+                                        {field.field === 'address' &&
+                                            field.state === 'not_compared' &&
+                                            ', different barangays'}
+                                    </td>
+                                    <td className="py-1 text-right tabular-nums">
+                                        {counted
+                                            ? `${points(field.points)} of ${field.max}`
+                                            : 'left out'}
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+                <p className="text-pretty text-muted-foreground">
+                    {sameId
+                        ? 'Two records with one PhilSys number are counted as 100%, whatever the other fields say.'
+                        : `${points(match.points)} of ${match.possible} points on the ${compared.length} fields compared, which is ${Math.round(match.score * 100)}%. Same gives full points, close gives half, different gives none.`}{' '}
+                    A score of 80% or more means likely the same person, 70% to
+                    79% means possibly. You make the final call.
+                </p>
+            </div>
+        </details>
+    );
+}
 
 type Person = Resident & { barangay?: { name: string } };
 
@@ -420,13 +545,26 @@ export default function DuplicateAlertsIndex({
                                                         }
                                                     >
                                                         {Math.round(
-                                                            alert.similarity_score *
+                                                            (alert.match
+                                                                ?.score ??
+                                                                alert.similarity_score) *
                                                                 100,
                                                         )}
                                                         % match
                                                     </Badge>
                                                 </div>
                                             </div>
+
+                                            {alert.match && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    {
+                                                        LEVEL_LABEL[
+                                                            alert.match.level
+                                                        ]
+                                                    }
+                                                    .
+                                                </p>
+                                            )}
 
                                             {isEscalated && isPending && (
                                                 <p className="text-xs text-muted-foreground">
@@ -484,6 +622,12 @@ export default function DuplicateAlertsIndex({
                                                     }
                                                 />
                                             </div>
+
+                                            {alert.match && (
+                                                <MatchBreakdown
+                                                    match={alert.match}
+                                                />
+                                            )}
 
                                             {isPending &&
                                                 role === 'bhw' &&
