@@ -483,15 +483,17 @@ function FeedCard({ feed }: { feed: AppNotification[] }) {
                                 onClick={() =>
                                     !item.is_read && markRead(item.id)
                                 }
-                                className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                className="flex min-w-0 flex-1 items-start gap-3 rounded-lg px-2 py-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                             >
                                 <Icon
-                                    className="size-5 shrink-0 text-muted-foreground"
+                                    className="mt-0.5 size-5 shrink-0 text-muted-foreground"
                                     aria-hidden="true"
                                 />
+                                {/* Up to two lines: on a phone one line holds about sixteen
+                                    letters, which cut every title before it said anything. */}
                                 <span
                                     className={cn(
-                                        'min-w-0 flex-1 truncate text-sm',
+                                        'line-clamp-2 min-w-0 flex-1 text-sm leading-snug',
                                         item.is_read
                                             ? 'text-muted-foreground'
                                             : 'font-semibold',

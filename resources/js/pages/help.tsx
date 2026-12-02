@@ -92,12 +92,12 @@ const GUIDES: Record<Exclude<Role, 'resident'>, Guide> = {
             {
                 question: 'How do I verify a resident who signed up online?',
                 steps: [
-                    'Open Pending Resident Accounts (the badge shows how many are waiting).',
+                    'Open Pending Accounts (the badge shows how many are waiting).',
                     'Open the form they sent and check it against their valid ID and other documents.',
                     'Approve it, send it back with what to fix, or do not accept it. Approving assigns a Resident ID. Anyone who cannot do it online can be profiled in person.',
                 ],
                 link: {
-                    label: 'Open Pending Resident Accounts',
+                    label: 'Open Pending Accounts',
                     href: '/resident-registrations',
                 },
             },

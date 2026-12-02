@@ -104,7 +104,7 @@ export default function Login({ status, error, canResetPassword }: Props) {
                                     autoFocus
                                     tabIndex={1}
                                     autoComplete="username"
-                                    placeholder="RES0182600045 or email@example.com"
+                                    placeholder="RES 018 26 00045 or email"
                                 />
                                 {!errors.email?.startsWith(
                                     'Account Deactivated.',

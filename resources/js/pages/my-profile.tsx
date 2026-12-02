@@ -159,11 +159,22 @@ export default function MyProfile({ resident }: { resident: Resident | null }) {
                                     <Label className="mb-1.5 block">
                                         {t('field.address')}
                                     </Label>
-                                    <Input
+                                    {/* Two lines: a full address never fits one line on a phone, and
+                                        people could not see the end of what they typed. */}
+                                    <textarea
+                                        rows={2}
+                                        maxLength={255}
                                         value={data.address}
                                         onChange={(e) =>
-                                            setData('address', e.target.value)
+                                            setData(
+                                                'address',
+                                                e.target.value.replace(
+                                                    /\n/g,
+                                                    ' ',
+                                                ),
+                                            )
                                         }
+                                        className="w-full resize-none rounded-md border border-input bg-card px-3 py-2 text-base shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"
                                     />
                                     {errors.address && (
                                         <p className="mt-1 text-sm text-red-600">

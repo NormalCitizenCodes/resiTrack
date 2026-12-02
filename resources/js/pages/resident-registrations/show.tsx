@@ -162,7 +162,7 @@ function SubmittedDetails({ submission }: { submission: Submission }) {
                         label="Monthly income"
                         value={
                             value('monthly_income')
-                                ? `₱${value('monthly_income')}`
+                                ? `₱${Number(value('monthly_income')).toLocaleString('en-US')}`
                                 : null
                         }
                     />

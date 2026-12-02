@@ -109,7 +109,9 @@ export default function NotificationsIndex({
                                 }
                             }}
                             className={cn(
-                                'transition-colors',
+                                // The card's own padding would double the content's, and a phone
+                                // screen would hold two notifications instead of four.
+                                'py-0 transition-colors',
                                 notification.action_url &&
                                     'cursor-pointer hover:border-primary/60',
                                 !notification.is_read &&

@@ -24,6 +24,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useTranslation } from '@/hooks/use-translation';
+import { formatDay } from '@/lib/humanize';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import type { Paginated, Program, Role, VulnerabilitySector } from '@/types';
@@ -244,10 +245,8 @@ export default function ProgramsIndex({
                                     <p className="text-xs text-muted-foreground">
                                         {t('programs.deadline', {
                                             date:
-                                                program.end_date?.substring(
-                                                    0,
-                                                    10,
-                                                ) ?? t('programs.notSpecified'),
+                                                formatDay(program.end_date) ??
+                                                t('programs.notSpecified'),
                                         })}
                                     </p>
                                     <div className="mt-auto flex items-center justify-between text-sm">
@@ -257,22 +256,22 @@ export default function ProgramsIndex({
                                                 <Users className="size-4" />
                                                 {t('programs.noLimit')}
                                             </span>
+                                        ) : isResident ? (
+                                            // A resident only needs to know how many are left;
+                                            // "0/25 slots (25 open)" made them work it out.
+                                            <span className="flex items-center gap-1 text-muted-foreground">
+                                                <Users className="size-4" />
+                                                {remaining}{' '}
+                                                {t('programs.slots')}{' '}
+                                                {t('programs.slotsOpen')}
+                                            </span>
                                         ) : (
                                             <span className="flex items-center gap-1 text-muted-foreground">
                                                 <Users className="size-4" />
                                                 {program.slots_filled}/
-                                                {program.slots_available}{' '}
-                                                {isResident
-                                                    ? t('programs.slots')
-                                                    : 'slots'}
+                                                {program.slots_available} slots
                                                 <span className="text-xs">
-                                                    ({remaining}{' '}
-                                                    {isResident
-                                                        ? t(
-                                                              'programs.slotsOpen',
-                                                          )
-                                                        : 'open'}
-                                                    )
+                                                    ({remaining} open)
                                                 </span>
                                             </span>
                                         )}

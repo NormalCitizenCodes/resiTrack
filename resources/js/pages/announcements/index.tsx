@@ -174,9 +174,11 @@ function AnnouncementCard({
             <CardContent
                 className={cn('flex gap-4 p-4 sm:p-5', read && 'opacity-70')}
             >
+                {/* On a phone the tile took a fifth of the width and broke titles into three
+                    lines; the coloured type label beside it already says what kind of post it is. */}
                 <span
                     className={cn(
-                        'flex size-12 shrink-0 items-center justify-center rounded-xl',
+                        'hidden size-12 shrink-0 items-center justify-center rounded-xl sm:flex',
                         style.tile,
                     )}
                     aria-hidden="true"
@@ -229,9 +231,6 @@ function AnnouncementCard({
                                     </Badge>
                                 )}
                             </div>
-                            <h2 className="mt-1.5 text-base leading-snug font-semibold sm:text-lg">
-                                {announcement.title}
-                            </h2>
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
                             {!canManage && (
@@ -304,6 +303,10 @@ function AnnouncementCard({
                             )}
                         </div>
                     </div>
+                    {/* Below the labels and buttons, so the title has the card's full width. */}
+                    <h2 className="mt-1.5 text-base leading-snug font-semibold sm:text-lg">
+                        {announcement.title}
+                    </h2>
                     <p
                         ref={text}
                         className={cn(

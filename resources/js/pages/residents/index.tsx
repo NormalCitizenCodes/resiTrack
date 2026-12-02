@@ -16,6 +16,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { humanize } from '@/lib/humanize';
 import { formatResidentId } from '@/lib/resident-id';
 import { dashboard } from '@/routes';
 import type { Paginated, Resident, VulnerabilitySector } from '@/types';
@@ -333,7 +334,9 @@ export default function ResidentsIndex({
                                         {resident.age ?? 'Unknown'}
                                         <span className="text-muted-foreground">
                                             {' '}
-                                            / {resident.sex ?? 'Unknown'}
+                                            /{' '}
+                                            {humanize(resident.sex) ??
+                                                'Unknown'}
                                         </span>
                                     </TableCell>
                                     {isSuperAdmin && (

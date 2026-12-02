@@ -31,7 +31,7 @@ const en: Dictionary = {
     'nav.darkMode': 'Dark mode',
     'nav.lightMode': 'Light mode',
     'nav.residents': 'Residents',
-    'nav.pendingResidentAccounts': 'Pending Resident Accounts',
+    'nav.pendingResidentAccounts': 'Pending Accounts',
     'nav.households': 'Households',
     'nav.duplicateAlerts': 'Duplicate Alerts',
     'nav.reports': 'Reports',
@@ -358,8 +358,7 @@ const en: Dictionary = {
     'documents.typeHint.clearance':
         'For work, business, or other requirements.',
     'documents.purpose': 'What is it for?',
-    'documents.purposePlaceholder':
-        'e.g. Job application, scholarship, hospital bill',
+    'documents.purposePlaceholder': 'e.g. Job application',
     'documents.submit': 'Send request',
     'documents.pickupNote':
         'Bring a valid ID when you pick it up. Any fees are paid at the Barangay Hall.',
@@ -490,7 +489,7 @@ const en: Dictionary = {
     'rbi.noteLabel': 'Note from your barangay',
     'rbi.sectionPersonal': 'Personal Information',
     'rbi.sectionAddress': 'Home Address',
-    'rbi.sectionSectors': 'Vulnerability Sector Flags',
+    'rbi.sectionSectors': 'Sectors You Belong To',
     'rbi.sectionDocuments': 'Supporting Documents',
     'rbi.lastName': 'Last Name',
     'rbi.firstName': 'First Name',
@@ -542,7 +541,7 @@ const en: Dictionary = {
     'rbi.leaveConfirm': 'Leave anyway',
     'rbi.inPerson':
         'Cannot do this online? Visit your Barangay Hall and a BHW will register you in person.',
-    'rbi.sectionContact': 'Contact & Socio-economic',
+    'rbi.sectionContact': 'Contact and Livelihood',
     'rbi.sectionHousehold': 'Household',
     'rbi.sectionFamily': 'Family',
     'rbi.civilStatus': 'Civil Status',
@@ -989,8 +988,7 @@ const fil: Dictionary = {
     'documents.typeHint.clearance':
         'Para sa trabaho, negosyo, o iba pang kailangan.',
     'documents.purpose': 'Para saan ito?',
-    'documents.purposePlaceholder':
-        'hal. Pag-aaplay ng trabaho, scholarship, bayarin sa ospital',
+    'documents.purposePlaceholder': 'hal. Pag-aaplay ng trabaho',
     'documents.submit': 'Ipadala ang kahilingan',
     'documents.pickupNote':
         'Magdala ng valid ID kapag kukunin. Ang bayad, kung mayroon, ay sa Barangay Hall.',
@@ -1626,8 +1624,7 @@ const ceb: Dictionary = {
     'documents.typeHint.clearance':
         'Para sa trabaho, negosyo, o uban pang kinahanglanon.',
     'documents.purpose': 'Para asa kini?',
-    'documents.purposePlaceholder':
-        'pananglitan: Pag-aplay og trabaho, scholarship, bayranan sa ospital',
+    'documents.purposePlaceholder': 'pananglitan: Pag-aplay og trabaho',
     'documents.submit': 'Ipadala ang hangyo',
     'documents.pickupNote':
         'Pagdala og valid ID kon kuhaon na. Ang bayad, kon naa, sa Barangay Hall bayran.',
