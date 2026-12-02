@@ -12,10 +12,14 @@ use App\Models\User;
 use App\Services\DashboardStatsService;
 use App\Services\ResidentDashboardService;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    /** How many notifications the bell's dropdown shows before "See all". */
+    public const RECENT_NOTIFICATIONS = 6;
+
     /**
      * The root template that's loaded on the first page visit.
      *
@@ -62,6 +66,17 @@ class HandleInertiaRequests extends Middleware
             'unreadNotifications' => $user
                 ? AppNotification::where('user_id', $user->id)->where('is_read', false)->count()
                 : 0,
+            // The newest few, for the bell's dropdown. Only sent when the bell asks for it by name,
+            // so no page pays for this query.
+            'recentNotifications' => Inertia::optional(fn () => $user
+                ? AppNotification::query()
+                    ->where('user_id', $user->id)
+                    ->latest()
+                    // Several are often made in the same second; without this their order can shuffle.
+                    ->latest('id')
+                    ->limit(self::RECENT_NOTIFICATIONS)
+                    ->get(['id', 'title', 'message', 'type', 'action_url', 'is_read', 'created_at'])
+                : []),
             'navCounts' => fn () => $this->navCounts($user),
             // A resident's next claim date, or their profile progress, for the foot of the sidebar.
             'sidebarCard' => fn () => $user?->role === User::ROLE_RESIDENT && $user->resident_id

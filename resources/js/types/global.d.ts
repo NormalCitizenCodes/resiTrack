@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { AppNotification } from '@/types/resitrack';
 
 declare module 'react' {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -25,6 +26,17 @@ declare module '@inertiajs/core' {
                 } | null;
             };
             unreadNotifications: number;
+            /** Only present after the bell asked for it (an optional prop). */
+            recentNotifications?: Pick<
+                AppNotification,
+                | 'id'
+                | 'title'
+                | 'message'
+                | 'type'
+                | 'action_url'
+                | 'is_read'
+                | 'created_at'
+            >[];
             navCounts?: {
                 duplicates?: number;
                 registrations?: number;
