@@ -5,7 +5,10 @@ namespace App\Services;
 use App\Models\SusResponse;
 use Illuminate\Support\Collection;
 
-/** The figures a SUS study reports, for everyone and for each kind of user. */
+/**
+ * The figures a SUS study reports, for everyone and for each kind of user. Only people who used
+ * resiTrack themselves are scored; those who only watched a demo get a row of their own at the end.
+ */
 class SusResults
 {
     /**
@@ -30,27 +33,33 @@ class SusResults
     /** The average of all systems measured with SUS. */
     public const AVERAGE = 68;
 
+    public const WATCHED_LABEL = 'Only watched the demo (not counted above)';
+
     /**
-     * @return array{groups: list<array<string, mixed>>, statements: list<array{text: string, mean: float|null, positive: bool}>}
+     * @return array{groups: list<array<string, mixed>>, statements: list<array{text: string, mean: float|null, positive: bool}>, watched: int}
      */
     public function summary(): array
     {
         $questions = array_keys(SusResponse::STATEMENTS);
-        $all = SusResponse::query()->get(['id', 'role', 'score', ...$questions]);
+        [$tried, $watched] = SusResponse::query()->get(['id', 'role', 'device', 'score', ...$questions])
+            ->partition(fn (SusResponse $response) => $response->countsInScore());
 
-        $groups = [$this->group('Everyone', $all)];
+        $groups = [$this->group('Everyone who tried resiTrack', $tried)];
 
         foreach (SusResponse::ROLES as $role => $label) {
-            $groups[] = $this->group($label, $all->where('role', $role));
+            $groups[] = $this->group($label, $tried->where('role', $role));
         }
+
+        $groups[] = $this->group(self::WATCHED_LABEL, $watched);
 
         return [
             'groups' => $groups,
             'statements' => array_map(fn (string $question, int $index) => [
                 'text' => SusResponse::STATEMENTS[$question],
-                'mean' => $all->isEmpty() ? null : round((float) $all->avg($question), 2),
+                'mean' => $tried->isEmpty() ? null : round((float) $tried->avg($question), 2),
                 'positive' => $index % 2 === 0,
             ], $questions, array_keys($questions)),
+            'watched' => $watched->count(),
         ];
     }
 

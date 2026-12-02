@@ -37,6 +37,7 @@ type Answer = {
     about: string;
     answers: number[];
     score: number;
+    counted: boolean;
     tasks: string[];
     contact: string | null;
     comments: string | null;
@@ -56,12 +57,25 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-function Overall({ everyone, average }: { everyone: Group; average: number }) {
+function Overall({
+    everyone,
+    average,
+    watched,
+}: {
+    everyone: Group;
+    average: number;
+    watched: number;
+}) {
+    const watchers =
+        watched > 0
+            ? `${watched} more only watched the demo. ${watched === 1 ? 'That answer is kept in a row of its own' : 'Those answers are kept in a row of their own'} and not counted here.`
+            : null;
+
     if (everyone.mean === null) {
         return (
             <p className="text-sm text-muted-foreground">
-                No answers yet. Show people the code or the link after your
-                demo.
+                No answers yet from people who tried resiTrack. Show people the
+                code or the link after your demo. {watchers}
             </p>
         );
     }
@@ -86,11 +100,14 @@ function Overall({ everyone, average }: { everyone: Group; average: number }) {
                 </div>
             </div>
             <p className="text-sm text-muted-foreground">
-                {everyone.count} {everyone.count === 1 ? 'answer' : 'answers'}.{' '}
-                {compared} the average of {average} across all systems measured
-                with SUS. A SUS score runs from 0 to 100 and is not a
-                percentage.
+                {everyone.count} {everyone.count === 1 ? 'answer' : 'answers'}{' '}
+                from people who tried resiTrack themselves. {compared} the
+                average of {average} across all systems measured with SUS. A SUS
+                score runs from 0 to 100 and is not a percentage.
             </p>
+            {watchers && (
+                <p className="text-sm text-muted-foreground">{watchers}</p>
+            )}
         </div>
     );
 }
@@ -99,12 +116,14 @@ export default function SusResults({
     groups,
     statements,
     average,
+    watched,
     open,
     link,
     qr_svg,
     responses,
 }: {
     groups: Group[];
+    watched: number;
     statements: { text: string; mean: number | null; positive: boolean }[];
     average: number;
     open: boolean;
@@ -157,7 +176,11 @@ export default function SusResults({
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
                     <div className="space-y-4">
                         <Panel title="Overall score">
-                            <Overall everyone={groups[0]} average={average} />
+                            <Overall
+                                everyone={groups[0]}
+                                average={average}
+                                watched={watched}
+                            />
                         </Panel>
                         <Panel title="Mean answer per statement">
                             <ol className="divide-y">
@@ -282,6 +305,9 @@ export default function SusResults({
                     <p className="mt-3 text-xs text-muted-foreground">
                         Grades: Sauro (2018), MeasuringU. The source prints an
                         adjective only on some rows; the rows between repeat it.
+                        The scale is meant for people who used the system, so
+                        anyone who only watched the demo is in the last row and
+                        in no score above it.
                     </p>
                 </Panel>
 
@@ -326,6 +352,14 @@ export default function SusResults({
                                         </TableCell>
                                         <TableCell className="font-semibold">
                                             {figure(answer.score, 1)}
+                                            {!answer.counted && (
+                                                <Badge
+                                                    variant="outline"
+                                                    className="mt-1 block w-fit font-normal"
+                                                >
+                                                    Not counted
+                                                </Badge>
+                                            )}
                                         </TableCell>
                                         <TableCell className="max-w-80 min-w-56 space-y-1 text-xs break-words whitespace-normal">
                                             {answer.tasks.length > 0 && (

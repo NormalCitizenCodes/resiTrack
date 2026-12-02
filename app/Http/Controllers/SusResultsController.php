@@ -31,6 +31,7 @@ class SusResultsController extends Controller
                 'about' => implode(', ', [$response->barangay, SusResponse::AGE_GROUPS[$response->age_group] ?? $response->age_group, SusResponse::DEVICES[$response->device] ?? $response->device]),
                 'answers' => array_map(fn (string $question) => $response->getAttribute($question), array_keys(SusResponse::STATEMENTS)),
                 'score' => $response->score,
+                'counted' => $response->countsInScore(),
                 'tasks' => $response->taskLabels(),
                 'contact' => implode(', ', array_filter([$response->name, $response->email])) ?: null,
                 'comments' => $response->comments,
@@ -60,7 +61,7 @@ class SusResultsController extends Controller
 
             // Excel reads the file as UTF-8 only when it starts with this mark.
             fwrite($out, "\u{FEFF}");
-            fputcsv($out, ['No.', 'Answered (Manila time)', 'Group', 'Barangay', 'Age group', 'Device', 'Uses websites or apps', 'Tried in resiTrack', ...array_map(fn (string $question) => strtoupper($question).'. '.SusResponse::STATEMENTS[$question], array_keys(SusResponse::STATEMENTS)), 'SUS score', 'Name', 'Email', 'Comments']);
+            fputcsv($out, ['No.', 'Answered (Manila time)', 'Group', 'Barangay', 'Age group', 'Device', 'Uses websites or apps', 'Tried in resiTrack', ...array_map(fn (string $question) => strtoupper($question).'. '.SusResponse::STATEMENTS[$question], array_keys(SusResponse::STATEMENTS)), 'SUS score', 'Name', 'Email', 'Comments', 'Counted in the scores']);
 
             SusResponse::query()->orderBy('id')->each(function (SusResponse $response) use ($out): void {
                 fputcsv($out, array_map(Csv::text(...), [
@@ -77,6 +78,7 @@ class SusResultsController extends Controller
                     $response->name,
                     $response->email,
                     $response->comments,
+                    $response->countsInScore() ? 'Yes' : 'No, only watched the demo',
                 ]));
             });
 

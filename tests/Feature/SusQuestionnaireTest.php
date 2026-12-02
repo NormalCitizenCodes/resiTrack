@@ -174,12 +174,35 @@ it('reports the figures a study needs, for everyone and for each group', functio
 
     $summary = app(SusResults::class)->summary();
 
-    expect($summary['groups'][0])->toBe(['label' => 'Everyone', 'count' => 3, 'mean' => 75.0, 'deviation' => 25.0, 'lowest' => 50.0, 'highest' => 100.0, 'grade' => 'B', 'adjective' => 'Good', 'acceptability' => 'Acceptable'])
+    expect($summary['groups'][0])->toBe(['label' => 'Everyone who tried resiTrack', 'count' => 3, 'mean' => 75.0, 'deviation' => 25.0, 'lowest' => 50.0, 'highest' => 100.0, 'grade' => 'B', 'adjective' => 'Good', 'acceptability' => 'Acceptable'])
         ->and(array_slice($summary['groups'][1], 1, 5))->toBe(['count' => 2, 'mean' => 75.0, 'deviation' => 35.36, 'lowest' => 50.0, 'highest' => 100.0])
         ->and(array_slice($summary['groups'][2], 1, 3))->toBe(['count' => 1, 'mean' => 75.0, 'deviation' => null])
         ->and($summary['groups'][3])->toBe(['label' => 'Partner agency officer', 'count' => 0, 'mean' => null, 'deviation' => null, 'lowest' => null, 'highest' => null, 'grade' => null, 'adjective' => null, 'acceptability' => null])
         ->and($summary['statements'][0])->toBe(['text' => SusResponse::STATEMENTS['q1'], 'mean' => 4.0, 'positive' => true])
         ->and($summary['statements'][1])->toBe(['text' => SusResponse::STATEMENTS['q2'], 'mean' => 2.0, 'positive' => false]);
+});
+
+// The scale is for people who used the system. Someone who only watched is kept, but apart.
+it('keeps people who only watched the demo out of every score', function () {
+    ($this->add)('resident', 4, 2, 4, 2, 4, 2, 4, 2, 4, 2); // 75
+    $watcher = ($this->add)('resident', 5, 1, 5, 1, 5, 1, 5, 1, 5, 1); // 100
+    $watcher->update(['device' => SusResponse::WATCHED]);
+
+    $summary = app(SusResults::class)->summary();
+
+    expect(array_slice($summary['groups'][0], 1, 2))->toBe(['count' => 1, 'mean' => 75.0])
+        ->and(array_slice($summary['groups'][1], 1, 2))->toBe(['count' => 1, 'mean' => 75.0])
+        ->and(array_slice($summary['groups'][4], 0, 3))->toBe(['label' => SusResults::WATCHED_LABEL, 'count' => 1, 'mean' => 100.0])
+        ->and($summary['statements'][0]['mean'])->toBe(4.0)
+        ->and($summary['watched'])->toBe(1)
+        ->and($watcher->fresh()->score)->toBe(100.0);
+
+    $this->actingAs($this->super)->get('/sus-results')->assertInertia(fn ($page) => $page
+        ->where('watched', 1)
+        ->where('responses.data.0.counted', false)
+        ->where('responses.data.1.counted', true));
+
+    expect($this->get('/sus-results/export')->streamedContent())->toContain('Counted in the scores')->toContain('No, only watched the demo');
 });
 
 it('reads a score the way MeasuringU prints it', function (float $mean, string $grade, string $adjective, string $acceptability) {
@@ -200,7 +223,8 @@ it('keeps the ten standard statements in their order', function () {
         'I found the various functions in this system were well integrated.',
         'I thought there was too much inconsistency in this system.',
         'I would imagine that most people would learn to use this system very quickly.',
-        'I found this system very cumbersome to use.',
+        // "Awkward" for "cumbersome": the published wording for people who are not native English speakers.
+        'I found this system very awkward to use.',
         'I felt very confident using this system.',
         'I needed to learn a lot of things before I could get going with this system.',
     ]);
@@ -212,7 +236,7 @@ it('exports answers a spreadsheet can only read as text, and logs it', function 
     $csv = $this->actingAs($this->super)->get('/sus-results/export')->assertOk()->streamedContent();
     $rows = array_map(fn (string $line) => str_getcsv($line, escape: ''), array_filter(explode("\n", $csv)));
 
-    expect($csv)->toStartWith("\u{FEFF}")->and($rows)->toHaveCount(2)->and($rows[0])->toHaveCount(22)
+    expect($csv)->toStartWith("\u{FEFF}")->and($rows)->toHaveCount(2)->and($rows[0])->toHaveCount(23)
         ->and(array_slice($rows[1], 2, 3))->toBe(['Resident', 'Barangay 22', '25 to 39'])
         ->and(array_slice($rows[1], 8, 11))->toBe(['4', '2', '4', '2', '4', '2', '4', '2', '4', '2', '75'])
         ->and($rows[1][19])->toBe('\'=HYPERLINK("x")')->and($rows[1][21])->toBe("'@SUM(1)")

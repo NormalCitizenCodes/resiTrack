@@ -25,7 +25,13 @@ use Illuminate\Support\Carbon;
  */
 class SusResponse extends Model
 {
-    /** The standard ten statements (Brooke, 1996), in their fixed order. Never reword or reorder them. */
+    /**
+     * The standard ten statements (Brooke, 1996), in their fixed order. Never reword or reorder them.
+     *
+     * Statement 8 says "awkward" where the original says "cumbersome": people who are not native
+     * English speakers often do not know that word (Finstad, 2006), and "awkward" is the published
+     * replacement, used in the large SUS studies since (Bangor, Kortum and Miller, 2008).
+     */
     public const STATEMENTS = [
         'q1' => 'I think that I would like to use resiTrack frequently.',
         'q2' => 'I found resiTrack unnecessarily complex.',
@@ -34,7 +40,7 @@ class SusResponse extends Model
         'q5' => 'I found the various functions in resiTrack were well integrated.',
         'q6' => 'I thought there was too much inconsistency in resiTrack.',
         'q7' => 'I would imagine that most people would learn to use resiTrack very quickly.',
-        'q8' => 'I found resiTrack very cumbersome to use.',
+        'q8' => 'I found resiTrack very awkward to use.',
         'q9' => 'I felt very confident using resiTrack.',
         'q10' => 'I needed to learn a lot of things before I could get going with resiTrack.',
     ];
@@ -52,6 +58,12 @@ class SusResponse extends Model
     public const DEVICES = ['phone' => 'Phone', 'tablet' => 'Tablet', 'computer' => 'Computer or laptop', 'watched' => 'I only watched the demo'];
 
     public const WEB_USE = ['daily' => 'Daily', 'weekly_many' => 'Several times a week', 'weekly' => 'Once a week', 'rarely' => 'Rarely'];
+
+    /**
+     * The device answer of someone who did not use resiTrack themselves. Their answers are kept and
+     * shown, but left out of every score: the scale is for people who used the system.
+     */
+    public const WATCHED = 'watched';
 
     /** Chosen instead of one of the barangays in the database. */
     public const OTHER_BARANGAYS = ['Another barangay', 'Not applicable (city-wide or agency)'];
@@ -124,6 +136,11 @@ class SusResponse extends Model
         }
 
         return $points * 2.5;
+    }
+
+    public function countsInScore(): bool
+    {
+        return $this->device !== self::WATCHED;
     }
 
     /** @return list<string> */
