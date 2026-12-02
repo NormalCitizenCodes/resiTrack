@@ -26,7 +26,9 @@ type Props = {
     webUse: Choices;
     tasks: Record<string, Choices>;
     statements: Choices;
+    statementsCeb: Choices;
     scale: string[];
+    scaleCeb: string[];
 };
 
 type Values = {
@@ -117,12 +119,17 @@ function Question({
     );
 }
 
-/** One of the ten statements: five large numbers in a row, so it works with a thumb. */
+/**
+ * One of the ten statements: five large numbers in a row, so it works with a thumb. The Bisaya line
+ * under the English is a guide read the same way to everyone; the English is the official wording.
+ */
 function Statement({
     name,
     number,
     text,
+    translation,
     scale,
+    scaleCeb,
     value,
     onChange,
     error,
@@ -130,7 +137,9 @@ function Statement({
     name: string;
     number: number;
     text: string;
+    translation?: string;
     scale: string[];
+    scaleCeb: string[];
     value: string;
     onChange: (value: string) => void;
     error?: string;
@@ -139,6 +148,14 @@ function Statement({
         <fieldset className="border-t pt-5">
             <legend className="float-left mb-3 w-full leading-6 font-medium">
                 {number}. {text}
+                {translation && (
+                    <span
+                        lang="ceb"
+                        className="mt-1 block text-sm leading-5 font-normal text-muted-foreground italic"
+                    >
+                        {translation}
+                    </span>
+                )}
             </legend>
             <div className="clear-both grid grid-cols-5 gap-1.5 sm:gap-2">
                 {scale.map((label, index) => {
@@ -167,16 +184,44 @@ function Statement({
                             <span className="px-0.5 text-xs leading-tight max-sm:sr-only">
                                 {label}
                             </span>
+                            {scaleCeb[index] && (
+                                <span
+                                    lang="ceb"
+                                    aria-hidden="true"
+                                    className={cn(
+                                        'mt-0.5 px-0.5 text-[11px] leading-tight italic max-sm:hidden',
+                                        value === answer
+                                            ? 'text-primary-foreground/85'
+                                            : 'text-muted-foreground',
+                                    )}
+                                >
+                                    {scaleCeb[index]}
+                                </span>
+                            )}
                         </label>
                     );
                 })}
             </div>
             <div
                 aria-hidden="true"
-                className="mt-1.5 flex justify-between text-xs text-muted-foreground sm:hidden"
+                className="mt-1.5 flex justify-between gap-4 text-xs text-muted-foreground sm:hidden"
             >
-                <span>{scale[0]}</span>
-                <span>{scale[scale.length - 1]}</span>
+                <span>
+                    {scale[0]}
+                    {scaleCeb[0] && (
+                        <span lang="ceb" className="block italic">
+                            {scaleCeb[0]}
+                        </span>
+                    )}
+                </span>
+                <span className="text-right">
+                    {scale[scale.length - 1]}
+                    {scaleCeb[scale.length - 1] && (
+                        <span lang="ceb" className="block italic">
+                            {scaleCeb[scale.length - 1]}
+                        </span>
+                    )}
+                </span>
             </div>
             <InputError message={error} className="mt-2" />
         </fieldset>
@@ -228,7 +273,7 @@ function Notice({ study }: { study: Props['study'] }) {
 }
 
 export default function SusForm(props: Props) {
-    const { statements, scale, tasks } = props;
+    const { statements, statementsCeb, scale, scaleCeb, tasks } = props;
     const questions = Object.keys(statements);
     const { data, setData, post, processing, errors, clearErrors } =
         useForm<Values>({
@@ -436,6 +481,13 @@ export default function SusForm(props: Props) {
                         Think about your whole experience with resiTrack and
                         give your first reaction. 1 means Strongly Disagree and
                         5 means Strongly Agree.
+                        <span lang="ceb" className="mt-1 block italic">
+                            Hunahunaa ang tibuok nimong kasinatian sa resiTrack
+                            ug ihatag ang imong unang tubag. Ang 1 nagpasabot
+                            nga Dili gyud ko uyon, ug ang 5 nagpasabot nga Uyon
+                            gyud ko. Ang Bisaya nga hubad naa sa ilalom sa matag
+                            pahayag.
+                        </span>
                     </p>
                     <div className="space-y-5">
                         {questions.map((question, index) => (
@@ -444,7 +496,9 @@ export default function SusForm(props: Props) {
                                 name={question}
                                 number={index + 1}
                                 text={statements[question]}
+                                translation={statementsCeb[question]}
                                 scale={scale}
+                                scaleCeb={scaleCeb}
                                 value={data.answers[question] ?? ''}
                                 onChange={(answer) => {
                                     setData((current) => ({

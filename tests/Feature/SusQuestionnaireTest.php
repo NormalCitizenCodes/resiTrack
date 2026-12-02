@@ -214,6 +214,23 @@ it('reads a score the way MeasuringU prints it', function (float $mean, string $
     [25.1, 'F', 'Poor', 'Not Acceptable'], [25.0, 'F', 'Worst Imaginable', 'Not Acceptable'], [0.0, 'F', 'Worst Imaginable', 'Not Acceptable'], [84.06, 'A+', 'Best Imaginable', 'Acceptable'],
 ]);
 
+// Read the same way to everyone, so a researcher's own translation does not change the question.
+it('shows a Bisaya reading under every statement and scale point, with the English kept official', function () {
+    expect(array_keys(SusResponse::STATEMENTS_CEB))->toBe(array_keys(SusResponse::STATEMENTS))
+        ->and(array_keys(SusResponse::SCALE_CEB))->toBe(array_keys(SusResponse::SCALE))
+        ->and(collect(SusResponse::STATEMENTS_CEB)->every(fn (string $line) => str_contains($line, 'resiTrack')))->toBeTrue();
+
+    $this->get('/sus')->assertInertia(fn ($page) => $page
+        ->where('statements.q8', SusResponse::STATEMENTS['q8'])
+        ->where('statementsCeb.q8', SusResponse::STATEMENTS_CEB['q8'])
+        ->has('statementsCeb', 10)
+        ->where('scaleCeb', array_values(SusResponse::SCALE_CEB)));
+
+    // The answer is still the number, whichever language was read.
+    $this->post('/sus', ($this->form)())->assertSessionHasNoErrors();
+    expect(SusResponse::sole()->score)->toBe(75.0);
+});
+
 it('keeps the ten standard statements in their order', function () {
     expect(array_map(fn (string $s) => str_replace('resiTrack', 'this system', $s), array_values(SusResponse::STATEMENTS)))->toBe([
         'I think that I would like to use this system frequently.',

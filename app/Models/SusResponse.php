@@ -45,7 +45,28 @@ class SusResponse extends Model
         'q10' => 'I needed to learn a lot of things before I could get going with resiTrack.',
     ];
 
+    /**
+     * A Bisaya reading of each statement, printed under the English as a guide, so every respondent
+     * hears the same words instead of each researcher's own translation. The English stays the
+     * official wording and the answer is the same 1 to 5 either way. A draft: change it only after
+     * a native speaker in the group has checked it, and keep the keys in step with STATEMENTS.
+     */
+    public const STATEMENTS_CEB = [
+        'q1' => 'Sa akong hunahuna, gusto nako gamiton ang resiTrack kanunay.',
+        'q2' => 'Para nako, ang resiTrack mas komplikado kaysa sa kinahanglan.',
+        'q3' => 'Para nako, sayon ra gamiton ang resiTrack.',
+        'q4' => 'Sa akong hunahuna, kinahanglan nako ang tabang sa tawo nga hanas sa teknolohiya aron magamit nako ang resiTrack.',
+        'q5' => 'Para nako, ang lain-laing bahin sa resiTrack maayo ang pagkahiusa.',
+        'q6' => 'Para nako, daghan kaayo og dili magkapareho o dili magkatugma sa resiTrack.',
+        'q7' => 'Sa akong tan-aw, kadaghanan sa mga tawo dali ra makakat-on sa paggamit sa resiTrack.',
+        'q8' => 'Para nako, hasol kaayo gamiton ang resiTrack.',
+        'q9' => 'Kumpiyansa kaayo ko samtang naggamit sa resiTrack.',
+        'q10' => 'Daghan pa kog kinahanglan tun-an una ko makasugod og gamit sa resiTrack.',
+    ];
+
     public const SCALE = [1 => 'Strongly Disagree', 2 => 'Disagree', 3 => 'Neutral', 4 => 'Agree', 5 => 'Strongly Agree'];
+
+    public const SCALE_CEB = [1 => 'Dili gyud ko uyon', 2 => 'Dili ko uyon', 3 => 'Tunga-tunga', 4 => 'Uyon ko', 5 => 'Uyon gyud ko'];
 
     public const ROLES = [
         'resident' => 'Resident',

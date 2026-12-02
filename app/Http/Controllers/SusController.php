@@ -32,7 +32,9 @@ class SusController extends Controller
             'webUse' => SusResponse::WEB_USE,
             'tasks' => SusResponse::TASKS,
             'statements' => SusResponse::STATEMENTS,
+            'statementsCeb' => SusResponse::STATEMENTS_CEB,
             'scale' => array_values(SusResponse::SCALE),
+            'scaleCeb' => array_values(SusResponse::SCALE_CEB),
         ]);
     }
 
