@@ -2,10 +2,12 @@
 # frontend during the image build (not at container start, so cold starts on
 # Render's free tier stay fast), then serves the app with `php artisan serve`.
 #
-# Not nginx+php-fpm - deliberately kept simple since traffic here is a small
-# barangay staff/BHW user base plus a defense demo, not high-volume production.
-# `php artisan serve` is fine at that scale; swapping to nginx+php-fpm later is
-# a reasonable improvement once traffic actually justifies the extra complexity.
+# Kept simple on purpose (no nginx or php-fpm): the users are barangay staff, BHWs
+# and residents, not high-volume traffic. PHP's own server answers one request at
+# a time per worker, so it runs several workers (PHP_CLI_SERVER_WORKERS below):
+# a room of people scanning the same QR code at a demo is then served side by side
+# instead of in a queue. Swapping to nginx and php-fpm is the next step if real
+# traffic ever needs it.
 FROM php:8.4-cli
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -38,6 +40,10 @@ RUN npm ci && npm run build
 
 ENV APP_ENV=production
 ENV LOG_CHANNEL=stderr
+# Four requests answered at the same time. Laravel honours this only with
+# `--no-reload` (see the CMD). Each worker is small, well inside the free plan's
+# memory. Render's dashboard can override it without a new image.
+ENV PHP_CLI_SERVER_WORKERS=4
 
 EXPOSE 10000
 
@@ -51,4 +57,4 @@ CMD php artisan migrate --force \
     && { php artisan psgc:import --if-empty || echo "PSGC import failed; address pickers will be empty until it is re-run"; } \
     && php artisan config:cache \
     && php artisan route:cache \
-    && php artisan serve --host=0.0.0.0 --port=${PORT:-10000}
+    && php artisan serve --no-reload --host=0.0.0.0 --port=${PORT:-10000}

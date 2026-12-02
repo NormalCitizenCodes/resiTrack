@@ -437,7 +437,7 @@ PHP needs `mbstring`. If the whole suite stops with a memory error, run it with 
 - Household numbers given before December 2026 can repeat within a barangay. New ones cannot.
 - Migration `2026_12_01_000001` adds unique rules (one beneficiary row per person and program, one login per record, one claim a day) and `2026_12_01_000003` the rule that a login's resident record exists. Where existing data breaks a rule it is skipped and logged: `php artisan data:check-unique` lists the rows, and `--apply` adds the rule once they are fixed. On SQLite the second one rebuilds `users` and refuses to run inside a transaction (that would delete what points at a user).
 - The script policy only reports for now (`CSP_SCRIPTS=report`): scripts that would be blocked are logged as "A script was outside the content policy". Once Render's log has none for a week or so, set `CSP_SCRIPTS=enforce`. Any new inline `<script>` needs `nonce="{{ Vite::cspNonce() }}"`.
-- The container runs `php artisan serve` as root, one request at a time. Fine for a demo; move to nginx or FrankenPHP before real use.
+- The container runs `php artisan serve` as root with four workers (`PHP_CLI_SERVER_WORKERS=4` in the Dockerfile, which needs `--no-reload`), so four requests are answered at the same time. Fine for a demo; move to nginx or FrankenPHP before real use.
 - The sign-in and sign-up copy is English only, so the language switcher is not shown on those pages yet.
 - The Privacy Notice and Terms of Use are drafts awaiting review.
 - Claim schedules notify beneficiaries when a date is posted or cancelled, but there is no reminder the day before: that needs a scheduled job, and Render's free plan has no cron.
