@@ -465,9 +465,11 @@ One-time setup:
    The app streams each file only to the resident who sent it and to their barangay's staff;
    nothing in the bucket is ever linked publicly. Check that `DOCUMENTS_DISK` is `supabase`:
    otherwise files go to the container's own disk and are lost on the next restart.
-4. In Supabase, enable row level security on every table (Advisors > Security lists any that
-   are missing it). Laravel connects as the database owner, so it needs no policies. Do this
-   again whenever a migration adds a table.
+4. Row level security is turned on by the migrations, so there is nothing to do by hand: one
+   migration locks every table that existed when it ran, and each later migration that makes a
+   table locks its own (`RowLevelSecurityTest` fails if one forgets). Laravel connects as the
+   database owner, so it needs no policies. Advisors > Security in Supabase should list no
+   table that is missing it.
 5. Render deploys a commit only after its GitHub checks pass (`autoDeployTrigger` in
    `render.yaml`). A service made by hand instead of from the Blueprint has the same setting
    under Settings > Build & Deploy > Auto-Deploy.
