@@ -221,6 +221,76 @@ it('notifies the resident when a certificate is ready, and needs a reason to dec
     $this->actingAs($this->admin)->patch("/document-requests/{$request->id}", ['action' => 'ready'])->assertStatus(422);
 });
 
+it('passes the staff note to the resident when a certificate is marked ready', function () {
+    $request = DocumentRequest::create(['resident_id' => $this->resident->id, 'barangay_id' => $this->own->id, 'requested_by' => $this->account->id, 'type' => 'clearance', 'purpose' => 'Work', 'status' => 'pending']);
+
+    $this->actingAs($this->admin)->patch("/document-requests/{$request->id}", ['action' => 'ready', 'remarks' => 'Fee is P50. Pick up after 1 PM.'])->assertRedirect();
+
+    $notice = AppNotification::where('user_id', $this->account->id)->where('type', 'document_request')->sole();
+
+    expect($request->fresh()->remarks)->toBe('Fee is P50. Pick up after 1 PM.')
+        ->and($notice->message)->toContain('Fee is P50. Pick up after 1 PM.');
+});
+
+it('tells the resident and staff once when a certificate request has waited a week', function () {
+    $this->travelTo(now()->subDays(8));
+    $late = DocumentRequest::create(['resident_id' => $this->resident->id, 'barangay_id' => $this->own->id, 'requested_by' => $this->account->id, 'type' => 'residency', 'purpose' => 'School', 'status' => 'pending']);
+    $this->travelBack();
+    $fresh = DocumentRequest::create(['resident_id' => $this->resident->id, 'barangay_id' => $this->own->id, 'requested_by' => $this->account->id, 'type' => 'indigency', 'purpose' => 'Medical', 'status' => 'pending']);
+
+    $this->artisan('documents:follow-up')->assertSuccessful();
+    $this->artisan('documents:follow-up')->assertSuccessful();
+
+    $toResident = AppNotification::where('user_id', $this->account->id)->where('type', 'document_request')->get();
+
+    expect($toResident)->toHaveCount(1)
+        ->and($toResident->first()->title)->toContain('taking longer than usual')
+        ->and($late->fresh()->status)->toBe('pending')
+        ->and($late->fresh()->delay_notified_at)->not->toBeNull()
+        ->and($fresh->fresh()->delay_notified_at)->toBeNull()
+        // One note to each of the barangay's staff, none to another barangay's.
+        ->and(AppNotification::where('user_id', $this->admin->id)->count())->toBe(1)
+        ->and(AppNotification::where('user_id', $this->bhw->id)->count())->toBe(1)
+        ->and(AppNotification::where('user_id', $this->otherAdmin->id)->count())->toBe(0);
+});
+
+it('reminds the resident after a week at the hall and closes it as not claimed after 30 days', function () {
+    $week = DocumentRequest::create(['resident_id' => $this->resident->id, 'barangay_id' => $this->own->id, 'requested_by' => $this->account->id, 'type' => 'residency', 'purpose' => 'School', 'status' => 'ready', 'ready_at' => now()->subDays(8)]);
+    $month = DocumentRequest::create(['resident_id' => $this->resident->id, 'barangay_id' => $this->own->id, 'requested_by' => $this->account->id, 'type' => 'clearance', 'purpose' => 'Work', 'status' => 'ready', 'ready_at' => now()->subDays(31)]);
+
+    $this->artisan('documents:follow-up')->assertSuccessful();
+    $this->artisan('documents:follow-up')->assertSuccessful();
+
+    $titles = AppNotification::where('user_id', $this->account->id)->pluck('title');
+
+    expect($titles)->toHaveCount(2)
+        ->and($titles->implode(' | '))->toContain('still waiting for you')->toContain('was not picked up')
+        ->and($week->fresh()->status)->toBe('ready')
+        ->and($month->fresh()->status)->toBe('unclaimed')
+        ->and($month->fresh()->unclaimed_at)->not->toBeNull();
+
+    // Closed, so the resident can ask for the same certificate again.
+    $this->actingAs($this->account)->post('/documents', ['type' => 'clearance', 'purpose' => 'Work again'])->assertSessionHasNoErrors();
+
+    // And if the resident turns up anyway, staff can still hand the paper over.
+    $this->actingAs($this->admin)->patch("/document-requests/{$month->id}", ['action' => 'released'])->assertRedirect();
+    expect($month->fresh()->status)->toBe('released');
+});
+
+it('leaves requests that were already open when the follow-up started alone', function () {
+    // Marked by the migration that added the follow-up, so its first run sends no burst of notices.
+    $old = DocumentRequest::create(['resident_id' => $this->resident->id, 'barangay_id' => $this->own->id, 'requested_by' => $this->account->id, 'type' => 'clearance', 'purpose' => 'Work', 'status' => 'ready', 'ready_at' => now()->subDays(90), 'skip_follow_up' => true]);
+    $oldPending = DocumentRequest::create(['resident_id' => $this->resident->id, 'barangay_id' => $this->own->id, 'requested_by' => $this->account->id, 'type' => 'residency', 'purpose' => 'School', 'status' => 'pending', 'skip_follow_up' => true]);
+    $oldPending->forceFill(['created_at' => now()->subDays(90)])->save();
+
+    $this->artisan('documents:follow-up')->assertSuccessful();
+
+    expect($old->fresh()->status)->toBe('ready')
+        ->and($old->fresh()->pickup_reminded_at)->toBeNull()
+        ->and($oldPending->fresh()->delay_notified_at)->toBeNull()
+        ->and(AppNotification::where('type', 'document_request')->count())->toBe(0);
+});
+
 it('lets residents cancel only their own pending requests', function () {
     $mine = DocumentRequest::create(['resident_id' => $this->resident->id, 'barangay_id' => $this->own->id, 'type' => 'residency', 'purpose' => 'x', 'status' => 'pending']);
     $someoneElse = Resident::factory()->create(['barangay_id' => $this->own->id]);

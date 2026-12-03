@@ -24,18 +24,21 @@ type DocumentRequest = {
     remarks: string | null;
     ready_at: string | null;
     released_at: string | null;
+    unclaimed_at: string | null;
     created_at: string;
 };
 
 const TYPES = ['residency', 'indigency', 'clearance'] as const;
 
-const FINISHED = ['released', 'rejected'];
+const FINISHED = ['released', 'rejected', 'unclaimed'];
 
 export default function Documents({
     hasResidentRecord,
+    unclaimedAfterDays,
     requests,
 }: {
     hasResidentRecord: boolean;
+    unclaimedAfterDays: number;
     requests: DocumentRequest[];
 }) {
     const { t } = useTranslation();
@@ -61,6 +64,27 @@ export default function Documents({
             return [
                 sent,
                 { label: t('documents.status.rejected'), state: 'stopped' },
+            ];
+        }
+
+        // Was ready, but nobody picked it up in time.
+        if (request.status === 'unclaimed') {
+            return [
+                sent,
+                {
+                    label: t('documents.status.ready'),
+                    date: request.ready_at
+                        ? formatDate(request.ready_at)
+                        : null,
+                    state: 'done',
+                },
+                {
+                    label: t('documents.status.unclaimed'),
+                    date: request.unclaimed_at
+                        ? formatDate(request.unclaimed_at)
+                        : null,
+                    state: 'stopped',
+                },
             ];
         }
 
@@ -265,7 +289,19 @@ export default function Documents({
                                             </p>
                                             {request.status === 'ready' && (
                                                 <p className="text-sm font-medium text-success-text">
-                                                    {t('documents.readyHint')}
+                                                    {t('documents.readyHint', {
+                                                        days: unclaimedAfterDays,
+                                                    })}
+                                                </p>
+                                            )}
+                                            {request.status === 'unclaimed' && (
+                                                <p className="text-sm text-muted-foreground">
+                                                    {t(
+                                                        'documents.unclaimedHint',
+                                                        {
+                                                            days: unclaimedAfterDays,
+                                                        },
+                                                    )}
                                                 </p>
                                             )}
                                             {request.remarks && (

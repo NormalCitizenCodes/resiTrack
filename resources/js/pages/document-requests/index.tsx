@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Check, FileText, PackageCheck, X } from 'lucide-react';
+import { Check, Clock, FileText, PackageCheck, Phone, X } from 'lucide-react';
 import { useState } from 'react';
+import { confirmDialog } from '@/components/confirm-dialog';
 import { DataPagination } from '@/components/data-pagination';
 import InputError from '@/components/input-error';
 import { DOCUMENT_TONE, StatusPill } from '@/components/status-pill';
@@ -20,6 +21,7 @@ type Request = {
     status: string;
     remarks: string | null;
     created_at: string;
+    ready_at: string | null;
     released_at: string | null;
     resident: {
         id: number;
@@ -29,6 +31,7 @@ type Request = {
         last_name: string;
         suffix: string | null;
         full_name: string;
+        contact_number: string | null;
     } | null;
     handled_by: { id: number; name: string } | null;
 };
@@ -38,6 +41,7 @@ const FILTERS = [
     { key: 'ready', label: 'Ready for pickup' },
     { key: 'released', label: 'Released' },
     { key: 'rejected', label: 'Not approved' },
+    { key: 'unclaimed', label: 'Not claimed' },
     { key: 'all', label: 'All' },
 ];
 
@@ -46,24 +50,67 @@ const STATUS_LABEL: Record<string, string> = {
     ready: 'Ready for pickup',
     released: 'Released',
     rejected: 'Not approved',
+    unclaimed: 'Not claimed',
 };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Whole days a request has waited for its next step: being prepared since it was sent, or
+ * waiting at the hall since it was marked ready. Null when nothing is waiting on anyone.
+ */
+function daysWaiting(request: Request): number | null {
+    const since =
+        request.status === 'pending'
+            ? request.created_at
+            : request.status === 'ready'
+              ? request.ready_at
+              : null;
+
+    return since ? Math.floor((Date.now() - Date.parse(since)) / DAY_MS) : null;
+}
 
 function RequestCard({
     request,
     typeLabel,
+    followUpDays,
 }: {
     request: Request;
     typeLabel: string;
+    followUpDays: number;
 }) {
+    const waited = daysWaiting(request);
+    const overdue = waited !== null && waited >= followUpDays;
     const [rejecting, setRejecting] = useState(false);
+    // Marking ready notifies the resident at once, so it is a second step with an optional note
+    // (fee, pickup time) instead of a single tap.
+    const [readying, setReadying] = useState(false);
     const form = useForm({ action: '', remarks: '' });
+    const readyForm = useForm({ action: 'ready', remarks: '' });
     const formatDate = useRelativeDate();
 
-    const act = (action: 'ready' | 'released') => {
-        router.patch(
-            `/document-requests/${request.id}`,
-            { action },
-            { preserveScroll: true },
+    const markReady = (event: React.FormEvent) => {
+        event.preventDefault();
+        readyForm.patch(`/document-requests/${request.id}`, {
+            preserveScroll: true,
+            onSuccess: () => setReadying(false),
+        });
+    };
+
+    const release = () => {
+        void confirmDialog({
+            title: 'Mark this certificate as released?',
+            description:
+                'Only do this once the resident has picked it up. It cannot be undone.',
+            confirmLabel: 'Mark released',
+        }).then(
+            (ok) =>
+                ok &&
+                router.patch(
+                    `/document-requests/${request.id}`,
+                    { action: 'released' },
+                    { preserveScroll: true },
+                ),
         );
     };
 
@@ -109,6 +156,26 @@ function RequestCard({
                     </StatusPill>
                 </div>
 
+                {overdue && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-warning/10 px-3 py-2 text-sm">
+                        <span className="flex items-center gap-1.5 font-medium">
+                            <Clock className="size-4" aria-hidden="true" />
+                            {request.status === 'pending'
+                                ? `Waiting ${waited} days to be prepared`
+                                : `Ready ${waited} days, not picked up yet`}
+                        </span>
+                        {request.resident?.contact_number && (
+                            <a
+                                href={`tel:${request.resident.contact_number}`}
+                                className="tap flex items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline"
+                            >
+                                <Phone className="size-4" aria-hidden="true" />
+                                Call {request.resident.contact_number}
+                            </a>
+                        )}
+                    </div>
+                )}
+
                 <p className="text-sm">
                     <span className="text-muted-foreground">Purpose:</span>{' '}
                     {request.purpose}
@@ -130,19 +197,26 @@ function RequestCard({
                         {request.handled_by &&
                             ` · by ${request.handled_by.name}`}
                     </p>
-                    {request.status === 'pending' && (
-                        <Button size="sm" onClick={() => act('ready')}>
-                            <Check className="size-4" /> Mark ready for pickup
-                        </Button>
-                    )}
-                    {request.status === 'ready' && (
-                        <Button size="sm" onClick={() => act('released')}>
-                            <PackageCheck className="size-4" /> Mark released
-                        </Button>
-                    )}
+                    {request.status === 'pending' &&
+                        !readying &&
+                        !rejecting && (
+                            <Button size="sm" onClick={() => setReadying(true)}>
+                                <Check className="size-4" /> Mark ready for
+                                pickup
+                            </Button>
+                        )}
+                    {(request.status === 'ready' ||
+                        request.status === 'unclaimed') &&
+                        !rejecting && (
+                            <Button size="sm" onClick={release}>
+                                <PackageCheck className="size-4" /> Mark
+                                released
+                            </Button>
+                        )}
                     {(request.status === 'pending' ||
                         request.status === 'ready') &&
-                        !rejecting && (
+                        !rejecting &&
+                        !readying && (
                             <Button
                                 size="sm"
                                 variant="ghost"
@@ -152,6 +226,61 @@ function RequestCard({
                             </Button>
                         )}
                 </div>
+
+                {readying && (
+                    <form
+                        onSubmit={markReady}
+                        className="space-y-2 rounded-md border p-3"
+                    >
+                        <label
+                            htmlFor={`ready-note-${request.id}`}
+                            className="text-sm font-medium"
+                        >
+                            Note for the resident (optional)
+                        </label>
+                        <p
+                            id={`ready-note-hint-${request.id}`}
+                            className="text-xs text-muted-foreground"
+                        >
+                            For example the fee or when to pick it up. The
+                            resident is notified as soon as you confirm.
+                        </p>
+                        <textarea
+                            id={`ready-note-${request.id}`}
+                            aria-describedby={`ready-note-hint-${request.id}`}
+                            rows={2}
+                            maxLength={500}
+                            placeholder="e.g. Fee is P50. Pick up after 1 PM."
+                            value={readyForm.data.remarks}
+                            onChange={(event) =>
+                                readyForm.setData('remarks', event.target.value)
+                            }
+                            className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        />
+                        <InputError message={readyForm.errors.remarks} />
+                        <div className="flex flex-wrap gap-2">
+                            <Button
+                                type="submit"
+                                size="sm"
+                                disabled={readyForm.processing}
+                            >
+                                <Check className="size-4" /> Mark ready and
+                                notify resident
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                    setReadying(false);
+                                    readyForm.reset();
+                                }}
+                            >
+                                Not yet
+                            </Button>
+                        </div>
+                    </form>
+                )}
 
                 {rejecting && (
                     <form
@@ -204,11 +333,13 @@ export default function DocumentRequests({
     status,
     counts,
     typeLabels,
+    followUpDays,
 }: {
     requests: Paginated<Request>;
     status: string;
     counts: Record<string, number>;
     typeLabels: Record<string, string>;
+    followUpDays: number;
 }) {
     return (
         <>
@@ -279,6 +410,7 @@ export default function DocumentRequests({
                                 typeLabel={
                                     typeLabels[request.type] ?? request.type
                                 }
+                                followUpDays={followUpDays}
                             />
                         ))}
                     </div>

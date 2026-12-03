@@ -23,6 +23,7 @@ use App\Services\SectorClassificationService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -339,10 +340,16 @@ class DemoStorySeeder extends Seeder
         NotificationService::notify($ernestoAccount->id, $ernesto->id, 'program_match', 'New program you may qualify for', "{$aics->title} is now open. Check if you're eligible and apply.", null, route('programs.show', $aics));
 
         // A certificate ready for pickup, and a report that is being worked on.
-        $this->certificate($nena, $nenaAccount, 'indigency', 'Hospital bill for my grandchild', 'ready', 2, $secretary);
+        $this->certificate($nena, $nenaAccount, 'indigency', 'Hospital bill for my grandchild', 'ready', 2, $secretary, 'No fee for indigency. Pick up after 1 PM.');
         $this->certificate($this->named['teresita'], null, 'residency', 'Scholarship application', 'pending', 0, $secretary);
         $this->certificate($this->named['jocelyn'], null, 'clearance', 'Job application', 'pending', 1, $secretary);
         $this->certificate($ernesto, $ernestoAccount, 'residency', 'Bank account opening', 'released', 9, $secretary);
+        // Nobody acted for a while: one waiting over a week to be prepared, one ready over a week
+        // and not picked up, and one ready over 30 days that the daily check closes as Not claimed.
+        $this->certificate($this->named['teresita'], null, 'indigency', 'Medical assistance', 'pending', 9, $secretary);
+        $this->certificate($this->named['jocelyn'], null, 'residency', 'School enrollment', 'ready', 10, $secretary);
+        $this->certificate($ernesto, $ernestoAccount, 'clearance', 'Business permit renewal', 'ready', 45, $secretary);
+        Artisan::call('documents:follow-up');
         $this->concern($nena, $nenaAccount, 'streetlight', 'The streetlight at the corner of Purok 3 has been out for a week. It is very dark at night.', 'Purok 3, corner by the chapel', 'in_progress', 'Reported to the power company. A lineman is scheduled to come this week.');
         $this->concern($this->named['teresita'], null, 'garbage', 'Garbage has not been collected on our street since last Monday.', 'Purok 1', 'open', null);
         $this->concern($this->named['jocelyn'], null, 'drainage', 'The canal beside the basketball court overflows whenever it rains.', 'Near the basketball court', 'open', null);
@@ -360,17 +367,17 @@ class DemoStorySeeder extends Seeder
         return $user;
     }
 
-    private function certificate(Resident $resident, ?User $account, string $type, string $purpose, string $status, int $daysAgo, User $handler): void
+    private function certificate(Resident $resident, ?User $account, string $type, string $purpose, string $status, int $daysAgo, User $handler, ?string $note = null): void
     {
         $when = now()->subDays($daysAgo);
-        $request = new DocumentRequest(['resident_id' => $resident->id, 'barangay_id' => $resident->barangay_id, 'requested_by' => $account?->id, 'type' => $type, 'purpose' => $purpose, 'status' => $status, 'handled_by' => $status === 'pending' ? null : $handler->id, 'ready_at' => $status === 'pending' ? null : $when->copy()->addDay(), 'released_at' => $status === 'released' ? $when->copy()->addDays(3) : null]);
+        $request = new DocumentRequest(['resident_id' => $resident->id, 'barangay_id' => $resident->barangay_id, 'requested_by' => $account?->id, 'type' => $type, 'purpose' => $purpose, 'status' => $status, 'remarks' => $note, 'handled_by' => $status === 'pending' ? null : $handler->id, 'ready_at' => $status === 'pending' ? null : $when->copy()->addDay(), 'released_at' => $status === 'released' ? $when->copy()->addDays(3) : null]);
         $request->created_at = $when;
         $request->updated_at = $when;
         $request->save();
         $request->assignReferenceNo();
 
         if ($status === 'ready' && $account) {
-            NotificationService::notify($account->id, $resident->id, 'document_request', "Your {$request->typeLabel()} is ready", "Request {$request->reference_no} is ready for pickup at the Barangay Hall. Bring a valid ID.", null, route('documents.index'));
+            NotificationService::notify($account->id, $resident->id, 'document_request', "Your {$request->typeLabel()} is ready", $request->readyMessage(), null, route('documents.index'));
         }
     }
 

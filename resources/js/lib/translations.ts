@@ -369,13 +369,17 @@ const en: Dictionary = {
     'documents.status.ready': 'Ready for pickup',
     'documents.status.released': 'Released',
     'documents.status.rejected': 'Not approved',
+    'documents.status.unclaimed': 'Not claimed',
     'timeline.sent': 'Request sent',
     'timeline.show': 'See progress',
     'timeline.hide': 'Hide progress',
     'timeline.updates': 'Progress',
     'documents.cancelConfirm': 'Cancel this request?',
     'documents.requestedOn': 'Requested {date}',
-    'documents.readyHint': 'Pick it up at the Barangay Hall. Bring a valid ID.',
+    'documents.readyHint':
+        'Pick it up at the Barangay Hall within {days} days. Bring a valid ID.',
+    'documents.unclaimedHint':
+        'This was not picked up within {days} days, so it was closed. Send a new request if you still need it.',
     'concerns.title': 'Report a Concern',
     'concerns.subtitle':
         'Tell your barangay about a problem in your area, or a mistake in your record. You will be notified when they respond.',
@@ -1066,13 +1070,17 @@ const fil: Dictionary = {
     'documents.status.ready': 'Handa nang kunin',
     'documents.status.released': 'Naibigay na',
     'documents.status.rejected': 'Hindi naaprubahan',
+    'documents.status.unclaimed': 'Hindi nakuha',
     'timeline.sent': 'Naipadala ang kahilingan',
     'timeline.show': 'Tingnan ang progreso',
     'timeline.hide': 'Itago ang progreso',
     'timeline.updates': 'Progreso',
     'documents.cancelConfirm': 'Kanselahin ang kahilingang ito?',
     'documents.requestedOn': 'Hiniling noong {date}',
-    'documents.readyHint': 'Kunin sa Barangay Hall. Magdala ng valid ID.',
+    'documents.readyHint':
+        'Kunin sa Barangay Hall sa loob ng {days} araw. Magdala ng valid ID.',
+    'documents.unclaimedHint':
+        'Hindi ito nakuha sa loob ng {days} araw kaya isinara na. Magpadala ng bagong kahilingan kung kailangan mo pa.',
     'concerns.title': 'Mag-ulat ng Problema',
     'concerns.subtitle':
         'Sabihin sa barangay ang problema sa inyong lugar, o mali sa iyong rekord. Aabisuhan ka kapag tumugon sila.',
@@ -1770,13 +1778,17 @@ const ceb: Dictionary = {
     'documents.status.ready': 'Andam na kuhaon',
     'documents.status.released': 'Nahatag na',
     'documents.status.rejected': 'Wala maaprobahan',
+    'documents.status.unclaimed': 'Wala makuha',
     'timeline.sent': 'Napadala na ang hangyo',
     'timeline.show': 'Tan-awa ang progreso',
     'timeline.hide': 'Tagoa ang progreso',
     'timeline.updates': 'Progreso',
     'documents.cancelConfirm': 'Kanselahon kini nga hangyo?',
     'documents.requestedOn': 'Gipangayo niadtong {date}',
-    'documents.readyHint': 'Kuhaa sa Barangay Hall. Pagdala og valid ID.',
+    'documents.readyHint':
+        'Kuhaa sa Barangay Hall sulod sa {days} ka adlaw. Pagdala og valid ID.',
+    'documents.unclaimedHint':
+        'Wala kini makuha sulod sa {days} ka adlaw mao nga gisirado na. Pagpadala og bag-ong hangyo kung kinahanglan pa nimo.',
     'concerns.title': 'Pagreport og Problema',
     'concerns.subtitle':
         'Isulti sa barangay ang problema sa inyong lugar, o sayop sa imong rekord. Pahibaw-an ka kon motubag sila.',

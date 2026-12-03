@@ -210,6 +210,7 @@ class ActivityLogPresenter
             DocumentRequest::STATUS_READY => 'Marked ready for pickup: certificate request',
             DocumentRequest::STATUS_RELEASED => 'Released certificate request',
             DocumentRequest::STATUS_REJECTED => 'Declined certificate request',
+            DocumentRequest::STATUS_UNCLAIMED => 'Closed as not claimed: certificate request',
             default => 'Updated certificate request',
         };
     }

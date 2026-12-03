@@ -28,9 +28,10 @@ class DocumentRequestController extends Controller
 
         return Inertia::render('documents/index', [
             'hasResidentRecord' => $residentId !== null,
+            'unclaimedAfterDays' => DocumentRequest::UNCLAIMED_AFTER_DAYS,
             'requests' => $residentId
                 ? DocumentRequest::where('resident_id', $residentId)->latest()->limit(30)->get([
-                    'id', 'reference_no', 'type', 'purpose', 'status', 'remarks', 'ready_at', 'released_at', 'created_at',
+                    'id', 'reference_no', 'type', 'purpose', 'status', 'remarks', 'ready_at', 'released_at', 'unclaimed_at', 'created_at',
                 ])
                 : [],
         ]);
@@ -97,7 +98,7 @@ class DocumentRequestController extends Controller
         $requests = DocumentRequest::query()
             ->where('barangay_id', $user->barangay_id)
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
-            ->with(['resident:id,resident_id,first_name,middle_name,last_name,suffix,barangay_id', 'handledBy:id,name'])
+            ->with(['resident:id,resident_id,first_name,middle_name,last_name,suffix,barangay_id,contact_number', 'handledBy:id,name'])
             // Still to do: first come, first served. Finished or all: the most recent on top, so the
             // one just handed out is easy to find.
             ->when($status === DocumentRequest::STATUS_PENDING || $status === DocumentRequest::STATUS_READY,
@@ -118,6 +119,7 @@ class DocumentRequestController extends Controller
                 ->groupBy('status')
                 ->pluck('total', 'status'),
             'typeLabels' => DocumentRequest::TYPE_LABELS,
+            'followUpDays' => DocumentRequest::FOLLOW_UP_DAYS,
         ]);
     }
 
@@ -134,6 +136,8 @@ class DocumentRequestController extends Controller
         $allowed = [
             DocumentRequest::STATUS_PENDING => ['ready', 'rejected'],
             DocumentRequest::STATUS_READY => ['released', 'rejected'],
+            // Closed as not claimed, but the paper may still be at the hall when the resident comes.
+            DocumentRequest::STATUS_UNCLAIMED => ['released'],
         ];
         abort_unless(in_array($validated['action'], $allowed[$documentRequest->status] ?? [], true), 422, 'That step does not apply to this request any more.');
 
@@ -183,7 +187,7 @@ class DocumentRequestController extends Controller
                 $documentRequest->resident_id,
                 'document_request',
                 "Your {$label} is ready",
-                "Request {$documentRequest->reference_no} is ready for pickup at the Barangay Hall. Bring a valid ID.".($documentRequest->remarks ? "\n".$documentRequest->remarks : ''),
+                $documentRequest->readyMessage(),
                 null,
                 route('documents.index'),
             ),

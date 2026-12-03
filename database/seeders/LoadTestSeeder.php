@@ -883,6 +883,25 @@ class LoadTestSeeder extends Seeder
                 'ready_at' => in_array($status, ['ready', 'released'], true) ? $this->after($when, 1, 3) : null,
                 'released_at' => $status === 'released' ? $this->after($when, 3, 7) : null,
             ]);
+            // The daily follow-up rules, as if they had been running all along (dates only, no notices).
+            $week = DocumentRequest::FOLLOW_UP_DAYS;
+            $readyAt = $request->ready_at;
+
+            if ($status === 'pending' && $when->lessThan(now()->subDays($week))) {
+                $request->fill(['delay_notified_at' => $when->copy()->addDays($week)]);
+            }
+
+            if ($status === 'ready' && $readyAt !== null && $readyAt->lessThan(now()->subDays(DocumentRequest::UNCLAIMED_AFTER_DAYS))) {
+                $status = DocumentRequest::STATUS_UNCLAIMED;
+                $request->fill([
+                    'status' => $status,
+                    'pickup_reminded_at' => $readyAt->copy()->addDays($week),
+                    'unclaimed_at' => $readyAt->copy()->addDays(DocumentRequest::UNCLAIMED_AFTER_DAYS),
+                ]);
+            } elseif ($status === 'ready' && $readyAt !== null && $readyAt->lessThan(now()->subDays($week))) {
+                $request->fill(['pickup_reminded_at' => $readyAt->copy()->addDays($week)]);
+            }
+
             $request->created_at = $when;
             $request->updated_at = $when;
             $request->save();
@@ -891,7 +910,11 @@ class LoadTestSeeder extends Seeder
             $this->audit[] = $this->entry(($account ?? $handler)->id, 'create', 'document_requests', $request->id, null, ['type' => $request->type, 'reference_no' => $request->reference_no, 'source' => 'self_service'], $when);
 
             if ($status !== 'pending') {
-                $this->audit[] = $this->entry($handler->id, 'update', 'document_requests', $request->id, ['status' => 'pending'], ['status' => $status, 'reference_no' => $request->reference_no, 'type' => $request->type], $this->after($when, 1, 3));
+                $this->audit[] = $this->entry($handler->id, 'update', 'document_requests', $request->id, ['status' => 'pending'], ['status' => $status === DocumentRequest::STATUS_UNCLAIMED ? 'ready' : $status, 'reference_no' => $request->reference_no, 'type' => $request->type], $this->after($when, 1, 3));
+            }
+
+            if ($status === DocumentRequest::STATUS_UNCLAIMED && $request->unclaimed_at !== null) {
+                $this->audit[] = $this->entry(null, 'update', 'document_requests', $request->id, ['status' => 'ready'], ['status' => $status, 'reference_no' => $request->reference_no, 'type' => $request->type], $request->unclaimed_at);
             }
         }
     }

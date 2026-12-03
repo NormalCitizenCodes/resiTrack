@@ -43,6 +43,7 @@ export const DOCUMENT_TONE: Record<string, StatusTone> = {
     ready: 'good',
     released: 'done',
     rejected: 'bad',
+    unclaimed: 'done',
 };
 
 export const CONCERN_TONE: Record<string, StatusTone> = {
