@@ -4,6 +4,7 @@ import { AddressPicker, emptyAddress } from '@/components/address-picker';
 import type { AddressValue } from '@/components/address-picker';
 import { DatePartsField } from '@/components/date-parts-field';
 import InputError from '@/components/input-error';
+import { RequiredMark } from '@/components/required-mark';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -111,11 +112,14 @@ export function Field({
     error,
     className,
     children,
+    t,
 }: {
     /** The input's id, so the label names it. */
     id?: string;
     label: string;
     required?: boolean;
+    /** The reader's language, for the "Required" word. */
+    t?: Translate;
     error?: string;
     className?: string;
     children: ReactNode;
@@ -124,7 +128,7 @@ export function Field({
         // min-w-0 lets a long value (a household with a long address) shrink to the column instead of pushing past the card.
         <div className={cn('min-w-0', className)}>
             <Label htmlFor={id} className="mb-1.5 block">
-                {label} {required && <span className="text-red-500">*</span>}
+                {label} {required && <RequiredMark t={t} />}
             </Label>
             {children}
             <InputError message={error} className="mt-1" />
@@ -270,6 +274,7 @@ export function TextField({
     inputMode,
     maxLength,
     disabled,
+    t,
 }: FieldsProps & {
     name: string;
     label: string;
@@ -294,6 +299,7 @@ export function TextField({
             required={required}
             error={errors[name]}
             className={className}
+            t={t}
         >
             <Input
                 id={name}
@@ -332,7 +338,13 @@ export function ChoiceField({
     options: string[];
 }) {
     return (
-        <Field id={name} label={label} required={required} error={errors[name]}>
+        <Field
+            id={name}
+            label={label}
+            required={required}
+            error={errors[name]}
+            t={t}
+        >
             <SelectField
                 id={name}
                 value={String(data[name] ?? '')}

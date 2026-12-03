@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import InputError from '@/components/input-error';
+import { RequiredMark } from '@/components/required-mark';
 import { Input } from '@/components/ui/input';
 import type { Translate } from '@/lib/translations';
 import { cn } from '@/lib/utils';
@@ -98,7 +99,7 @@ export function DatePartsField({
     return (
         <fieldset className={cn('min-w-0', className)}>
             <legend className="mb-1.5 text-sm leading-none font-medium">
-                {label} {required && <span className="text-red-500">*</span>}
+                {label} {required && <RequiredMark t={t} />}
             </legend>
             <div className="grid max-w-sm grid-cols-[minmax(0,1fr)_4.25rem_5.5rem] gap-2">
                 <div className="min-w-0">

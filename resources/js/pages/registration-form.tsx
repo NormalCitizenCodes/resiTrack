@@ -26,6 +26,7 @@ import {
     SentScreen,
 } from '@/components/registration-review';
 import type { ReviewSection } from '@/components/registration-review';
+import { RequiredMark } from '@/components/required-mark';
 import {
     AddressSection,
     CheckboxField,
@@ -242,8 +243,7 @@ function HouseholdSection({
         >
             <fieldset>
                 <legend className="mb-2 text-sm font-medium">
-                    {t('rbi.householdQuestion')}{' '}
-                    <span className="text-red-500">*</span>
+                    {t('rbi.householdQuestion')} <RequiredMark t={t} />
                 </legend>
                 <div className="grid gap-2 md:grid-cols-3">
                     {HOUSEHOLD_CHOICES.map((choice) => (

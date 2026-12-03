@@ -497,6 +497,7 @@ const en: Dictionary = {
     'rbi.middleName': 'Middle Name',
     'rbi.suffix': 'Suffix',
     'rbi.dateOfBirth': 'Date of Birth',
+    'form.required': 'Required',
     'review.next': 'Review my answers',
     'review.title': 'Check your answers',
     'review.intro':
@@ -1196,6 +1197,7 @@ const fil: Dictionary = {
     'rbi.middleName': 'Gitnang Pangalan',
     'rbi.suffix': 'Suffix',
     'rbi.dateOfBirth': 'Petsa ng Kapanganakan',
+    'form.required': 'Kailangan',
     'review.next': 'Suriin ang aking mga sagot',
     'review.title': 'Suriin ang iyong mga sagot',
     'review.intro':
@@ -1899,6 +1901,7 @@ const ceb: Dictionary = {
     'rbi.middleName': 'Tunga nga Ngalan',
     'rbi.suffix': 'Suffix',
     'rbi.dateOfBirth': 'Petsa sa Pagkatawo',
+    'form.required': 'Kinahanglan',
     'review.next': 'Susiha ang akong mga tubag',
     'review.title': 'Susiha ang imong mga tubag',
     'review.intro':
