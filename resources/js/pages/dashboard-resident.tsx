@@ -489,28 +489,31 @@ function FeedCard({ feed }: { feed: AppNotification[] }) {
                                     className="mt-0.5 size-5 shrink-0 text-muted-foreground"
                                     aria-hidden="true"
                                 />
-                                {/* Up to two lines: on a phone one line holds about sixteen
-                                    letters, which cut every title before it said anything. */}
-                                <span
-                                    className={cn(
-                                        'line-clamp-2 min-w-0 flex-1 text-sm leading-snug',
-                                        item.is_read
-                                            ? 'text-muted-foreground'
-                                            : 'font-semibold',
-                                    )}
-                                >
-                                    {item.title}
+                                {/* The date sits under the title, not beside it: on a phone
+                                    with large text a full date beside it left the title no
+                                    room at all. Up to two lines of title. */}
+                                <span className="min-w-0 flex-1">
+                                    <span
+                                        className={cn(
+                                            'line-clamp-2 text-sm leading-snug',
+                                            item.is_read
+                                                ? 'text-muted-foreground'
+                                                : 'font-semibold',
+                                        )}
+                                    >
+                                        {item.title}
+                                    </span>
+                                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                                        {formatDate(item.created_at)}
+                                    </span>
                                 </span>
                                 {!item.is_read && (
                                     <span
                                         role="img"
-                                        className="size-2 shrink-0 rounded-full bg-primary"
+                                        className="mt-1.5 size-2 shrink-0 rounded-full bg-primary"
                                         aria-label={t('dashboard.feed.new')}
                                     />
                                 )}
-                                <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">
-                                    {formatDate(item.created_at)}
-                                </span>
                             </Link>
                             <ReadAloudButton
                                 text={[item.title, item.message]
