@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { useState } from 'react';
 import { AddressPicker, emptyAddress } from '@/components/address-picker';
 import type { AddressValue } from '@/components/address-picker';
+import { DatePartsField } from '@/components/date-parts-field';
 import InputError from '@/components/input-error';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -335,12 +336,16 @@ export function PersonalSection(props: FieldsProps) {
                 label={t('rbi.suffix')}
                 placeholder="Jr., Sr., III"
             />
-            <TextField
-                {...props}
+            <DatePartsField
                 name="date_of_birth"
                 label={t('rbi.dateOfBirth')}
                 required
-                type="date"
+                birthday
+                value={String(data.date_of_birth ?? '')}
+                onChange={(value) => update({ date_of_birth: value })}
+                error={errors.date_of_birth}
+                t={t}
+                className="md:col-span-2"
             />
             <Field
                 label={t('rbi.placeOfBirth')}
@@ -439,15 +444,16 @@ export function AddressSection({
                 t={t}
             />
 
-            <div className="max-w-xs">
-                <TextField
-                    data={data}
-                    update={update}
-                    errors={errors}
-                    t={t}
+            <div className="max-w-sm">
+                <DatePartsField
                     name="residency_start_date"
                     label={t('rbi.residencySince')}
-                    type="date"
+                    value={String(data.residency_start_date ?? '')}
+                    onChange={(value) =>
+                        update({ residency_start_date: value })
+                    }
+                    error={errors.residency_start_date}
+                    t={t}
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
                     {residencyHint}

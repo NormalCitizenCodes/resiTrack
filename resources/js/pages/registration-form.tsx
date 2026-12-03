@@ -13,6 +13,7 @@ import { useState } from 'react';
 import type { FormEventHandler } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { confirmDialog } from '@/components/confirm-dialog';
+import { DraftNotice } from '@/components/draft-notice';
 import { FormProgress } from '@/components/form-progress';
 import type { FormSection } from '@/components/form-progress';
 import InputError from '@/components/input-error';
@@ -42,6 +43,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useComfortableScale } from '@/hooks/use-comfortable-scale';
+import { useFormDraft } from '@/hooks/use-form-draft';
 import { LanguageProvider, useTranslation } from '@/hooks/use-translation';
 import { shrinkPhoto } from '@/lib/shrink-photo';
 import { cn } from '@/lib/utils';
@@ -356,10 +358,21 @@ function HouseholdSection({
 function RegistrationForm(props: Props) {
     const { t } = useTranslation();
     useComfortableScale();
-    const unread = usePage().props.unreadNotifications;
+    const page = usePage().props;
+    const unread = page.unreadNotifications;
     const { submission } = props;
     const { data, setData, post, processing, errors, transform, isDirty } =
         useForm<FormFields>(initialFields(props));
+    // A reload, a closed tab or a phone that drops the page while the camera is open keeps the
+    // answers on this device; the photos must be added again (see hooks/use-form-draft).
+    const draft = useFormDraft({
+        form: 'registration',
+        owner: page.auth.user?.id,
+        data,
+        setData,
+        omit: ['documents', 'remove_documents'],
+        enabled: submission?.status !== 'rejected',
+    });
 
     const fields: FieldsProps = {
         data,
@@ -450,12 +463,14 @@ function RegistrationForm(props: Props) {
             forceFormData: true,
             preserveScroll: true,
             // They are listed as already sent now; left here, the next save would send them twice.
-            onSuccess: () =>
+            onSuccess: () => {
                 setData((current) => ({
                     ...current,
                     documents: noFiles(),
                     remove_documents: [],
-                })),
+                }));
+                draft.sent();
+            },
         });
     };
 
@@ -685,6 +700,13 @@ function RegistrationForm(props: Props) {
 
                 {submission?.status !== 'rejected' && (
                     <form onSubmit={submit} className="space-y-4">
+                        <DraftNotice
+                            restoredAt={draft.restoredAt}
+                            onStartOver={draft.startOver}
+                            onDismiss={draft.dismiss}
+                            filesNote
+                            t={t}
+                        />
                         <FormProgress
                             done={required.filter(Boolean).length}
                             total={required.length}

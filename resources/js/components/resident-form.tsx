@@ -1,6 +1,7 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEventHandler } from 'react';
 import type { AddressValue } from '@/components/address-picker';
+import { DraftNotice } from '@/components/draft-notice';
 import { FormProgress } from '@/components/form-progress';
 import type { FormSection } from '@/components/form-progress';
 import { HouseholdPicker } from '@/components/household-picker';
@@ -27,6 +28,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useFormDraft } from '@/hooks/use-form-draft';
 import { english } from '@/lib/translations';
 import type { Household, Resident } from '@/types';
 
@@ -165,6 +167,25 @@ export function ResidentForm({
             linked_user_id: linkedUserId ? String(linkedUserId) : '',
         });
 
+    // A new record only: an edit starts from what is saved, and a draft could hide a newer save.
+    // Profiling for a particular account keeps its own draft, so one person's details never land
+    // in another's. The household comes from the page (Add member), never from a draft.
+    const draft = useFormDraft({
+        form: linkedUserId
+            ? `resident-create-for-${linkedUserId}`
+            : 'resident-create',
+        owner: usePage().props.auth.user?.id,
+        data,
+        setData,
+        omit: [
+            'password',
+            'password_confirmation',
+            'linked_user_id',
+            'household_id',
+        ],
+        enabled: mode === 'create',
+    });
+
     const fields: FieldsProps = {
         data,
         update: (changed) => setData((current) => ({ ...current, ...changed })),
@@ -176,7 +197,7 @@ export function ResidentForm({
         e.preventDefault();
 
         if (mode === 'create') {
-            post(action);
+            post(action, { onSuccess: draft.sent });
         } else {
             put(action);
         }
@@ -275,6 +296,12 @@ export function ResidentForm({
 
     return (
         <form onSubmit={submit} className="space-y-4">
+            <DraftNotice
+                restoredAt={draft.restoredAt}
+                onStartOver={draft.startOver}
+                onDismiss={draft.dismiss}
+                t={english}
+            />
             <FormProgress
                 done={progress.done}
                 total={progress.total}

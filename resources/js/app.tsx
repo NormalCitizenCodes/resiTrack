@@ -5,6 +5,7 @@ import { SkipLink } from '@/components/skip-link';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
+import { clearAllDrafts } from '@/hooks/use-form-draft';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import NotificationsLayout from '@/layouts/notifications-layout';
@@ -12,6 +13,14 @@ import ProgramsLayout from '@/layouts/programs-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'resiTrack';
+
+// Signing out, from whichever button, removes every form draft kept on this device, so the next
+// person on a shared phone or desk computer finds none of it (hooks/use-form-draft).
+router.on('before', (event) => {
+    if (event.detail.visit.url.pathname === '/logout') {
+        clearAllDrafts();
+    }
+});
 
 // After a form comes back with errors, take the person to the first field that has one: on a long
 // form it can be far above the button, and a screen reader would otherwise stay silent.
