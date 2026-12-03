@@ -276,6 +276,12 @@ function HouseholdSection({
                 />
             </fieldset>
 
+            {status === 'unsure' && (
+                <p className="rounded-md bg-info/5 px-3 py-2 text-sm text-info-text">
+                    {t('rbi.householdUnsureHint')}
+                </p>
+            )}
+
             {known && (
                 <TextField
                     {...fields}

@@ -628,6 +628,8 @@ const en: Dictionary = {
     'rbi.household.registered': 'Yes, it is registered',
     'rbi.household.new': 'No, we are a new household',
     'rbi.household.unsure': 'I am not sure',
+    'rbi.householdUnsureHint':
+        "That's fine. Fill in what you know and leave the rest empty. Your barangay will find your household when they review your form.",
     'rbi.householdNumber': 'Household number',
     'rbi.householdNumberHint':
         'Ask a family member who already has an account: it is on their My Household page, for example HH-000012. Your barangay confirms it before adding you.',
@@ -1328,6 +1330,8 @@ const fil: Dictionary = {
     'rbi.household.registered': 'Oo, nakarehistro na',
     'rbi.household.new': 'Hindi pa, bagong sambahayan kami',
     'rbi.household.unsure': 'Hindi ako sigurado',
+    'rbi.householdUnsureHint':
+        'Ayos lang iyon. Punan ang alam mo at iwanang blangko ang iba. Hahanapin ng iyong barangay ang iyong sambahayan kapag sinuri nila ang iyong form.',
     'rbi.householdNumber': 'Numero ng sambahayan',
     'rbi.householdNumberHint':
         'Itanong sa kapamilyang may account na: nasa pahinang My Household nila ito, halimbawa HH-000012. Kukumpirmahin ito ng barangay bago ka idagdag.',
@@ -2027,6 +2031,8 @@ const ceb: Dictionary = {
     'rbi.household.registered': 'Oo, narehistro na',
     'rbi.household.new': 'Wala pa, bag-o kami nga panimalay',
     'rbi.household.unsure': 'Dili ko sigurado',
+    'rbi.householdUnsureHint':
+        'Okay ra kana. Pun-a ang imong nahibaloan ug biyai nga blangko ang uban. Pangitaon sa imong barangay ang imong panimalay inig susi nila sa imong form.',
     'rbi.householdNumber': 'Numero sa panimalay',
     'rbi.householdNumberHint':
         'Pangutan-a ang paryente nga naay account: naa kini sa ilang My Household nga panid, pananglitan HH-000012. Kumpirmahon kini sa barangay sa dili ka pa idugang.',
