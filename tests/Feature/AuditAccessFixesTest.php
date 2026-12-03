@@ -188,6 +188,19 @@ it('holds every account to the same password rule', function () {
     Password::defaults(null);
 });
 
+it('asks for no symbol in a live password, only length, both cases and a number', function () {
+    Http::fake(); // the leaked-password check finds nothing
+    app()->detectEnvironment(fn () => 'production');
+    $passes = fn (string $password) => Validator::make(['password' => $password], ['password' => Password::defaults()])->passes();
+
+    expect($passes('Test123123123'))->toBeTrue()
+        ->and(Password::defaults()->toPasswordRulesString())->not->toContain('[')
+        ->and($passes('test123123123'))->toBeFalse()
+        ->and($passes('Test1231'))->toBeFalse();
+
+    app()->detectEnvironment(fn () => 'testing');
+});
+
 it('takes the visitor address the host recorded, not the one the visitor claims', function (string $forwarded, string $expected) {
     $request = Request::create('/', server: ['REMOTE_ADDR' => '10.1.2.3', 'HTTP_X_FORWARDED_FOR' => $forwarded, 'HTTP_X_FORWARDED_PROTO' => 'https']);
 

@@ -6,7 +6,7 @@ type Rule = { label: string; passed: boolean };
 /**
  * Turns the server's password rules string (Laravel's toPasswordRulesString(),
  * e.g. "minlength: 8;" locally or "minlength: 12; required: lower; required:
- * upper; required: digit; required: [symbols];" in production) into a checklist,
+ * upper; required: digit;" in production) into a checklist,
  * so what the form promises always matches what the server will enforce.
  */
 export function buildPasswordRules(rules: string, password: string): Rule[] {

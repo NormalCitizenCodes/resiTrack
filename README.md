@@ -373,7 +373,7 @@ The super admin represents the city or municipality, so the role is deliberately
 
 ### Sign In and Sign Up
 - Centered card with a Log in / Sign up switch (the highlight slides between the two), field icons, and Terms and Privacy links. The two columns have fixed proportions and every page reserves the scrollbar's width, so the divider does not jump when switching to the taller sign-up form.
-- The sign-up page shows a **live password checklist** built from the server's own password rules (`Password::defaults()`), so it always matches what the server enforces: 8 characters locally, and 12 with mixed case, a number, and a symbol in production.
+- The sign-up page shows a **live password checklist** built from the server's own password rules (`Password::defaults()`), so it always matches what the server enforces: 8 characters locally, and 12 with mixed case and a number in production (no symbol needed), and never one found in a known data leak.
 - Sign-up tells residents to send their registration form and a photo of their valid ID, or visit the Barangay Hall.
 - **Limits**: five tries a minute, and thirty an hour per account from everywhere. A browser the account has signed in from keeps its own allowance (`App\Support\KnownDevice`), so a stranger cannot lock the owner out of it.
 

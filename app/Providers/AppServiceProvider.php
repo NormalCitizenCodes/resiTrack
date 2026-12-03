@@ -65,12 +65,13 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
+        // No symbol rule: residents found it hard to type one on a phone, and length plus mixed
+        // case, a number and the leaked-password check do more for safety than a forced symbol.
         Password::defaults(fn (): ?Password => app()->isProduction()
             ? Password::min(12)
                 ->mixedCase()
                 ->letters()
                 ->numbers()
-                ->symbols()
                 ->uncompromised()
             : null,
         );
