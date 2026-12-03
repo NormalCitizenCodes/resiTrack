@@ -4,7 +4,6 @@ import {
     Building2,
     LifeBuoy,
     ClipboardCheck,
-    ClipboardList,
     CopyCheck,
     FileHeart,
     FileText,
@@ -207,11 +206,6 @@ function navGroupsForRole(
                                     title: 'Barangays',
                                     href: '/barangays',
                                     icon: MapPinned,
-                                },
-                                {
-                                    title: 'SUS Results',
-                                    href: '/sus-results',
-                                    icon: ClipboardList,
                                 },
                             ]
                           : []),
