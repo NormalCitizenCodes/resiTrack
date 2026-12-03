@@ -17,6 +17,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { VerifyAccountButton } from '@/components/verify-account-button';
 import { formatDay, humanize } from '@/lib/humanize';
+import { incomeLabel } from '@/lib/income';
+import { english } from '@/lib/translations';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 
@@ -160,11 +162,7 @@ function SubmittedDetails({ submission }: { submission: Submission }) {
                     />
                     <Detail
                         label="Monthly income"
-                        value={
-                            value('monthly_income')
-                                ? `₱${Number(value('monthly_income')).toLocaleString('en-US')}`
-                                : null
-                        }
+                        value={incomeLabel(value('monthly_income'), english)}
                     />
                     <Detail
                         label="Education"

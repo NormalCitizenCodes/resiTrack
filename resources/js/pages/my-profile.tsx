@@ -1,6 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEventHandler } from 'react';
 import { ResidencyYears } from '@/components/residency-years';
+import { IncomeField } from '@/components/resident-fields';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -190,12 +191,37 @@ export default function MyProfile({ resident }: { resident: Resident | null }) {
                                     onChange={(v) => setData('civil_status', v)}
                                     error={errors.civil_status}
                                 />
+                                {/* Work status first; without work the occupation is greyed out and emptied. */}
+                                <SelectField
+                                    label={t('field.employment_status')}
+                                    value={data.employment_status}
+                                    options={EMPLOYMENT_STATUS}
+                                    onChange={(v) =>
+                                        setData((current) => ({
+                                            ...current,
+                                            employment_status: v,
+                                            occupation:
+                                                v === 'unemployed'
+                                                    ? ''
+                                                    : current.occupation,
+                                        }))
+                                    }
+                                    error={errors.employment_status}
+                                />
                                 <div>
-                                    <Label className="mb-1.5 block">
+                                    <Label
+                                        htmlFor="my_occupation"
+                                        className="mb-1.5 block"
+                                    >
                                         {t('field.occupation')}
                                     </Label>
                                     <Input
+                                        id="my_occupation"
                                         value={data.occupation}
+                                        disabled={
+                                            data.employment_status ===
+                                            'unemployed'
+                                        }
                                         onChange={(e) =>
                                             setData(
                                                 'occupation',
@@ -203,43 +229,28 @@ export default function MyProfile({ resident }: { resident: Resident | null }) {
                                             )
                                         }
                                     />
+                                    {data.employment_status ===
+                                        'unemployed' && (
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            {t('rbi.occupationNotNeeded')}
+                                        </p>
+                                    )}
                                     {errors.occupation && (
                                         <p className="mt-1 text-sm text-red-600">
                                             {errors.occupation}
                                         </p>
                                     )}
                                 </div>
-
-                                <SelectField
-                                    label={t('field.employment_status')}
-                                    value={data.employment_status}
-                                    options={EMPLOYMENT_STATUS}
+                                <IncomeField
+                                    id="my_monthly_income"
+                                    label={t('field.monthly_income')}
+                                    value={String(data.monthly_income ?? '')}
                                     onChange={(v) =>
-                                        setData('employment_status', v)
+                                        setData('monthly_income', v)
                                     }
-                                    error={errors.employment_status}
+                                    error={errors.monthly_income}
+                                    t={t}
                                 />
-                                <div>
-                                    <Label className="mb-1.5 block">
-                                        {t('field.monthly_income')}
-                                    </Label>
-                                    <Input
-                                        type="number"
-                                        min="0"
-                                        value={data.monthly_income}
-                                        onChange={(e) =>
-                                            setData(
-                                                'monthly_income',
-                                                e.target.value,
-                                            )
-                                        }
-                                    />
-                                    {errors.monthly_income && (
-                                        <p className="mt-1 text-sm text-red-600">
-                                            {errors.monthly_income}
-                                        </p>
-                                    )}
-                                </div>
 
                                 <SelectField
                                     label={t('field.education_level')}

@@ -15,6 +15,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { INCOME_FLOORS, incomeFloor, incomeLabel } from '@/lib/income';
 import type { Translate } from '@/lib/translations';
 import { cn } from '@/lib/utils';
 
@@ -160,6 +161,51 @@ export function SelectField({
     );
 }
 
+/**
+ * Monthly income as a range (lib/income.ts): the form keeps where the range starts, and an older
+ * exact amount shows as the range it falls in.
+ */
+export function IncomeField({
+    id,
+    label,
+    value,
+    onChange,
+    error,
+    t,
+    className,
+}: {
+    id: string;
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    error?: string;
+    t: Translate;
+    className?: string;
+}) {
+    const floor = incomeFloor(value);
+
+    return (
+        <Field id={id} label={label} error={error} className={className}>
+            <SelectField
+                id={id}
+                value={floor === null ? '' : String(floor)}
+                onChange={(chosen) => onChange(chosen === 'none' ? '' : chosen)}
+                options={[
+                    ...INCOME_FLOORS.map((start) => ({
+                        value: String(start),
+                        label: incomeLabel(start, t) ?? '',
+                    })),
+                    { value: 'none', label: t('income.preferNot') },
+                ]}
+                placeholder={t('rbi.select')}
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+                {t('income.hint')}
+            </p>
+        </Field>
+    );
+}
+
 export function CheckboxField({
     id,
     label,
@@ -223,6 +269,7 @@ export function TextField({
     placeholder,
     inputMode,
     maxLength,
+    disabled,
 }: FieldsProps & {
     name: string;
     label: string;
@@ -238,6 +285,7 @@ export function TextField({
         | 'placeholder'
         | 'inputMode'
         | 'maxLength'
+        | 'disabled'
     >) {
     return (
         <Field
@@ -256,6 +304,7 @@ export function TextField({
                 placeholder={placeholder}
                 inputMode={inputMode}
                 maxLength={maxLength}
+                disabled={disabled}
                 value={String(data[name] ?? '')}
                 onChange={(e) => update({ [name]: e.target.value })}
             />
@@ -506,7 +555,7 @@ export function ContactSection({
     children,
     ...props
 }: FieldsProps & { children: ReactNode }) {
-    const { t } = props;
+    const { data, update, errors, t } = props;
 
     return (
         <FormCard
@@ -522,24 +571,50 @@ export function ContactSection({
                 inputMode="tel"
             />
             {children}
+            {/* Work status first: someone without work skips the occupation, which is greyed out
+                and emptied. Income stays open, since a pension or remittance still counts. */}
+            <Field
+                id="employment_status"
+                label={t('rbi.employmentStatus')}
+                error={errors.employment_status}
+            >
+                <SelectField
+                    id="employment_status"
+                    value={String(data.employment_status ?? '')}
+                    onChange={(value) =>
+                        update(
+                            value === 'unemployed'
+                                ? { employment_status: value, occupation: '' }
+                                : { employment_status: value },
+                        )
+                    }
+                    options={['employed', 'self_employed', 'unemployed'].map(
+                        (value) => ({
+                            value,
+                            label: t(`rbi.option.${value}`),
+                        }),
+                    )}
+                    placeholder={t('rbi.select')}
+                />
+            </Field>
             <TextField
                 {...props}
                 name="occupation"
                 label={t('rbi.occupation')}
+                disabled={data.employment_status === 'unemployed'}
+                hint={
+                    data.employment_status === 'unemployed'
+                        ? t('rbi.occupationNotNeeded')
+                        : undefined
+                }
             />
-            <ChoiceField
-                {...props}
-                name="employment_status"
-                label={t('rbi.employmentStatus')}
-                options={['employed', 'unemployed', 'self_employed']}
-            />
-            <TextField
-                {...props}
-                name="monthly_income"
+            <IncomeField
+                id="monthly_income"
                 label={t('rbi.monthlyIncome')}
-                type="number"
-                min="0"
-                step="0.01"
+                value={String(data.monthly_income ?? '')}
+                onChange={(value) => update({ monthly_income: value })}
+                error={errors.monthly_income}
+                t={t}
             />
             <ChoiceField
                 {...props}

@@ -10,7 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { VerifyAccountButton } from '@/components/verify-account-button';
 import { formatDay, humanize } from '@/lib/humanize';
+import { incomeLabel } from '@/lib/income';
 import { formatResidentId } from '@/lib/resident-id';
+import { english } from '@/lib/translations';
 import { dashboard } from '@/routes';
 import type { Resident } from '@/types';
 
@@ -590,11 +592,10 @@ export default function ResidentShow({
                                 />
                                 <DetailRow
                                     label="Monthly Income"
-                                    value={
-                                        resident.monthly_income
-                                            ? `₱${Number(resident.monthly_income).toLocaleString('en-US')}`
-                                            : null
-                                    }
+                                    value={incomeLabel(
+                                        resident.monthly_income,
+                                        english,
+                                    )}
                                 />
                                 <DetailRow
                                     label="Education Level"

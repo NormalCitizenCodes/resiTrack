@@ -11,6 +11,7 @@ use App\Models\ProgramApplication;
 use App\Models\Resident;
 use App\Models\User;
 use App\Models\VulnerabilitySector;
+use App\Support\IncomeBracket;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -225,4 +226,48 @@ it('prints the preparer automatically and the noted-by name as typed', function 
             ->where('meta.generated_by', $this->admin->name)
             ->where('meta.generated_by_role', 'Barangay Admin')
             ->where('meta.noted_by', 'Hon. Maria Cruz'));
+});
+
+it('puts an income in its range, old exact amounts included', function () {
+    expect(IncomeBracket::floorOf(null))->toBeNull()
+        ->and(IncomeBracket::floorOf(''))->toBeNull()
+        ->and(IncomeBracket::floorOf(0))->toBe(0)
+        ->and(IncomeBracket::floorOf('4999.99'))->toBe(0)
+        ->and(IncomeBracket::floorOf(5000))->toBe(5000)
+        ->and(IncomeBracket::floorOf('12345.00'))->toBe(10000)
+        ->and(IncomeBracket::floorOf(250000))->toBe(50000)
+        ->and(IncomeBracket::label('12345.00'))->toBe('₱10,000 to ₱19,999')
+        ->and(IncomeBracket::label(0))->toBe('Below ₱5,000');
+});
+
+it('summarises work, income ranges and the most common occupations of this barangay only', function () {
+    $adult = fn (array $attributes) => person($this->b22, ['date_of_birth' => '1990-01-01', ...$attributes]);
+
+    $adult(['employment_status' => 'employed', 'occupation' => 'Tricycle driver', 'monthly_income' => 10000]);
+    $adult(['employment_status' => 'employed', 'occupation' => 'tricycle  Driver', 'monthly_income' => 12345]);
+    $adult(['employment_status' => 'self_employed', 'occupation' => 'Sari-sari store owner', 'monthly_income' => 5000]);
+    $adult(['employment_status' => 'unemployed', 'occupation' => 'None', 'monthly_income' => 0]);
+    $adult(['employment_status' => null, 'occupation' => null, 'monthly_income' => null]);
+    person($this->b22, ['date_of_birth' => now()->subYears(8)->toDateString(), 'employment_status' => 'unemployed', 'occupation' => null, 'monthly_income' => null]);
+    person($this->b23, ['date_of_birth' => '1990-01-01', 'employment_status' => 'employed', 'occupation' => 'Fisherman', 'monthly_income' => 60000]);
+
+    $this->actingAs($this->bhw)->get('/reports/print?type=summary')
+        ->assertInertia(fn ($page) => $page
+            ->where('report.livelihood.working_age', 5)
+            ->where('report.livelihood.employment', [
+                ['label' => 'Employed', 'count' => 2],
+                ['label' => 'Self-employed', 'count' => 1],
+                ['label' => 'Unemployed', 'count' => 1],
+                ['label' => 'Not given', 'count' => 1],
+            ])
+            ->where('report.livelihood.income_given', 4)
+            ->where('report.livelihood.income.0', ['label' => 'Below ₱5,000', 'count' => 1])
+            ->where('report.livelihood.income.1', ['label' => '₱5,000 to ₱9,999', 'count' => 1])
+            ->where('report.livelihood.income.2', ['label' => '₱10,000 to ₱19,999', 'count' => 2])
+            ->where('report.livelihood.income.5', ['label' => '₱50,000 and above', 'count' => 0])
+            ->where('report.livelihood.occupations', [
+                ['label' => 'Tricycle driver', 'count' => 2],
+                ['label' => 'Sari-sari store owner', 'count' => 1],
+            ])
+            ->where('report.livelihood.other_occupations', 0));
 });

@@ -10,6 +10,7 @@ use App\Models\Program;
 use App\Models\ProgramApplication;
 use App\Models\ProgramClaim;
 use App\Models\Resident;
+use App\Support\IncomeBracket;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -92,6 +93,7 @@ class PrintableReportService
             'sectors' => $this->dashboard->sectorCounts($barangayId),
             'ages' => array_map(fn (array $bracket) => ['label' => $bracket['label'], 'count' => $bracket['count']], $this->dashboard->ageDistribution($barangayId)),
             'puroks' => $puroks,
+            'livelihood' => $this->livelihood($residents),
             'activity' => [
                 ['label' => 'New registrations', ...$count($registrations)],
                 ['label' => 'Program applications', ...$count($applications)],
@@ -101,6 +103,64 @@ class PrintableReportService
                 'from' => $previousFrom->toDateString(),
                 'to' => $previousTo->toDateString(),
             ] : null,
+        ];
+    }
+
+    /** What people type when they have no work; left out of the occupation counts. */
+    private const NO_OCCUPATION = ['none', 'n/a', 'na', '-', 'wala', 'walay', 'unemployed', 'no work', 'jobless'];
+
+    /** How many occupations the summary lists by name; the rest are counted together. */
+    public const TOP_OCCUPATIONS = 10;
+
+    /**
+     * Work and income of the active residents: employment for those aged 15 and over (the
+     * working age the PSA uses), income by range (IncomeBracket), and the occupations typed most
+     * often. Occupation is free text, so spellings that differ only in capitals or spaces are
+     * counted as one, under the spelling used most.
+     *
+     * @param  callable(): Builder<Resident>  $residents
+     * @return array<string, mixed>
+     */
+    private function livelihood(callable $residents): array
+    {
+        $workingAge = Carbon::now('Asia/Manila')->subYears(15)->toDateString();
+        $adultCount = $residents()->whereDate('date_of_birth', '<=', $workingAge)->count();
+        $status = $residents()->whereDate('date_of_birth', '<=', $workingAge)
+            ->selectRaw('employment_status, count(*) as total')
+            ->groupBy('employment_status')
+            ->pluck('total', 'employment_status');
+
+        $employment = collect(['employed' => 'Employed', 'self_employed' => 'Self-employed', 'unemployed' => 'Unemployed'])
+            ->map(fn (string $label, string $key) => ['label' => $label, 'count' => (int) ($status[$key] ?? 0)])
+            ->values();
+        $employment->push(['label' => 'Not given', 'count' => max(0, $adultCount - (int) $employment->sum('count'))]);
+
+        $incomes = $residents()->whereNotNull('monthly_income')->pluck('monthly_income')
+            ->map(fn ($amount) => IncomeBracket::floorOf($amount))
+            ->filter(fn (?int $floor) => $floor !== null)
+            ->countBy();
+
+        $typed = $residents()->whereNotNull('occupation')->pluck('occupation')
+            ->map(fn ($job) => trim((string) preg_replace('/\s+/', ' ', (string) $job)))
+            ->filter(fn (string $job) => $job !== '' && ! in_array(mb_strtolower($job), self::NO_OCCUPATION, true));
+
+        $occupations = $typed->groupBy(fn (string $job) => mb_strtolower($job))
+            ->map(fn ($spellings) => [
+                'label' => (string) $spellings->countBy()->sortDesc()->keys()->first(),
+                'count' => $spellings->count(),
+            ])
+            ->sortByDesc('count')
+            ->values();
+
+        return [
+            'working_age' => $adultCount,
+            'employment' => $employment->all(),
+            'income' => collect(IncomeBracket::BRACKETS)
+                ->map(fn (string $label, int $floor) => ['label' => $label, 'count' => (int) ($incomes[$floor] ?? 0)])
+                ->values()->all(),
+            'income_given' => (int) $incomes->sum(),
+            'occupations' => $occupations->take(self::TOP_OCCUPATIONS)->all(),
+            'other_occupations' => (int) $occupations->slice(self::TOP_OCCUPATIONS)->sum('count'),
         ];
     }
 

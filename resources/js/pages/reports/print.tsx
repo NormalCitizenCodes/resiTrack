@@ -30,6 +30,14 @@ type SummaryReport = {
     sectors: { code: string; name: string; count: number }[];
     ages: Count[];
     puroks: NamedCount[];
+    livelihood: {
+        working_age: number;
+        employment: Count[];
+        income: Count[];
+        income_given: number;
+        occupations: Count[];
+        other_occupations: number;
+    };
     activity: Activity[];
     compared_with: { from: string; to: string } | null;
 };
@@ -289,6 +297,52 @@ function SummaryBody({ report, meta }: { report: SummaryReport; meta: Meta }) {
                             count: p.count,
                         }))}
                     />
+                </>
+            )}
+
+            <Livelihood livelihood={report.livelihood} />
+        </>
+    );
+}
+
+/** Work, income and the most common occupations: who a livelihood program would reach. */
+function Livelihood({
+    livelihood,
+}: {
+    livelihood: SummaryReport['livelihood'];
+}) {
+    return (
+        <>
+            <div className="rp-cols">
+                <section>
+                    <h2 className="rp-h2">Employment, aged 15 and over</h2>
+                    <Bars items={livelihood.employment} />
+                    <p className="rp-note">
+                        {n(livelihood.working_age)} residents of working age.
+                    </p>
+                </section>
+                <section>
+                    <h2 className="rp-h2">Monthly income</h2>
+                    <Bars items={livelihood.income} />
+                    <p className="rp-note">
+                        {n(livelihood.income_given)} residents gave an income
+                        range. Ranges are estimates given by the resident.
+                    </p>
+                </section>
+            </div>
+
+            <h2 className="rp-h2">Most common occupations</h2>
+            {livelihood.occupations.length === 0 ? (
+                <p className="rp-note">No occupations recorded yet.</p>
+            ) : (
+                <>
+                    <Bars items={livelihood.occupations} />
+                    <p className="rp-note">
+                        Occupation is typed in by hand, so the same work may be
+                        spelled more than one way.
+                        {livelihood.other_occupations > 0 &&
+                            ` ${n(livelihood.other_occupations)} more residents have other occupations not listed here.`}
+                    </p>
                 </>
             )}
         </>
