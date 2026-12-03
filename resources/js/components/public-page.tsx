@@ -4,15 +4,21 @@ import AppLogoIcon from '@/components/app-logo-icon';
 import { SiteFooter } from '@/components/site-footer';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
-/** Shell for the public, logged-out pages (privacy, terms, FAQ): header, readable column, footer. */
+/**
+ * Shell for the public, logged-out pages (privacy, terms, FAQ, the questionnaire): header, readable
+ * column, footer. `wide` makes room for a side panel next to the column.
+ */
 export function PublicPage({
     title,
     intro,
+    wide = false,
     children,
 }: {
     title: string;
     intro?: string;
+    wide?: boolean;
     children: ReactNode;
 }) {
     return (
@@ -34,16 +40,21 @@ export function PublicPage({
                     </nav>
                 </header>
 
-                <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-16 sm:px-6">
-                    <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
+                <main
+                    className={cn(
+                        'mx-auto w-full flex-1 px-3 pt-4 pb-16 sm:px-6 sm:pt-6',
+                        wide ? 'max-w-5xl' : 'max-w-3xl',
+                    )}
+                >
+                    <h1 className="text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl">
                         {title}
                     </h1>
                     {intro && (
-                        <p className="mt-3 text-base leading-7 text-muted-foreground md:text-lg">
+                        <p className="mt-3 max-w-3xl text-base leading-7 text-muted-foreground md:text-lg">
                             {intro}
                         </p>
                     )}
-                    <div className="mt-8">{children}</div>
+                    <div className="mt-6 sm:mt-8">{children}</div>
                 </main>
 
                 <SiteFooter />
