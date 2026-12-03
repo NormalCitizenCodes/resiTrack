@@ -194,9 +194,23 @@ it('asks for no symbol in a live password, only length, both cases and a number'
     $passes = fn (string $password) => Validator::make(['password' => $password], ['password' => Password::defaults()])->passes();
 
     expect($passes('Test123123123'))->toBeTrue()
-        ->and(Password::defaults()->toPasswordRulesString())->not->toContain('[')
+        ->and(Password::defaults()->toPasswordRulesString())->not->toContain('special')
         ->and($passes('test123123123'))->toBeFalse()
         ->and($passes('Test1231'))->toBeFalse();
+
+    app()->detectEnvironment(fn () => 'testing');
+});
+
+it('explains a leaked password in plain words', function () {
+    $hash = strtoupper(sha1('Test123123123'));
+    Http::fake(['api.pwnedpasswords.com/*' => Http::response(substr($hash, 5).':42')]);
+    app()->detectEnvironment(fn () => 'production');
+
+    $leaked = Validator::make(['password' => 'Test123123123'], ['password' => Password::defaults()]);
+    $missing = Validator::make([], ['password' => ['required']]);
+
+    expect($leaked->errors()->first('password'))->toContain('too common')->not->toContain('data leak')
+        ->and($missing->errors()->first('password'))->toBe('The password field is required.');
 
     app()->detectEnvironment(fn () => 'testing');
 });
