@@ -19,6 +19,14 @@ import type { FormSection } from '@/components/form-progress';
 import InputError from '@/components/input-error';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import {
+    AddressText,
+    DocumentList,
+    formatDay,
+    ReviewScreen,
+    SentScreen,
+} from '@/components/registration-review';
+import type { ReviewSection } from '@/components/registration-review';
+import {
     AddressSection,
     CheckboxField,
     ChoiceField,
@@ -45,6 +53,7 @@ import { Input } from '@/components/ui/input';
 import { useComfortableScale } from '@/hooks/use-comfortable-scale';
 import { useFormDraft } from '@/hooks/use-form-draft';
 import { LanguageProvider, useTranslation } from '@/hooks/use-translation';
+import { incomeLabel } from '@/lib/income';
 import { shrinkPhoto } from '@/lib/shrink-photo';
 import { cn } from '@/lib/utils';
 import { logout } from '@/routes';
@@ -374,6 +383,31 @@ function RegistrationForm(props: Props) {
         enabled: submission?.status !== 'rejected',
     });
 
+    // The form, then "Check your answers", then "Your form was sent". A form already waiting for
+    // review opens on the sent screen. The form stays mounted (hidden), so nothing typed is lost.
+    const [step, setStep] = useState<'form' | 'review' | 'sent'>(
+        submission?.status === 'pending' ? 'sent' : 'form',
+    );
+
+    const go = (next: typeof step, target?: string) => {
+        setStep(next);
+        // After the switch has rendered: land on the part asked for, or the new screen's heading.
+        setTimeout(() => {
+            const element = target
+                ? document.querySelector<HTMLElement>(target)
+                : document.getElementById(`${next}-title`);
+
+            if (!element) {
+                window.scrollTo({ top: 0 });
+
+                return;
+            }
+
+            element.scrollIntoView({ block: 'start' });
+            element.focus({ preventScroll: true });
+        }, 0);
+    };
+
     const fields: FieldsProps = {
         data,
         update: (changed) => setData((current) => ({ ...current, ...changed })),
@@ -443,8 +477,13 @@ function RegistrationForm(props: Props) {
                 : [...data.remove_documents, id],
         );
 
+    // Sending the form only opens the check; the browser has already checked required boxes.
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
+        go('review');
+    };
+
+    const send = () => {
         // A claim that was unticked takes no proof with it.
         transform((fields) => ({
             ...fields,
@@ -470,7 +509,10 @@ function RegistrationForm(props: Props) {
                     remove_documents: [],
                 }));
                 draft.sent();
+                go('sent');
             },
+            // Back to the form; app.tsx then moves to the first answer that was not accepted.
+            onError: () => setStep('form'),
         });
     };
 
@@ -569,6 +611,241 @@ function RegistrationForm(props: Props) {
         },
     ];
 
+    // What "Check your answers" lists: the answers as the barangay will read them.
+    const option = (value: string) => (value ? t(`rbi.option.${value}`) : '');
+    const yesNo = (value: boolean) =>
+        value ? t('review.yes') : t('review.no');
+    const householdStatus = data.household_status;
+    const sectorNames = [
+        data.is_pwd && t('rbi.isPwd'),
+        data.is_solo_parent && t('rbi.isSoloParent'),
+        data.is_pregnant && t('rbi.isPregnant'),
+    ].filter(Boolean);
+    const review: ReviewSection[] = [
+        {
+            id: 'section-personal',
+            title: t('rbi.sectionPersonal'),
+            rows: [
+                {
+                    label: t('review.name'),
+                    value: [
+                        data.first_name,
+                        data.middle_name,
+                        data.last_name,
+                        data.suffix,
+                    ]
+                        .map((part) => part.trim())
+                        .filter(Boolean)
+                        .join(' '),
+                },
+                { label: t('rbi.philsys'), value: data.philsys_card_no },
+                {
+                    label: t('rbi.dateOfBirth'),
+                    value: formatDay(data.date_of_birth, t),
+                },
+                {
+                    label: t('rbi.placeOfBirth'),
+                    value:
+                        data.birth_region_code || data.place_of_birth ? (
+                            <AddressText
+                                value={readAddress(data, 'birth')}
+                                fallback={data.place_of_birth}
+                            />
+                        ) : null,
+                },
+                { label: t('rbi.sex'), value: option(data.sex) },
+                {
+                    label: t('rbi.civilStatus'),
+                    value: option(data.civil_status),
+                },
+                { label: t('rbi.religion'), value: data.religion },
+                { label: t('rbi.citizenship'), value: data.citizenship },
+            ],
+        },
+        {
+            id: 'section-address',
+            title: t('rbi.sectionAddress'),
+            rows: [
+                {
+                    label: t('review.home'),
+                    value:
+                        data.address_region_code || data.address ? (
+                            <AddressText
+                                value={readAddress(data, 'address')}
+                                fallback={data.address}
+                            />
+                        ) : null,
+                },
+                {
+                    label: t('rbi.residencySince'),
+                    value: formatDay(data.residency_start_date, t),
+                },
+                ...(data.previous_region_code || data.previous_address
+                    ? [
+                          {
+                              label: t('review.previous'),
+                              value: (
+                                  <AddressText
+                                      value={readAddress(data, 'previous')}
+                                      fallback={data.previous_address}
+                                  />
+                              ),
+                          },
+                      ]
+                    : []),
+            ],
+        },
+        {
+            id: 'section-contact',
+            title: t('rbi.sectionContact'),
+            rows: [
+                { label: t('rbi.contactNumber'), value: data.contact_number },
+                { label: t('rbi.email'), value: props.account.email },
+                {
+                    label: t('rbi.employmentStatus'),
+                    value: option(data.employment_status),
+                },
+                ...(data.employment_status === 'unemployed'
+                    ? []
+                    : [{ label: t('rbi.occupation'), value: data.occupation }]),
+                {
+                    label: t('rbi.monthlyIncome'),
+                    value: incomeLabel(data.monthly_income, t),
+                },
+                {
+                    label: t('rbi.educationLevel'),
+                    value: option(data.education_level),
+                },
+                {
+                    label: t('rbi.educationStatus'),
+                    value: option(data.education_status),
+                },
+            ],
+        },
+        {
+            id: 'section-household',
+            title: t('rbi.sectionHousehold'),
+            rows: [
+                {
+                    label: t('rbi.householdQuestion'),
+                    value: householdStatus
+                        ? t(`rbi.household.${householdStatus}`)
+                        : '',
+                },
+                ...(householdStatus === 'registered' ||
+                householdStatus === 'unsure'
+                    ? [
+                          {
+                              label: t('rbi.householdNumber'),
+                              value: data.household_number,
+                          },
+                      ]
+                    : []),
+                ...(householdStatus === 'new'
+                    ? [
+                          ...(props.zones.length > 0
+                              ? [
+                                    {
+                                        label: t('rbi.householdZone'),
+                                        value:
+                                            props.zones.find(
+                                                (zone) =>
+                                                    String(zone.id) ===
+                                                    data.household_zone_id,
+                                            )?.zone_name ?? '',
+                                    },
+                                ]
+                              : []),
+                          {
+                              label: t('rbi.householdMembers'),
+                              value: data.household_member_count,
+                          },
+                      ]
+                    : []),
+                ...(householdStatus
+                    ? [
+                          {
+                              label: t('rbi.isHouseholdHead'),
+                              value: yesNo(data.is_household_head),
+                          },
+                      ]
+                    : []),
+                ...(householdStatus && !data.is_household_head
+                    ? [
+                          {
+                              label: t('rbi.householdHead'),
+                              value: data.household_head_name,
+                          },
+                          {
+                              label: t('rbi.householdRelationship'),
+                              value: option(data.household_relationship),
+                          },
+                      ]
+                    : []),
+            ],
+        },
+        {
+            id: 'section-family',
+            title: t('rbi.sectionFamily'),
+            rows: (['mother', 'father', 'guardian'] as const).map((who) => ({
+                label: t(`rbi.${who}`),
+                value: data[`${who}_name`],
+            })),
+        },
+        {
+            id: 'section-sectors',
+            title: t('rbi.sectionSectors'),
+            rows: [
+                {
+                    label: t('review.sectors'),
+                    value:
+                        sectorNames.length > 0
+                            ? sectorNames.join(', ')
+                            : t('review.noSector'),
+                },
+                ...(data.is_pregnant
+                    ? [
+                          {
+                              label: t('rbi.expectedMonth'),
+                              value: formatDay(
+                                  data.pregnancy_expected_month,
+                                  t,
+                              ),
+                          },
+                      ]
+                    : []),
+            ],
+        },
+        {
+            id: 'section-documents',
+            title: t('rbi.sectionDocuments'),
+            rows: shownTypes.map((type) => {
+                const kept = (submission?.documents ?? [])
+                    .filter(
+                        (document) =>
+                            document.type === type &&
+                            !data.remove_documents.includes(document.id),
+                    )
+                    .map((document) => document.original_name);
+                const sending = data.documents[type];
+
+                return {
+                    label: t(`rbi.doc.${type}`),
+                    value:
+                        kept.length + sending.length > 0 ? (
+                            <DocumentList sending={sending} kept={kept} t={t} />
+                        ) : null,
+                };
+            }),
+        },
+    ];
+    const sendLabel =
+        submission?.status === 'returned'
+            ? t('rbi.resubmit')
+            : submission?.status === 'pending'
+              ? t('rbi.update')
+              : t('rbi.submit');
+
     return (
         <div className="flex min-h-screen flex-col bg-background bg-page-gradient text-foreground">
             <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2 p-4">
@@ -633,9 +910,11 @@ function RegistrationForm(props: Props) {
                     <h1 className="text-xl font-semibold tracking-tight">
                         {t('rbi.title')}
                     </h1>
-                    <p className="text-sm text-muted-foreground">
-                        {t('rbi.subtitle')}
-                    </p>
+                    {step !== 'sent' && (
+                        <p className="text-sm text-muted-foreground">
+                            {t('rbi.subtitle')}
+                        </p>
+                    )}
                     {props.barangayName && (
                         <p className="mt-1 text-sm font-medium">
                             {props.barangayName}
@@ -643,7 +922,7 @@ function RegistrationForm(props: Props) {
                     )}
                 </div>
 
-                {submission?.status === 'pending' && (
+                {step === 'form' && submission?.status === 'pending' && (
                     <Card className="border-info/40 bg-info/5 py-0">
                         <CardContent className="flex gap-3 p-4 text-sm">
                             <Clock className="mt-0.5 size-5 shrink-0 text-info-text" />
@@ -656,7 +935,7 @@ function RegistrationForm(props: Props) {
                     </Card>
                 )}
 
-                {submission?.status === 'returned' && (
+                {step === 'form' && submission?.status === 'returned' && (
                     <Card className="border-warning/50 bg-warning/5 py-0">
                         <CardContent className="flex gap-3 p-4 text-sm">
                             <CircleAlert className="mt-0.5 size-5 shrink-0 text-warning-text" />
@@ -698,8 +977,37 @@ function RegistrationForm(props: Props) {
                     </Card>
                 )}
 
+                {step === 'review' && (
+                    <ReviewScreen
+                        sections={review}
+                        missing={sections
+                            .filter((section) => section.state === 'todo')
+                            .map(({ id, label }) => ({ id, label }))}
+                        onEdit={(id) => go('form', `#${id}`)}
+                        onBack={() => go('form')}
+                        onConfirm={send}
+                        confirmLabel={sendLabel}
+                        processing={processing || preparing}
+                        t={t}
+                    />
+                )}
+
+                {step === 'sent' && (
+                    <SentScreen
+                        barangayName={props.barangayName}
+                        sentAt={submission?.submitted_at ?? null}
+                        unsentChanges={draft.restoredAt !== null}
+                        onView={() => go('form')}
+                        t={t}
+                    />
+                )}
+
                 {submission?.status !== 'rejected' && (
-                    <form onSubmit={submit} className="space-y-4">
+                    <form
+                        onSubmit={submit}
+                        hidden={step !== 'form'}
+                        className="space-y-4"
+                    >
                         <DraftNotice
                             restoredAt={draft.restoredAt}
                             onStartOver={draft.startOver}
@@ -938,14 +1246,11 @@ function RegistrationForm(props: Props) {
                             </p>
                             <Button
                                 type="submit"
+                                size="lg"
                                 disabled={processing || preparing}
-                                className="shrink-0"
+                                className="h-12 shrink-0 text-base"
                             >
-                                {submission?.status === 'returned'
-                                    ? t('rbi.resubmit')
-                                    : submission?.status === 'pending'
-                                      ? t('rbi.update')
-                                      : t('rbi.submit')}
+                                {t('review.next')}
                             </Button>
                         </div>
                     </form>

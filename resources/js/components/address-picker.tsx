@@ -63,6 +63,35 @@ function loadPlaces(url: string): Promise<Place[]> {
     return request;
 }
 
+/**
+ * An address as people read it ("Purok 3, Barangay 22, City of Cagayan De Oro, ..."), from the
+ * same lists the picker loads (already cached when the form was filled in). Empty when nothing
+ * was picked.
+ */
+export async function describeAddress(value: AddressValue): Promise<string> {
+    const lists = await Promise.all([
+        value.region ? loadPlaces('/psgc/regions') : [],
+        value.region ? loadPlaces(`/psgc/${value.region}/children`) : [],
+        value.province ? loadPlaces(`/psgc/${value.province}/children`) : [],
+        value.city && value.barangay
+            ? loadPlaces(`/psgc/${value.city}/children`)
+            : [],
+    ]);
+    const names = new Map(
+        lists.flat().map((place) => [place.code, place.name]),
+    );
+
+    return [
+        value.street.trim(),
+        names.get(value.barangay) ?? '',
+        names.get(value.city) ?? '',
+        names.get(value.province) ?? '',
+        names.get(value.region) ?? '',
+    ]
+        .filter(Boolean)
+        .join(', ');
+}
+
 function usePlaces(url: string | null): { places: Place[]; loading: boolean } {
     const [state, setState] = useState<{ url: string | null; places: Place[] }>(
         { url: null, places: [] },
