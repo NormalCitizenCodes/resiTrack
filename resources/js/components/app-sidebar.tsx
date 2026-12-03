@@ -151,7 +151,7 @@ function navGroupsForRole(
                               badge: counts.documentRequests,
                           },
                           {
-                              title: 'Resident Reports',
+                              title: 'Resident Concerns',
                               href: '/resident-concerns',
                               icon: MessageSquareWarning,
                               badge: counts.concerns,

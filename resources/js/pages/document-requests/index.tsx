@@ -20,6 +20,7 @@ type Request = {
     status: string;
     remarks: string | null;
     created_at: string;
+    released_at: string | null;
     resident: {
         id: number;
         resident_id: string | null;
@@ -123,7 +124,9 @@ function RequestCard({
                         <span className="font-mono">
                             {request.reference_no}
                         </span>{' '}
-                        · {formatDate(request.created_at)}
+                        · sent {formatDate(request.created_at)}
+                        {request.released_at &&
+                            ` · released ${formatDate(request.released_at)}`}
                         {request.handled_by &&
                             ` · by ${request.handled_by.name}`}
                     </p>
@@ -251,6 +254,14 @@ export default function DocumentRequests({
                         </Link>
                     ))}
                 </nav>
+
+                {requests.data.length > 0 && (
+                    <p className="text-xs text-muted-foreground">
+                        {status === 'pending' || status === 'ready'
+                            ? 'Oldest first, so whoever has waited longest is served first.'
+                            : 'Most recent first.'}
+                    </p>
+                )}
 
                 {requests.data.length === 0 ? (
                     <Card>

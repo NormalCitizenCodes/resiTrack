@@ -260,6 +260,60 @@ it('keeps concerns inside their barangay and needs a reply to resolve', function
         ->and(AppNotification::where('user_id', $this->account->id)->where('type', 'concern')->count())->toBe(1);
 });
 
+it('lists waiting concerns oldest first and finished ones newest first, and says where a saved one went', function () {
+    $make = fn (string $status, string $sent, ?string $finished = null) => Concern::forceCreate([
+        'resident_id' => $this->resident->id, 'barangay_id' => $this->own->id, 'category' => 'road', 'description' => 'Pothole.',
+        'status' => $status, 'created_at' => $sent, 'updated_at' => $sent, 'resolved_at' => $finished,
+    ]);
+    $newer = $make('open', '2026-06-08 09:00');
+    $older = $make('in_progress', '2026-06-01 09:00');
+    $doneEarly = $make('resolved', '2026-05-01 09:00', '2026-06-02 09:00');
+    $doneLate = $make('resolved', '2026-05-20 09:00', '2026-06-09 09:00');
+
+    $this->actingAs($this->admin)->get('/resident-concerns')
+        ->assertInertia(fn ($page) => $page->where('concerns.data.0.id', $older->id)->where('concerns.data.1.id', $newer->id));
+    $this->actingAs($this->admin)->get('/resident-concerns?status=resolved')
+        ->assertInertia(fn ($page) => $page->where('concerns.data.0.id', $doneLate->id)->where('concerns.data.1.id', $doneEarly->id));
+
+    $this->actingAs($this->admin)->patch("/resident-concerns/{$newer->id}", ['status' => 'in_progress'])
+        ->assertSessionHas('success', fn ($message) => str_contains($message, 'Find it under In progress'));
+});
+
+it('puts urgent concerns first, then the oldest within each level', function () {
+    $make = fn (string $category, string $sent) => Concern::forceCreate([
+        'resident_id' => $this->resident->id, 'barangay_id' => $this->own->id, 'category' => $category, 'description' => 'Details.',
+        'status' => 'open', 'created_at' => $sent, 'updated_at' => $sent,
+    ]);
+    $oldLow = $make('other', '2026-06-01 09:00');
+    $normal = $make('streetlight', '2026-06-02 09:00');
+    $lateUrgent = $make('safety', '2026-06-05 09:00');
+    $earlyUrgent = $make('drainage', '2026-06-04 09:00');
+
+    $this->actingAs($this->admin)->get('/resident-concerns')
+        ->assertInertia(fn ($page) => $page
+            ->where('concerns.data.0.id', $earlyUrgent->id)
+            ->where('concerns.data.1.id', $lateUrgent->id)
+            ->where('concerns.data.2.id', $normal->id)
+            ->where('concerns.data.3.id', $oldLow->id)
+            ->where('urgency.safety', 'urgent'));
+});
+
+it('lists released certificates newest first and says where a handled one went', function () {
+    $make = fn (string $status, ?string $released) => DocumentRequest::forceCreate([
+        'resident_id' => $this->resident->id, 'barangay_id' => $this->own->id, 'type' => 'residency', 'purpose' => 'School',
+        'status' => $status, 'released_at' => $released,
+    ]);
+    $early = $make('released', '2026-06-01 09:00');
+    $late = $make('released', '2026-06-09 09:00');
+    $pending = $make('pending', null);
+
+    $this->actingAs($this->admin)->get('/document-requests?status=released')
+        ->assertInertia(fn ($page) => $page->where('requests.data.0.id', $late->id)->where('requests.data.1.id', $early->id));
+
+    $this->actingAs($this->admin)->patch("/document-requests/{$pending->id}", ['action' => 'ready'])
+        ->assertSessionHas('success', fn ($message) => str_contains($message, 'Find it under Ready for pickup'));
+});
+
 it('does not show one resident another resident\'s concerns', function () {
     $someoneElse = Resident::factory()->create(['barangay_id' => $this->own->id]);
     Concern::create(['resident_id' => $someoneElse->id, 'barangay_id' => $this->own->id, 'category' => 'noise', 'description' => 'Loud karaoke past midnight.', 'status' => 'open']);

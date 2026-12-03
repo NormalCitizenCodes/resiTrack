@@ -129,7 +129,7 @@ class ActivityLogPresenter
             'delete|document_requests' => ['Cancelled certificate request', $value('reference_no'), null, null],
             'update|document_requests' => [$this->documentStep($value('status')), $value('reference_no'), null, null],
             'create|concerns' => ['Reported a concern'.($concernLabel ? " ({$concernLabel})" : ''), $value('reference_no'), null, null],
-            'update|concerns' => ['Set a resident report to '.str_replace('_', ' ', $value('status') ?? 'updated'), $value('reference_no'), $value('response'), null],
+            'update|concerns' => ['Set a resident concern to '.str_replace('_', ' ', $value('status') ?? 'updated'), $value('reference_no'), $value('response'), null],
             'create|hotlines' => ['Added hotline', trim(($value('name') ?? '').' '.($value('number') ?? '')), null, '/hotlines'],
             'delete|hotlines' => ['Removed hotline', trim(($value('name') ?? '').' '.($value('number') ?? '')), null, '/hotlines'],
 

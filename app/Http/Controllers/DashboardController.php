@@ -94,7 +94,7 @@ class DashboardController extends Controller
             $items[] = ['key' => 'documents', 'label' => 'Certificate requests to prepare', 'href' => '/document-requests', ...$this->waiting(
                 DocumentRequest::where('barangay_id', $barangayId)->where('status', DocumentRequest::STATUS_PENDING),
             )];
-            $items[] = ['key' => 'concerns', 'label' => 'New reports from residents', 'href' => '/resident-concerns', ...$this->waiting(
+            $items[] = ['key' => 'concerns', 'label' => 'New concerns from residents', 'href' => '/resident-concerns', ...$this->waiting(
                 Concern::where('barangay_id', $barangayId)->where('status', 'open'),
             )];
         }

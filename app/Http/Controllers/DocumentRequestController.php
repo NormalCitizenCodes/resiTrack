@@ -98,7 +98,14 @@ class DocumentRequestController extends Controller
             ->where('barangay_id', $user->barangay_id)
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
             ->with(['resident:id,resident_id,first_name,middle_name,last_name,suffix,barangay_id', 'handledBy:id,name'])
-            ->oldest()
+            // Still to do: first come, first served. Finished or all: the most recent on top, so the
+            // one just handed out is easy to find.
+            ->when($status === DocumentRequest::STATUS_PENDING || $status === DocumentRequest::STATUS_READY,
+                fn ($q) => $q->oldest()->orderBy('id'))
+            ->when($status === DocumentRequest::STATUS_RELEASED,
+                fn ($q) => $q->orderByDesc('released_at')->orderByDesc('id'))
+            ->when(! in_array($status, [DocumentRequest::STATUS_PENDING, DocumentRequest::STATUS_READY, DocumentRequest::STATUS_RELEASED], true),
+                fn ($q) => $q->orderByDesc('updated_at')->orderByDesc('id'))
             ->paginate(20)
             ->withQueryString();
 
@@ -154,7 +161,15 @@ class DocumentRequestController extends Controller
         ]);
         $this->notifyResident($documentRequest);
 
-        return back()->with('success', "{$documentRequest->reference_no} marked {$documentRequest->status}.");
+        // Says where the card went, since it leaves the tab it was on.
+        $where = match ($documentRequest->status) {
+            DocumentRequest::STATUS_READY => 'is now Ready for pickup. Find it under Ready for pickup',
+            DocumentRequest::STATUS_RELEASED => 'is now Released. Find it under Released',
+            DocumentRequest::STATUS_REJECTED => 'is now Not approved. Find it under Not approved',
+            default => 'was saved',
+        };
+
+        return back()->with('success', "{$documentRequest->reference_no} {$where}.");
     }
 
     private function notifyResident(DocumentRequest $documentRequest): void

@@ -22,6 +22,24 @@ class Concern extends Model
 
     public const STATUSES = ['open', 'in_progress', 'resolved', 'closed'];
 
+    /**
+     * How soon each kind of concern needs attention, set by its category so residents do not pick
+     * it themselves (everyone would pick urgent). Staff lists put urgent ones first, then the
+     * oldest within each level. The barangay may ask to move a category: change it only here.
+     */
+    public const URGENCY = [
+        'safety' => 'urgent',
+        'drainage' => 'urgent',
+        'streetlight' => 'normal',
+        'road' => 'normal',
+        'garbage' => 'normal',
+        'noise' => 'normal',
+        'record_correction' => 'low',
+        'other' => 'low',
+    ];
+
+    public const URGENCY_LEVELS = ['urgent', 'normal', 'low'];
+
     /** Readable names for staff pages and notifications. */
     public const CATEGORY_LABELS = [
         'streetlight' => 'Streetlight',

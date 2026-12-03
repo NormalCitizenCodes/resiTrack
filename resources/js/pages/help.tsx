@@ -68,12 +68,13 @@ const RECORD_TASKS: Task[] = [
         },
     },
     {
-        question: "How do I answer a resident's report?",
+        question: "How do I answer a resident's concern?",
         steps: [
-            'Open Resident Reports. New reports have an orange border.',
+            'Open Resident Concerns. New concerns have an orange border. Urgent ones (peace and order, flooding) come first, then the one waiting longest.',
             'Set the status and write a reply, then Save. The resident sees the reply in their notifications. Resolving or closing needs a reply.',
+            'Resolved means the problem was fixed. Closed means it ended without a fix, such as a duplicate or something the barangay does not handle.',
         ],
-        link: { label: 'Open Resident Reports', href: '/resident-concerns' },
+        link: { label: 'Open Resident Concerns', href: '/resident-concerns' },
     },
     {
         question: "How do I check a resident's ID card?",
