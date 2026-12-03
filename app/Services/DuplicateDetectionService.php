@@ -112,24 +112,20 @@ class DuplicateDetectionService
         $low = min($a->id, $b->id);
         $high = max($a->id, $b->id);
 
-        $exists = DuplicateAlert::query()
-            ->where('resident_id_1', $low)
-            ->where('resident_id_2', $high)
-            ->exists();
+        // "Insert unless the pair is already there", in one statement: two saves of the same pair at
+        // the same moment (the live site answers several requests at once) then make one alert, and
+        // the second save carries on instead of failing on the unique pair.
+        $now = Carbon::now();
 
-        if ($exists) {
-            return false;
-        }
-
-        DuplicateAlert::create([
+        return DuplicateAlert::query()->insertOrIgnore([
             'resident_id_1' => $low,
             'resident_id_2' => $high,
             'similarity_score' => $score,
             'match_basis' => $basis,
             'status' => 'pending',
-            'detected_at' => Carbon::now(),
-        ]);
-
-        return true;
+            'detected_at' => $now,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]) > 0;
     }
 }

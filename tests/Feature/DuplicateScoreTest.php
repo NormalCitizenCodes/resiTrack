@@ -38,6 +38,25 @@ it('scores names the way the published Jaro-Winkler examples do', function (stri
     ['reyes', 'ramos', 0.6],
 ]);
 
+// The live site answers several requests at once, so a second save of the same pair can arrive
+// after the first one made its alert. It must carry on quietly, not fail on the unique pair.
+it('records one alert per pair, however many saves reach it', function () {
+    $first = ($this->person)();
+    $second = ($this->person)();
+    $scanner = app(DuplicateDetectionService::class);
+
+    expect($scanner->scan($second))->toBe(1)
+        ->and($scanner->scan($second))->toBe(0)
+        ->and($scanner->scan($first))->toBe(0)
+        ->and(DuplicateAlert::count())->toBe(1);
+
+    $alert = DuplicateAlert::sole();
+    expect($alert->status)->toBe('pending')
+        ->and([$alert->resident_id_1, $alert->resident_id_2])->toBe([min($first->id, $second->id), max($first->id, $second->id)])
+        ->and($alert->created_at)->not->toBeNull()
+        ->and($alert->detected_at)->not->toBeNull();
+});
+
 it('gives full marks when every compared field agrees and leaves blank fields out', function () {
     $match = DuplicateScore::compare(($this->person)(), ($this->person)());
 
